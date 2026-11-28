@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Studio Bento Layout, Segmented Navbar, Toast & Responsive UI
+   NEUROATLAS — Studio Bento Layout, 3D Brain, EEG Lab & Responsive UI
    ========================================================================== */
 
 *,
@@ -294,7 +294,7 @@ body.drawer-open {
 }
 
 /* ==========================================================================
-   Mobile Slide-Out Hamburger Drawer (RTL + LTR Specificity Fixed)
+   Mobile Slide-Out Hamburger Drawer
    ========================================================================== */
 
 .drawer-backdrop {
@@ -1113,7 +1113,229 @@ select.field option {
 }
 
 /* ==========================================================================
-   Grids, Specimen Archive, Atlas Progress, Comparison Bar & Concept Map
+   3D Interactive Brain Explorer (Inside Atlas)
+   ========================================================================== */
+
+.brain3d-panel {
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.brain3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brain3d-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.brain3d-body {
+  margin-top: 14px;
+}
+
+.brain3d-body.hidden {
+  display: none;
+}
+
+.brain3d-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.brain3d-stage {
+  position: relative;
+  height: 295px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 45%, var(--accent-glow), var(--bg-input) 72%);
+  overflow: hidden;
+}
+
+#brain3dCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#brain3dCanvas:active {
+  cursor: grabbing;
+}
+
+.brain3d-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.brain3d-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brain3d-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.brain3d-pill {
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.16s;
+  touch-action: manipulation;
+}
+
+.brain3d-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.brain3d-pill.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: transparent;
+}
+
+.brain3d-card {
+  margin: 0;
+}
+
+/* ==========================================================================
+   EEG Signal & Frequency Band Lab (Inside Research)
+   ========================================================================== */
+
+.eeg-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.eeg-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+  flex: 1 1 200px;
+}
+
+.eeg-control-group--sm {
+  flex: 0 1 130px;
+  min-width: 110px;
+}
+
+.eeg-control-group label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.eeg-file-label {
+  cursor: pointer;
+}
+
+.eeg-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eeg-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.eeg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 18px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+.eeg-canvas-box {
+  height: 230px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  overflow: hidden;
+  position: relative;
+}
+
+#eegWaveCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.eeg-bands-box {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.eeg-band-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eeg-band-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+
+.eeg-band-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.eeg-band-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  transition: width 0.3s ease;
+}
+
+/* ==========================================================================
+   Grids, Specimen Archive, Atlas Progress, Adaptive Quiz & Concept Map
    ========================================================================== */
 
 .grid-3 {
@@ -1599,6 +1821,31 @@ details.qa p {
   cursor: pointer;
 }
 
+/* Adaptive Weak-Spot Coach */
+.adaptive-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weak-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.weak-pill {
+  font-size: 0.76rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
 /* About */
 .about-hero {
   display: grid;
@@ -1674,7 +1921,7 @@ details.qa p {
   transform: translateY(10px);
 }
 
-/* Toast Notification Region (Replaces browser alert) */
+/* Toast Notification Region */
 .toast-region {
   position: fixed;
   bottom: 20px;
@@ -1734,14 +1981,12 @@ footer {
    Responsive Breakpoints: Laptop, Tablet, Mobile Portrait & Landscape
    ========================================================================== */
 
-/* Hide brand badge ONLY in tight desktop window; keep visible on Mobile */
 @media (min-width: 1081px) and (max-width: 1240px) {
   .brand-badge {
     display: none;
   }
 }
 
-/* Switch top bar cleanly into 2-Row Mobile Header: Brand Row + Controls Row */
 @media (max-width: 1080px) {
   .nav-tabs,
   .navbar .controls {
@@ -1764,17 +2009,16 @@ footer {
 }
 
 @media (max-width: 1024px) {
-  .hero-grid {
+  .hero-grid,
+  .atlas-layout,
+  .brain3d-grid,
+  .eeg-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .grid-4,
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .atlas-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .chapters-toggle-btn {
@@ -1806,7 +2050,8 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .stat-strip {
+  .stat-strip,
+  .eeg-stats-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
@@ -1818,12 +2063,21 @@ footer {
   .hero-info,
   .pad,
   .chapter-body,
-  .about-hero {
+  .about-hero,
+  .brain3d-panel {
     padding: 16px;
   }
 
   .connectome-box {
     height: 86px;
+  }
+
+  .brain3d-stage {
+    height: 240px;
+  }
+
+  .eeg-canvas-box {
+    height: 185px;
   }
 
   .chat-panel {
@@ -1851,7 +2105,6 @@ footer {
     max-width: none;
   }
 
-  /* Prevent iOS Safari auto-zoom on form inputs */
   .search-bar input,
   .chat-input,
   .field,
@@ -1862,7 +2115,6 @@ footer {
   }
 }
 
-/* Native App Mobile Snap-Carousel for Specimen Archive */
 @media (max-width: 640px) {
   .grid-4 {
     display: flex;
@@ -1927,7 +2179,6 @@ footer {
   }
 }
 
-/* Dedicated Mobile Landscape optimization */
 @media (max-height: 520px) and (orientation: landscape) {
   .nav-inner {
     min-height: 42px;
@@ -1946,7 +2197,8 @@ footer {
     height: 74px;
   }
 
-  .stat-strip {
+  .stat-strip,
+  .eeg-stats-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
