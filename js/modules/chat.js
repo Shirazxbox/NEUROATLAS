@@ -252,23 +252,31 @@
     });
   }
 
-  function askAboutChapter({ title, summary }) {
+  function askWithContext({ displayText, prompt, context }) {
     if (sendBtn && sendBtn.disabled) {
       showToast(t("thinking"), "error");
       return;
     }
     NEURO.jumpToChat();
-    const prompt = `${t("chapterContextPrompt")} "${title}"`;
     setTimeout(() => {
       sendMessage(prompt, {
-        displayText: `📘 ${title}`,
-        context: summary,
+        displayText: displayText || prompt,
+        context: context || "",
         keepInput: true
       });
     }, 120);
   }
 
+  function askAboutChapter({ title, summary }) {
+    askWithContext({
+      displayText: `📘 ${title}`,
+      prompt: `${t("chapterContextPrompt")} "${title}"`,
+      context: summary
+    });
+  }
+
   NEURO.registerModule("chat", {
+    askWithContext,
     askAboutChapter,
     onLanguageChange: () => {
       renderPromptChips();
