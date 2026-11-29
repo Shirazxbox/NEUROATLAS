@@ -128,12 +128,13 @@
 
   let isExpanded = true;
   let activeRegionId = "frontal";
-  let focusedRegionId = null; // null = whole brain solid, string = ghost other lobes
+  let focusedRegionId = null;
   let selectedSubpart = null;
   let currentMode = "atlas"; // "atlas" | "xray" | "cajal"
   let autoSpin = !prefersReducedMotion;
 
   let depsPromise = null;
+  let isBooting = false;
   let sceneReady = false;
   let fallbackMode = false;
 
@@ -257,21 +258,28 @@
     if (!stageEl) return;
     fallbackMode = true;
     if (loadingEl) loadingEl.hidden = true;
-    const isActive = (id) => (activeRegionId === id ? "1" : "0.52");
-    stageEl.innerHTML = `<div class="brain3d-fallback">
-      <svg viewBox="0 0 320 220" width="100%" height="100%" style="max-width:320px" aria-label="Interactive Brain Diagram">
-        <g stroke="currentColor" stroke-width="2" style="cursor:pointer">
-          <path data-svg-reg="frontal" d="M68,118 C62,72 95,38 148,38 L152,102 L105,126 Z" fill="#d98a78" opacity="${isActive("frontal")}"/>
-          <path data-svg-reg="parietal" d="M148,38 C202,36 244,58 254,96 L188,108 L152,102 Z" fill="#d4a96a" opacity="${isActive("parietal")}"/>
-          <path data-svg-reg="occipital" d="M254,96 C268,125 256,154 226,162 L195,128 L188,108 Z" fill="#7f93bd" opacity="${isActive("occipital")}"/>
-          <path data-svg-reg="temporal" d="M105,126 L152,102 L195,128 C184,158 134,162 105,126 Z" fill="#74a899" opacity="${isActive("temporal")}"/>
-          <ellipse data-svg-reg="cerebellum" cx="212" cy="172" rx="34" ry="20" fill="#c27b8a" opacity="${isActive("cerebellum")}"/>
-          <path data-svg-reg="brainstem" d="M156,154 L176,154 L182,208 L160,208 Z" fill="#d9c2a3" opacity="${isActive("brainstem")}"/>
-        </g>
-      </svg>
-    </div>`;
+    if (canvasEl) canvasEl.style.display = "none";
 
-    stageEl.querySelectorAll("[data-svg-reg]").forEach((el) => {
+    let box = stageEl.querySelector(".brain3d-fallback");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "brain3d-fallback";
+      stageEl.insertBefore(box, stageEl.firstChild);
+    }
+
+    const isActive = (id) => (activeRegionId === id ? "1" : "0.52");
+    box.innerHTML = `<svg viewBox="0 0 320 220" width="100%" height="100%" style="max-width:320px" aria-label="Interactive Brain Diagram">
+      <g stroke="currentColor" stroke-width="2" style="cursor:pointer">
+        <path data-svg-reg="frontal" d="M68,118 C62,72 95,38 148,38 L152,102 L105,126 Z" fill="#d98a78" opacity="${isActive("frontal")}"/>
+        <path data-svg-reg="parietal" d="M148,38 C202,36 244,58 254,96 L188,108 L152,102 Z" fill="#d4a96a" opacity="${isActive("parietal")}"/>
+        <path data-svg-reg="occipital" d="M254,96 C268,125 256,154 226,162 L195,128 L188,108 Z" fill="#7f93bd" opacity="${isActive("occipital")}"/>
+        <path data-svg-reg="temporal" d="M105,126 L152,102 L195,128 C184,158 134,162 105,126 Z" fill="#74a899" opacity="${isActive("temporal")}"/>
+        <ellipse data-svg-reg="cerebellum" cx="212" cy="172" rx="34" ry="20" fill="#c27b8a" opacity="${isActive("cerebellum")}"/>
+        <path data-svg-reg="brainstem" d="M156,154 L176,154 L182,208 L160,208 Z" fill="#d9c2a3" opacity="${isActive("brainstem")}"/>
+      </g>
+    </svg>`;
+
+    box.querySelectorAll("[data-svg-reg]").forEach((el) => {
       el.addEventListener("click", () => {
         selectedSubpart = null;
         focusedRegionId = el.getAttribute("data-svg-reg");
@@ -461,7 +469,6 @@
         mesh.material.depthWrite = isSelected || isDeep;
         mesh.material.emissive.setHex(isSelected ? 0x1a4238 : 0x000000);
       } else {
-        // Cajal Ink mode
         mesh.material.color.setHex(isSelected ? region.color : cajalFillHex);
         mesh.material.opacity = focusedRegionId ? (isSelected ? 1.0 : 0.38) : 1.0;
         mesh.material.depthWrite = true;
@@ -531,9 +538,6 @@
     brainRoot = new THREE.Group();
     scene.add(brainRoot);
 
-    if (loadingEl) loadingEl.hidden = false;
-    if (loadPctEl) loadPctEl.textContent = "0%";
-
     const loader = new THREE.GLTFLoader();
     const draco = new THREE.DRACOLoader();
     draco.setDecoderPath(DRACO_DECODER_PATH);
@@ -553,11 +557,18 @@
         model.position.sub(center.multiplyScalar(scale));
 
         const normBox = new THREE.Box3().setFromObject(model);
+
+        // Step 1: Collect meshes safely without mutating the scene graph during traverse
+        const rawMeshes = [];
+        model.traverse((child) => {
+          if (child.isMesh) rawMeshes.push(child);
+        });
+
         allMeshes = [];
         wireOverlays = [];
 
-        model.traverse((child) => {
-          if (!child.isMesh) return;
+        // Step 2: Classify, apply physical material & attach wireframe overlays
+        rawMeshes.forEach((child) => {
           const info = classifyMesh(child, normBox);
           child.userData.regionId = info.regionId;
           child.userData.isDeep = info.isDeep;
@@ -604,7 +615,6 @@
       }
     );
 
-    // Raycast click picking + hover cursor
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = null;
@@ -642,7 +652,6 @@
         selectedSubpart = mesh.userData.subpart || null;
         selectRegion(mesh.userData.regionId, false);
       } else {
-        // Clicking empty canvas restores full view of all lobes
         focusedRegionId = null;
         selectedSubpart = null;
         applyVisualStyle();
@@ -702,13 +711,16 @@
       }
       return;
     }
-    if (renderer) return; // Load already in progress
+    if (isBooting || renderer) return;
+    isBooting = true;
+    if (loadingEl) loadingEl.hidden = false;
+    if (loadPctEl) loadPctEl.textContent = "";
+
     loadThreeDependencies()
       .then((THREE) => initAndLoadBrain(THREE))
       .catch(() => renderFallbackSvg());
   }
 
-  // Event Listeners
   if (modesWrap) {
     modesWrap.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-b3d-mode]");
@@ -793,7 +805,6 @@
     });
   }
 
-  // Sync 3D colors live when switching between the 8 studio themes
   const themeObserver = new MutationObserver(() => applyVisualStyle());
   themeObserver.observe(document.documentElement, {
     attributes: true,
