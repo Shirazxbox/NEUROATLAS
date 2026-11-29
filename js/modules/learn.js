@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Learning Lab (Flashcards, Quiz, Concept Map, Glossary & Notes)
+   NEUROATLAS — Learning Lab (Adaptive Quiz/Flashcards, Map, Glossary & Notes)
    ========================================================================== */
 
 (function () {
@@ -21,6 +21,8 @@
   const FLASH = DATA.FLASH || [];
   const QUIZ = DATA.QUIZ || [];
 
+  const WEAK_KEY = "na_weak_topics";
+
   const mapGridEl = document.getElementById("mapGrid");
   const mapDetailEl = document.getElementById("mapDetail");
   const glossaryFilterEl = document.getElementById("glossaryFilter");
@@ -31,6 +33,7 @@
   const flashAEl = document.getElementById("flashA");
   const flipCardBtn = document.getElementById("flipCard");
   const nextCardBtn = document.getElementById("nextCard");
+  const explainCardBtn = document.getElementById("explainCardBtn");
 
   const quizAreaEl = document.getElementById("quizArea");
   const gradeQuizBtn = document.getElementById("gradeQuiz");
@@ -44,6 +47,7 @@
 
   let flashIdx = 0;
   let flashShown = false;
+  let lastWeakItems = [];
 
   /* ========================================================================
      1. Concept Map
@@ -140,12 +144,16 @@
   }
 
   /* ========================================================================
-     3. Flashcards & Mini Quiz
+     3. Flashcards (with NeuroAI Concept Explainer)
      ======================================================================== */
 
-  function drawFlashcard() {
+  function getActiveFlashList() {
     const tr = TRANS[NEURO.getLang()] || null;
-    const flashList = (tr && tr.flash) || FLASH;
+    return (tr && tr.flash) || FLASH;
+  }
+
+  function drawFlashcard() {
+    const flashList = getActiveFlashList();
     if (!flashList.length || !flashQEl || !flashAEl || !flipCardBtn) return;
 
     flashQEl.textContent = flashList[flashIdx][0];
@@ -163,14 +171,33 @@
 
   if (nextCardBtn) {
     nextCardBtn.addEventListener("click", () => {
-      const tr = TRANS[NEURO.getLang()] || null;
-      const flashList = (tr && tr.flash) || FLASH;
+      const flashList = getActiveFlashList();
       if (!flashList.length) return;
       flashIdx = (flashIdx + 1) % flashList.length;
       flashShown = false;
       drawFlashcard();
     });
   }
+
+  if (explainCardBtn) {
+    explainCardBtn.addEventListener("click", () => {
+      const flashList = getActiveFlashList();
+      const card = flashList[flashIdx];
+      if (!card) return;
+      const chatMod = NEURO.getModule("chat");
+      if (chatMod.askWithContext) {
+        chatMod.askWithContext({
+          displayText: `🃏 ${card[0]}`,
+          prompt: `${t("explainCardPromptPrefix")}\nQuestion: ${card[0]}\nAnswer: ${card[1]}`,
+          context: `Flashcard Q: ${card[0]}\nAnswer: ${card[1]}`
+        });
+      }
+    });
+  }
+
+  /* ========================================================================
+     4. Adaptive Quiz (Tracks Weak Spots + Personalized NeuroAI Coaching)
+     ======================================================================== */
 
   function renderQuiz() {
     if (!quizAreaEl || !quizScoreEl) return;
@@ -197,23 +224,76 @@
       const tr = TRANS[NEURO.getLang()] || null;
       const quizList = (tr && tr.quiz) || QUIZ;
       let score = 0;
+      const weakIndices = [];
 
       const notes = quizList.map((q, i) => {
         const chosen = document.querySelector(`input[name="qz${i}"]:checked`);
         const ok = chosen && +chosen.value === QUIZ[i].c;
         if (ok) score++;
+        else weakIndices.push(i);
         return `${i + 1}. ${ok ? "✓" : "✗"} ${q.why}`;
       });
+
+      lastWeakItems = weakIndices.map((idx) => ({
+        idx,
+        q: quizList[idx].q,
+        why: quizList[idx].why,
+        enRef: QUIZ[idx] ? QUIZ[idx].why : ""
+      }));
+      NEURO.safeSet(WEAK_KEY, JSON.stringify(weakIndices));
+
+      const adaptiveHtml = lastWeakItems.length
+        ? `<div class="adaptive-box">
+            <span class="tag" style="margin-bottom:0">${escapeHtml(t("adaptiveWeakLbl"))}</span>
+            <div class="weak-pills">${lastWeakItems
+              .map((w) => `<span class="weak-pill">#${w.idx + 1} · ${escapeHtml(w.q.slice(0, 46))}…</span>`)
+              .join("")}</div>
+            <button type="button" class="btn-primary" data-adaptive-mode="weak">${escapeHtml(
+              t("adaptiveBtn")
+            )}</button>
+          </div>`
+        : `<div class="adaptive-box">
+            <button type="button" class="btn-primary" data-adaptive-mode="challenge">${escapeHtml(
+              t("adaptivePerfectBtn")
+            )}</button>
+          </div>`;
 
       quizScoreEl.classList.remove("hidden");
       quizScoreEl.innerHTML = `<strong>${escapeHtml(t("scoreLbl"))} ${score}/${
         quizList.length
-      }</strong><br>${notes.map(escapeHtml).join("<br>")}`;
+      }</strong><br>${notes.map(escapeHtml).join("<br>")}${adaptiveHtml}`;
+    });
+  }
+
+  if (quizScoreEl) {
+    quizScoreEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-adaptive-mode]");
+      if (!btn) return;
+      const mode = btn.dataset.adaptiveMode;
+      const chatMod = NEURO.getModule("chat");
+      if (!chatMod.askWithContext) return;
+
+      if (mode === "weak" && lastWeakItems.length) {
+        const summary = lastWeakItems
+          .map((w, k) => `${k + 1}) ${w.q} -> Core concept: ${w.why}`)
+          .join("\n");
+        chatMod.askWithContext({
+          displayText: `🎯 ${t("adaptiveBtn")}`,
+          prompt: `${t("adaptivePromptPrefix")}\n\n${summary}`,
+          context: summary
+        });
+      } else {
+        chatMod.askWithContext({
+          displayText: `🏆 ${t("adaptivePerfectBtn")}`,
+          prompt: `${t("adaptivePerfectBtn")} (neuroanatomy, myelin, CSF, EEG, synapses, visual cortex — give 2 intermediate conceptual questions!)`,
+          context: "Student scored 100% on the basic NEUROATLAS quiz and wants intermediate neuroscience questions."
+        });
+      }
     });
   }
 
   /* ========================================================================
-     4. Local Workspace Notes
+     5. Local Workspace Notes
      ======================================================================== */
 
   function renderNotes() {
