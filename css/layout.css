@@ -1133,6 +1133,13 @@ select.field option {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.brain3d-spin-btn.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: transparent;
 }
 
 .brain3d-body {
@@ -1141,6 +1148,60 @@ select.field option {
 
 .brain3d-body.hidden {
   display: none;
+}
+
+.brain3d-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.brain3d-seg,
+.brain3d-cam-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+}
+
+.brain3d-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 10px;
+  min-height: 32px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.16s;
+  touch-action: manipulation;
+}
+
+.brain3d-tool-btn:hover {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--bg-card);
+}
+
+.brain3d-tool-btn.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 .brain3d-grid {
@@ -1152,7 +1213,7 @@ select.field option {
 
 .brain3d-stage {
   position: relative;
-  height: 295px;
+  height: 330px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: radial-gradient(circle at 50% 45%, var(--accent-glow), var(--bg-input) 72%);
@@ -1169,6 +1230,57 @@ select.field option {
 
 #brain3dCanvas:active {
   cursor: grabbing;
+}
+
+.brain3d-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.brain3d-loading[hidden] {
+  display: none;
+}
+
+.brain3d-loading strong {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--accent);
+}
+
+.brain3d-stage-badge {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  z-index: 3;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brain3d-stage-badge:empty {
+  display: none;
 }
 
 .brain3d-fallback {
@@ -2072,8 +2184,25 @@ footer {
     height: 86px;
   }
 
+  .brain3d-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .brain3d-seg,
+  .brain3d-cam-group {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .brain3d-tool-btn {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+    min-height: 34px;
+  }
+
   .brain3d-stage {
-    height: 240px;
+    height: 260px;
   }
 
   .eeg-canvas-box {
