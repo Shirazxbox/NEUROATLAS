@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Research Module (PubMed, Question Builder, Methods & Sources)
+   NEUROATLAS — Research Module (PubMed Presets, Question Builder, Methods & Sources)
    ========================================================================== */
 
 (function () {
@@ -18,8 +18,16 @@
   const METHODS = DATA.METHODS || [];
   const SOURCES = DATA.SOURCES || [];
 
+  const PUBMED_PRESETS = [
+    "hippocampus memory",
+    "sleep EEG",
+    "neuroplasticity learning",
+    "default mode network"
+  ];
+
   const pubmedQueryEl = document.getElementById("pubmedQuery");
   const pubmedBtn = document.getElementById("pubmedBtn");
+  const pubmedPresetsEl = document.getElementById("pubmedPresets");
   const pubmedStatusEl = document.getElementById("pubmedStatus");
   const pubmedResultsEl = document.getElementById("pubmedResults");
 
@@ -38,14 +46,35 @@
   const sourceListEl = document.getElementById("sourceList");
 
   let pubmedItems = [];
+  let pubmedState = "idle"; // "idle" | "loading" | "ready" | "empty" | "error"
   let searchToken = 0;
   const translatingLangs = new Set();
   const pubmedTrCache = {};
   let lastOutline = "";
 
   /* ========================================================================
-     1. Live PubMed Search & Multi-Language Title Comparison
+     1. PubMed Presets & Live NCBI Search
      ======================================================================== */
+
+  function renderPubMedPresets() {
+    if (!pubmedPresetsEl) return;
+    pubmedPresetsEl.innerHTML =
+      `<span class="article-lang-label">${escapeHtml(t("pubmedPresetsLbl"))}</span>` +
+      PUBMED_PRESETS.map(
+        (q) =>
+          `<button type="button" class="chip pubmed-preset-chip" data-pm-preset="${escapeHtml(q)}">${escapeHtml(
+            q
+          )}</button>`
+      ).join("");
+  }
+
+  if (pubmedPresetsEl) {
+    pubmedPresetsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pm-preset]");
+      if (!btn) return;
+      runPreset(btn.dataset.pmPreset);
+    });
+  }
 
   async function translateSingleText(text, targetLang) {
     if (targetLang === "en") return text;
@@ -55,12 +84,39 @@
       body: JSON.stringify({ message: text, lang: targetLang, mode: "translate" })
     });
     const data = await res.json();
-    if (!res.ok || !data.reply) throw new Error(data.error || "Translation failed");
-    return data.reply.trim();
+    const translated = data.answer || data.reply;
+    if (!res.ok || !translated) throw new Error(data.error || "Translation failed");
+    return String(translated).trim();
   }
 
   function renderPubMedResults() {
     if (!pubmedResultsEl) return;
+
+    if (pubmedState === "idle") {
+      pubmedResultsEl.innerHTML = `<div class="callout muted">${escapeHtml(t("pubmedEmptyHint"))}</div>`;
+      return;
+    }
+
+    if (pubmedState === "loading") {
+      pubmedResultsEl.innerHTML = `<div class="callout muted">${escapeHtml(t("pubmedSearching"))}</div>`;
+      return;
+    }
+
+    if (pubmedState === "empty") {
+      pubmedResultsEl.innerHTML = `<div class="callout muted">${escapeHtml(t("pubmedNone"))}</div>`;
+      return;
+    }
+
+    if (pubmedState === "error") {
+      pubmedResultsEl.innerHTML = `<div class="callout">
+        <p class="muted">${escapeHtml(t("pubmedErr"))}</p>
+        <button type="button" class="btn-ghost" data-pm-retry="1" style="margin-top:8px">${escapeHtml(
+          t("pubmedRetryBtn")
+        )}</button>
+      </div>`;
+      return;
+    }
+
     if (!pubmedItems.length) {
       pubmedResultsEl.innerHTML = "";
       return;
@@ -91,14 +147,20 @@
           )}</div><div>${escapeHtml(clText)}</div></div>`;
         }
 
-        return `<div class="callout">
-          <div class="tag">PMID ${escapeHtml(item.id)}</div>
+        const safeUrl = `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(item.id)}/`;
+
+        return `<article class="callout pubmed-card">
+          <div class="tag">PMID <span dir="ltr">${escapeHtml(item.id)}</span>${
+            item.year ? ` · <span dir="ltr">${escapeHtml(item.year)}</span>` : ""
+          }</div>
           <strong dir="${activeDir}" style="display:block">${escapeHtml(activeTitle)}</strong>
-          <p class="muted" style="margin-top:4px">${escapeHtml(item.metaLine)}</p>
+          <p class="muted" style="margin-top:4px">${escapeHtml(item.journal || "PubMed")}${
+            item.year ? " · " + escapeHtml(item.year) : ""
+          }</p>
           <div class="pubmed-actions">
-            <a class="ext" href="https://pubmed.ncbi.nlm.nih.gov/${escapeHtml(
-              item.id
-            )}/" target="_blank" rel="noopener">${escapeHtml(t("openPubmed"))}</a>
+            <a class="ext" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+              t("openPubmed")
+            )}</a>
             <div class="article-lang-pills">
               <span class="article-lang-label">${escapeHtml(t("compareLabel"))}</span>
               <button type="button" class="article-lang-btn ${
@@ -113,7 +175,7 @@
             </div>
           </div>
           ${compareBox}
-        </div>`;
+        </article>`;
       })
       .join("");
   }
@@ -151,21 +213,7 @@
         }
       });
     } catch {
-      // Fallback to individual translation below
-    }
-
-    for (const item of missing) {
-      if (tokenSnapshot !== searchToken) break;
-      if (!item.translations[targetLang]) {
-        try {
-          const single = await translateSingleText(item.titleEn, targetLang);
-          if (tokenSnapshot !== searchToken) break;
-          item.translations[targetLang] = single;
-          pubmedTrCache[`${targetLang}_${item.id}`] = single;
-        } catch {
-          break;
-        }
-      }
+      // Fallback gracefully if AI unavailable
     }
 
     translatingLangs.delete(lockKey);
@@ -177,6 +225,12 @@
 
   if (pubmedResultsEl) {
     pubmedResultsEl.addEventListener("click", async (e) => {
+      const retryBtn = e.target.closest("[data-pm-retry]");
+      if (retryBtn) {
+        runPubMedSearch();
+        return;
+      }
+
       const btn = e.target.closest("[data-pm-idx]");
       if (!btn) return;
       const idx = +btn.dataset.pmIdx;
@@ -210,7 +264,7 @@
         item.translations[targetLang] = translated;
         pubmedTrCache[cacheKey] = translated;
       } catch {
-        // Rendered cleanly via autoTrErr fallback
+        // Handled cleanly in renderPubMedResults
       } finally {
         item.loadingLang = null;
         renderPubMedResults();
@@ -224,51 +278,56 @@
     if (!q) return;
 
     const token = ++searchToken;
-    pubmedStatusEl.textContent = t("pubmedSearching");
-    pubmedResultsEl.innerHTML = "";
+    pubmedState = "loading";
     pubmedItems = [];
+    pubmedStatusEl.textContent = t("pubmedSearching");
+    renderPubMedResults();
 
     try {
-      const r1 = await (
-        await fetch(
-          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=8&term=" +
-            encodeURIComponent(q)
-        )
-      ).json();
+      const r1Resp = await fetch(
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=8&term=" +
+          encodeURIComponent(q)
+      );
+      if (!r1Resp.ok) throw new Error("esearch failed");
+      const r1 = await r1Resp.json();
       if (token !== searchToken) return;
 
-      const ids = (r1.esearchresult && r1.esearchresult.idlist) || [];
+      const ids = ((r1.esearchresult && r1.esearchresult.idlist) || []).filter((id) => /^\d+$/.test(String(id)));
       if (!ids.length) {
+        pubmedState = "empty";
         pubmedStatusEl.textContent = t("pubmedNone");
+        renderPubMedResults();
         return;
       }
 
-      const r2 = (
-        await (
-          await fetch(
-            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" +
-              ids.join(",")
-          )
-        ).json()
-      ).result;
+      const r2Resp = await fetch(
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" +
+          ids.join(",")
+      );
+      if (!r2Resp.ok) throw new Error("esummary failed");
+      const r2Json = await r2Resp.json();
+      const r2 = r2Json.result || {};
       if (token !== searchToken) return;
 
       pubmedItems = ids.map((id) => {
         const x = r2[id] || {};
         const titleEn = x.title || "Untitled";
+        const yearMatch = String(x.pubdate || "").match(/\b(19|20)\d{2}\b/);
         const translations = { en: titleEn };
         if (pubmedTrCache[`fa_${id}`]) translations.fa = pubmedTrCache[`fa_${id}`];
         if (pubmedTrCache[`tr_${id}`]) translations.tr = pubmedTrCache[`tr_${id}`];
         return {
-          id,
+          id: String(id),
           titleEn,
-          metaLine: (x.fulljournalname || x.source || "") + (x.pubdate ? " · " + x.pubdate : ""),
+          journal: x.fulljournalname || x.source || "PubMed",
+          year: yearMatch ? yearMatch[0] : String(x.pubdate || "").slice(0, 4),
           translations,
           compareLang: null,
           loadingLang: null
         };
       });
 
+      pubmedState = "ready";
       pubmedStatusEl.textContent = `${ids.length} ${t("pubmedDone")}`;
       renderPubMedResults();
       if (NEURO.getLang() !== "en") {
@@ -276,9 +335,17 @@
       }
     } catch {
       if (token === searchToken) {
+        pubmedState = "error";
         pubmedStatusEl.textContent = t("pubmedErr");
+        renderPubMedResults();
       }
     }
+  }
+
+  function runPreset(queryText) {
+    if (!pubmedQueryEl) return;
+    pubmedQueryEl.value = String(queryText || "");
+    runPubMedSearch();
   }
 
   if (pubmedBtn) pubmedBtn.addEventListener("click", runPubMedSearch);
@@ -377,7 +444,7 @@
             (tr && tr.sourceTypes && tr.sourceTypes[s.type]) || s.type
           )}</div><strong>${escapeHtml(s.name)}</strong><p class="muted">${escapeHtml(
             s.use
-          )}</p><a class="ext" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(
+          )}</p><a class="ext" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
             t("openSource")
           )}</a></div>`
       )
@@ -406,19 +473,19 @@
   }
 
   function refreshAll() {
+    renderPubMedPresets();
+    renderPubMedResults();
     renderMethods();
     renderSources();
-    if (pubmedItems.length) {
-      renderPubMedResults();
-      if (NEURO.getLang() !== "en" && NEURO.getActiveView() === "research") {
-        autoTranslatePubMedList(NEURO.getLang(), searchToken);
-      }
+    if (pubmedItems.length && NEURO.getLang() !== "en" && NEURO.getActiveView() === "research") {
+      autoTranslatePubMedList(NEURO.getLang(), searchToken);
     }
   }
 
   NEURO.registerModule("research", {
     focusMethod,
     focusSource,
+    runPreset,
     onLanguageChange: refreshAll,
     onViewChange: (viewName) => {
       if (viewName === "research" && pubmedItems.length && NEURO.getLang() !== "en") {

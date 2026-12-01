@@ -1,4 +1,19 @@
+# Secrets & local environment files
 .env
+.env.*
+!.env.example
+
+# Python bytecode & caches
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Vercel local cache
 .vercel/
+
+# OS & temporary scratch files
+.DS_Store
+Thumbs.db
+Ai-chat2026.txt
+brain-preview*.html

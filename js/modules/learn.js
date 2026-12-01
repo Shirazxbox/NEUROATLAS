@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Learning Lab (Adaptive Quiz/Flashcards, Map, Glossary & Notes)
+   NEUROATLAS — Learning Lab (Diagnostic Path, AI Chapter Quiz, Flashcards,
+   Concept Map, Glossary, Local Notes & Browser-Only PDF Certificate)
    ========================================================================== */
 
 (function () {
@@ -23,6 +24,36 @@
 
   const WEAK_KEY = "na_weak_topics";
 
+  // 5-question multilingual diagnostic mapping to starter chapters
+  const DIAGNOSTIC_BANK = {
+    en: [
+      { q: "Which two organs form the central nervous system (CNS)?", opts: ["Brain and spinal cord", "Heart and lungs", "Cranial nerves only", "Skeletal muscles"], ans: 0, ch: "01" },
+      { q: "Which ion influx typically drives rapid depolarization during an action potential?", opts: ["Sodium (Na+)", "Chloride (Cl-)", "Iron (Fe2+)", "Bicarbonate"], ans: 0, ch: "03" },
+      { q: "Which medial temporal structure helps organize new declarative memories?", opts: ["Hippocampus", "Medulla", "Pons", "Optic chiasm"], ans: 0, ch: "10" },
+      { q: "Which lobe contains primary visual cortex?", opts: ["Occipital lobe", "Frontal lobe", "Temporal lobe", "Insula"], ans: 0, ch: "16" },
+      { q: "What does fMRI BOLD signal measure indirectly?", opts: ["Blood oxygenation changes", "Single-neuron spikes directly", "Skull thickness", "CSF pressure"], ans: 0, ch: "21" }
+    ],
+    fa: [
+      { q: "کدام دو بخش دستگاه عصبی مرکزی (CNS) را می‌سازند؟", opts: ["مغز و نخاع", "قلب و ریه", "فقط اعصاب محیطی", "عضلات اسکلتی"], ans: 0, ch: "01" },
+      { q: "ورود کدام یون معمولاً دپولاریزاسیون سریع پتانسیل عمل را ایجاد می‌کند؟", opts: ["سدیم (+Na)", "کلر (-Cl)", "آهن", "منیزیم"], ans: 0, ch: "03" },
+      { q: "کدام ساختار در لوب گیجگاهی میانی برای سازماندهی حافظه‌های جدید حیاتی است؟", opts: ["هیپوکامپ", "بصل‌النخاع", "پل مغزی", "کیاسمای بینایی"], ans: 0, ch: "10" },
+      { q: "قشر بینایی اولیه در کدام لوب مغز قرار دارد؟", opts: ["لوب پس‌سری (Occipital)", "لوب پیشانی", "لوب گیجگاهی", "اینسولا"], ans: 0, ch: "16" },
+      { q: "سیگنال BOLD در fMRI به‌طور غیرمستقیم چه چیزی را می‌سنجد؟", opts: ["تغییرات اکسیژن خون", "شلیک مستقیم تک‌نورون", "ضخامت جمجمه", "فشار مایع نخاعی"], ans: 0, ch: "21" }
+    ],
+    tr: [
+      { q: "Merkezi sinir sistemini (MSS) hangi iki yapı oluşturur?", opts: ["Beyin ve omurilik", "Kalp ve akciğer", "Sadece periferik sinirler", "İskelet kasları"], ans: 0, ch: "01" },
+      { q: "Aksiyon potansiyelinde hızlı depolarizasyonu genellikle hangi iyon girişi başlatır?", opts: ["Sodyum (Na+)", "Klorür (Cl-)", "Demir", "Magnezyum"], ans: 0, ch: "03" },
+      { q: "Yeni bildirimsel bellekleri düzenlemede hangi mediyal temporal yapı kritiktir?", opts: ["Hipokampus", "Medulla", "Pons", "Optik kiazma"], ans: 0, ch: "10" },
+      { q: "Birincil görme korteksi hangi beyin lobundadır?", opts: ["Oksipital lob", "Frontal lob", "Temporal lob", "İnsula"], ans: 0, ch: "16" },
+      { q: "fMRI'daki BOLD sinyali dolaylı olarak neyi ölçer?", opts: ["Kan oksijenlenme değişimlerini", "Tek nöron ateşlemesini doğrudan", "Kafatası kalınlığını", "BOS basıncını"], ans: 0, ch: "21" }
+    ]
+  };
+
+  const diagStartBtn = document.getElementById("diagStartBtn");
+  const diagBodyEl = document.getElementById("diagBody");
+  const diagSubmitBtn = document.getElementById("diagSubmitBtn");
+  const diagResultEl = document.getElementById("diagResult");
+
   const mapGridEl = document.getElementById("mapGrid");
   const mapDetailEl = document.getElementById("mapDetail");
   const glossaryFilterEl = document.getElementById("glossaryFilter");
@@ -35,6 +66,11 @@
   const nextCardBtn = document.getElementById("nextCard");
   const explainCardBtn = document.getElementById("explainCardBtn");
 
+  const quizChapterSel = document.getElementById("quizChapterSelect");
+  const quizDiffSel = document.getElementById("quizDifficultySelect");
+  const quizCountSel = document.getElementById("quizCountSelect");
+  const generateQuizBtn = document.getElementById("generateQuizBtn");
+  const quizStatusNoteEl = document.getElementById("quizStatusNote");
   const quizAreaEl = document.getElementById("quizArea");
   const gradeQuizBtn = document.getElementById("gradeQuiz");
   const quizScoreEl = document.getElementById("quizScore");
@@ -45,12 +81,116 @@
   const exportNotesBtn = document.getElementById("exportNotes");
   const notesListEl = document.getElementById("notesList");
 
+  const certNameInput = document.getElementById("certNameInput");
+  const certGenerateBtn = document.getElementById("certGenerateBtn");
+
   let flashIdx = 0;
   let flashShown = false;
   let lastWeakItems = [];
+  let activeQuizQuestions = null; // null => local bank fallback; array => AI generated
+  let activeQuizChapterId = "general";
+  let diagOpen = false;
 
   /* ========================================================================
-     1. Concept Map
+     1. 5-Question Diagnostic Path Recommender
+     ======================================================================== */
+
+  function renderDiagnostic() {
+    if (!diagBodyEl) return;
+    diagBodyEl.hidden = !diagOpen;
+    if (!diagOpen) {
+      const st = NEURO.getLearningState();
+      if (st.recommendedChapterId && diagResultEl) {
+        showRecommendedBanner(st.recommendedChapterId);
+      }
+      return;
+    }
+
+    const lang = NEURO.getLang();
+    const list = DIAGNOSTIC_BANK[lang] || DIAGNOSTIC_BANK.en;
+    diagBodyEl.innerHTML =
+      list
+        .map(
+          (item, i) => `<div class="quiz-q">
+            <strong>${i + 1}. ${escapeHtml(item.q)}</strong>
+            ${item.opts
+              .map(
+                (opt, j) =>
+                  `<label class="quiz-option"><input type="radio" name="diag${i}" value="${j}"> <span>${escapeHtml(
+                    opt
+                  )}</span></label>`
+              )
+              .join("")}
+          </div>`
+        )
+        .join("") +
+      `<button type="button" id="diagSubmitBtnInner" class="btn-primary">${escapeHtml(
+        t("diagSubmitBtn")
+      )}</button>`;
+
+    const innerBtn = document.getElementById("diagSubmitBtnInner");
+    if (innerBtn) {
+      innerBtn.addEventListener("click", evaluateDiagnostic);
+    }
+  }
+
+  function showRecommendedBanner(chId) {
+    if (!diagResultEl) return;
+    const chObj = CHAPTERS.find((c) => c.id === chId) || CHAPTERS[0];
+    if (!chObj) return;
+    const meta = getChapterMeta(chObj, NEURO.getLang());
+    diagResultEl.hidden = false;
+    diagResultEl.innerHTML = `<strong>${escapeHtml(t("diagRecPrefix"))}</strong> ${escapeHtml(
+      chObj.id
+    )} · ${escapeHtml(meta.title)}
+      <div style="margin-top:8px"><button type="button" class="btn-ghost" data-diag-open="${escapeHtml(
+        chObj.id
+      )}">${escapeHtml(t("diagOpenRecBtn"))}</button></div>`;
+  }
+
+  function evaluateDiagnostic() {
+    const lang = NEURO.getLang();
+    const list = DIAGNOSTIC_BANK[lang] || DIAGNOSTIC_BANK.en;
+    let firstMissedChapter = null;
+    let correct = 0;
+
+    list.forEach((item, i) => {
+      const chosen = document.querySelector(`input[name="diag${i}"]:checked`);
+      const ok = chosen && +chosen.value === item.ans;
+      if (ok) correct++;
+      else if (!firstMissedChapter) firstMissedChapter = item.ch;
+    });
+
+    const recId = firstMissedChapter || (correct === list.length ? "18" : "01");
+    NEURO.setRecommendedChapter(recId);
+    diagOpen = false;
+    renderDiagnostic();
+    showRecommendedBanner(recId);
+  }
+
+  if (diagStartBtn) {
+    diagStartBtn.addEventListener("click", () => {
+      diagOpen = !diagOpen;
+      renderDiagnostic();
+    });
+  }
+
+  if (diagSubmitBtn) {
+    diagSubmitBtn.addEventListener("click", evaluateDiagnostic);
+  }
+
+  if (diagResultEl) {
+    diagResultEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-diag-open]");
+      if (!btn) return;
+      NEURO.switchView("atlas");
+      const atlasMod = NEURO.getModule("atlas");
+      if (atlasMod.openChapterById) atlasMod.openChapterById(btn.dataset.diagOpen);
+    });
+  }
+
+  /* ========================================================================
+     2. Concept Map & Glossary
      ======================================================================== */
 
   function renderMap() {
@@ -104,10 +244,6 @@
     });
   }
 
-  /* ========================================================================
-     2. Glossary + Deep Linking from Global Search
-     ======================================================================== */
-
   function renderGlossary() {
     if (!glossaryListEl) return;
     const tr = TRANS[NEURO.getLang()] || null;
@@ -134,9 +270,7 @@
   }
 
   function focusGlossary(term) {
-    if (glossaryFilterEl) {
-      glossaryFilterEl.value = term;
-    }
+    if (glossaryFilterEl) glossaryFilterEl.value = term;
     renderGlossary();
     setTimeout(() => {
       if (glossaryListEl) glossaryListEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -144,7 +278,7 @@
   }
 
   /* ========================================================================
-     3. Flashcards (with NeuroAI Concept Explainer)
+     3. Flashcards
      ======================================================================== */
 
   function getActiveFlashList() {
@@ -196,13 +330,52 @@
   }
 
   /* ========================================================================
-     4. Adaptive Quiz (Tracks Weak Spots + Personalized NeuroAI Coaching)
+     4. Chapter AI Quiz Generator + Built-In Fallback Quiz
      ======================================================================== */
+
+  function populateChapterSelect() {
+    if (!quizChapterSel) return;
+    const currentVal = quizChapterSel.value || "01";
+    const lang = NEURO.getLang();
+    quizChapterSel.innerHTML = CHAPTERS.map((c) => {
+      const meta = getChapterMeta(c, lang);
+      return `<option value="${escapeHtml(c.id)}">${escapeHtml(c.id)} · ${escapeHtml(meta.title)}</option>`;
+    }).join("");
+    if (CHAPTERS.some((c) => c.id === currentVal)) {
+      quizChapterSel.value = currentVal;
+    }
+  }
+
+  function getActiveQuizItems() {
+    if (Array.isArray(activeQuizQuestions) && activeQuizQuestions.length) {
+      return activeQuizQuestions.map((item) => ({
+        q: item.question,
+        a: item.options,
+        c: item.correctIndex,
+        why: item.explanation
+      }));
+    }
+    const tr = TRANS[NEURO.getLang()] || null;
+    const localized = (tr && tr.quiz) || QUIZ;
+    return QUIZ.map((orig, i) => {
+      const loc = localized[i] || orig;
+      return {
+        q: loc.q,
+        a: loc.a,
+        c: orig.c,
+        why: loc.why
+      };
+    });
+  }
 
   function renderQuiz() {
     if (!quizAreaEl || !quizScoreEl) return;
-    const tr = TRANS[NEURO.getLang()] || null;
-    const quizList = (tr && tr.quiz) || QUIZ;
+    const quizList = getActiveQuizItems();
+
+    if (quizStatusNoteEl) {
+      quizStatusNoteEl.textContent = activeQuizQuestions ? "" : t("quizFallbackNote");
+      quizStatusNoteEl.hidden = Boolean(activeQuizQuestions);
+    }
 
     quizAreaEl.innerHTML = quizList
       .map(
@@ -210,7 +383,9 @@
           `<div class="quiz-q"><strong>${i + 1}. ${escapeHtml(q.q)}</strong>${q.a
             .map(
               (opt, j) =>
-                `<label><input type="radio" name="qz${i}" value="${j}"> ${escapeHtml(opt)}</label>`
+                `<label class="quiz-option"><input type="radio" name="qz${i}" value="${j}"> <span>${escapeHtml(
+                  opt
+                )}</span></label>`
             )
             .join("")}</div>`
       )
@@ -218,27 +393,100 @@
     quizScoreEl.classList.add("hidden");
   }
 
+  async function generateChapterQuiz(forcedChapterId = null) {
+    if (!generateQuizBtn) return;
+    const chapterId = forcedChapterId || (quizChapterSel ? quizChapterSel.value : "01");
+    if (quizChapterSel && forcedChapterId) quizChapterSel.value = forcedChapterId;
+
+    const chObj = CHAPTERS.find((c) => c.id === chapterId);
+    if (!chObj) return;
+
+    const difficulty = quizDiffSel ? quizDiffSel.value : "intermediate";
+    const count = quizCountSel ? Math.max(1, Math.min(10, Number(quizCountSel.value) || 5)) : 5;
+    const chapterContext = [
+      `Chapter ${chObj.id}: ${chObj.title} — ${chObj.subtitle}`,
+      chObj.intro,
+      ...(chObj.sections || []).map((s) => `${s[0]}: ${s[1]}`),
+      `Key concept: ${chObj.takeaway}`
+    ].join("\n");
+
+    generateQuizBtn.disabled = true;
+    if (quizStatusNoteEl) {
+      quizStatusNoteEl.hidden = false;
+      quizStatusNoteEl.textContent = t("quizGenerating");
+    }
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "quiz",
+          chapterId,
+          language: NEURO.getLang(),
+          difficulty,
+          count,
+          context: chapterContext
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.questions) || !data.questions.length) {
+        throw new Error(data.error || "Quiz generation failed");
+      }
+
+      const valid = data.questions.filter(
+        (item) =>
+          item &&
+          typeof item.question === "string" &&
+          Array.isArray(item.options) &&
+          item.options.length === 4 &&
+          Number.isInteger(item.correctIndex) &&
+          item.correctIndex >= 0 &&
+          item.correctIndex <= 3 &&
+          typeof item.explanation === "string"
+      );
+      if (!valid.length) throw new Error("Invalid quiz payload");
+
+      activeQuizQuestions = valid;
+      activeQuizChapterId = chapterId;
+      generateQuizBtn.textContent = t("quizRegenerateBtn");
+      renderQuiz();
+    } catch {
+      activeQuizQuestions = null;
+      activeQuizChapterId = "general";
+      generateQuizBtn.textContent = t("quizGenerateBtn");
+      renderQuiz();
+      showToast(t("quizFallbackNote"), "error");
+    } finally {
+      generateQuizBtn.disabled = false;
+    }
+  }
+
+  if (generateQuizBtn) {
+    generateQuizBtn.addEventListener("click", () => generateChapterQuiz());
+  }
+
   if (gradeQuizBtn) {
     gradeQuizBtn.addEventListener("click", () => {
       if (!quizScoreEl) return;
-      const tr = TRANS[NEURO.getLang()] || null;
-      const quizList = (tr && tr.quiz) || QUIZ;
+      const quizList = getActiveQuizItems();
       let score = 0;
       const weakIndices = [];
 
       const notes = quizList.map((q, i) => {
         const chosen = document.querySelector(`input[name="qz${i}"]:checked`);
-        const ok = chosen && +chosen.value === QUIZ[i].c;
+        const ok = chosen && +chosen.value === q.c;
         if (ok) score++;
         else weakIndices.push(i);
         return `${i + 1}. ${ok ? "✓" : "✗"} ${q.why}`;
       });
 
+      NEURO.markQuizCompleted(activeQuizChapterId, score, quizList.length);
+
       lastWeakItems = weakIndices.map((idx) => ({
         idx,
         q: quizList[idx].q,
-        why: quizList[idx].why,
-        enRef: QUIZ[idx] ? QUIZ[idx].why : ""
+        why: quizList[idx].why
       }));
       NEURO.safeSet(WEAK_KEY, JSON.stringify(weakIndices));
 
@@ -286,14 +534,14 @@
         chatMod.askWithContext({
           displayText: `🏆 ${t("adaptivePerfectBtn")}`,
           prompt: `${t("adaptivePerfectBtn")} (neuroanatomy, myelin, CSF, EEG, synapses, visual cortex — give 2 intermediate conceptual questions!)`,
-          context: "Student scored 100% on the basic NEUROATLAS quiz and wants intermediate neuroscience questions."
+          context: "Student scored 100% on the NEUROATLAS quiz and wants intermediate neuroscience questions."
         });
       }
     });
   }
 
   /* ========================================================================
-     5. Local Workspace Notes
+     5. Local Workspace Notes & Browser-Only Printable PDF Certificate
      ======================================================================== */
 
   function renderNotes() {
@@ -355,7 +603,74 @@
     });
   }
 
+  function generateStudyCertificate() {
+    const learnerName = (certNameInput && certNameInput.value.trim()) || "Neuroscience Learner";
+    const st = NEURO.getLearningState();
+    const readCount = st.readChapters.length;
+    const quizEntries = Object.entries(st.completedQuizzes || {});
+    const dateStr = new Date().toLocaleDateString();
+
+    const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NEUROATLAS Educational Certificate</title>
+<style>
+  body { font-family: Georgia, serif; background: #f8f5ee; color: #1b2a24; padding: 36px; }
+  .cert { max-width: 780px; margin: 0 auto; background: #fffdf8; border: 6px double #1d6f5f; padding: 44px; text-align: center; }
+  .tag { font-family: monospace; font-size: 12px; letter-spacing: 2px; color: #1d6f5f; text-transform: uppercase; }
+  h1 { font-size: 30px; margin: 12px 0; }
+  .name { font-size: 26px; font-weight: bold; color: #9c5b2b; margin: 18px 0; border-bottom: 1px solid #cbd5e1; display: inline-block; padding: 4px 26px; }
+  .stats { display: flex; justify-content: center; gap: 28px; margin: 22px 0; font-family: sans-serif; font-size: 14px; }
+  .stat { border: 1px solid #d7d2c6; padding: 10px 18px; border-radius: 8px; }
+  .disc { margin-top: 28px; font-family: sans-serif; font-size: 12px; color: #52605b; border-top: 1px dashed #cbd5e1; padding-top: 12px; }
+  @media print { body { background: #fff; padding: 0; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="cert">
+    <div class="tag">NEUROATLAS · EDUCATIONAL LEARNING RECORD</div>
+    <h1>Study Completion Summary</h1>
+    <p>This browser-generated summary recognizes the self-directed study progress of</p>
+    <div class="name">${escapeHtml(learnerName)}</div>
+    <div class="stats">
+      <div class="stat"><strong>${readCount} / ${CHAPTERS.length}</strong><br>Chapters Studied</div>
+      <div class="stat"><strong>${quizEntries.length}</strong><br>Quizzes Completed</div>
+      <div class="stat"><strong>${escapeHtml(dateStr)}</strong><br>Issued Locally</div>
+    </div>
+    <p class="disc">${escapeHtml(t("certDisclaimer"))}</p>
+    <p class="no-print" style="margin-top:18px"><button onclick="window.print()">Print / Save as PDF</button></p>
+  </div>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank", "width=860,height=640");
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    } else {
+      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "neuroatlas-study-certificate.html";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  if (certGenerateBtn) {
+    certGenerateBtn.addEventListener("click", generateStudyCertificate);
+  }
+
+  function startChapterQuiz(chapterId) {
+    generateChapterQuiz(chapterId);
+  }
+
   function refreshAll() {
+    populateChapterSelect();
+    renderDiagnostic();
     renderMap();
     renderGlossary();
     drawFlashcard();
@@ -366,7 +681,20 @@
   NEURO.registerModule("learn", {
     renderNotes,
     focusGlossary,
-    onLanguageChange: refreshAll
+    startChapterQuiz,
+    onProgressChange: () => {
+      const st = NEURO.getLearningState();
+      if (st.recommendedChapterId) {
+        showRecommendedBanner(st.recommendedChapterId);
+      } else if (diagResultEl) {
+        diagResultEl.hidden = true;
+      }
+    },
+    onLanguageChange: () => {
+      activeQuizQuestions = null;
+      if (generateQuizBtn) generateQuizBtn.textContent = t("quizGenerateBtn");
+      refreshAll();
+    }
   });
 
   refreshAll();

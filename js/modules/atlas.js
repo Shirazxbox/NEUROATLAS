@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Atlas Module (23 Chapters, Progress, AI Translate & Context)
+   NEUROATLAS — Atlas Module (23 Chapters, Progress, AI Translate & Quiz Link)
    ========================================================================== */
 
 (function () {
@@ -25,6 +25,8 @@
   const toggleChaptersBtn = document.getElementById("toggleChaptersBtn");
   const progressTextEl = document.getElementById("atlasProgressText");
   const progressFillEl = document.getElementById("atlasProgressFill");
+
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let activeChapterIdx = 0;
   let chapterDisplayLang = NEURO.getLang();
@@ -63,6 +65,7 @@
     toggleChaptersBtn.textContent = chaptersOpenMobile
       ? t("chaptersToggleHide")
       : t("chaptersToggleShow");
+    toggleChaptersBtn.setAttribute("aria-expanded", chaptersOpenMobile ? "true" : "false");
   }
 
   if (toggleChaptersBtn) {
@@ -160,8 +163,8 @@
         body: JSON.stringify({ message: sourceText, lang: targetLang, mode: "translate" })
       });
       const data = await res.json();
-      if (!res.ok || !data.reply) throw new Error(data.error || "Translation failed");
-      NEURO.safeSet(cacheKey, data.reply);
+      if (!res.ok || !(data.answer || data.reply)) throw new Error(data.error || "Translation failed");
+      NEURO.safeSet(cacheKey, data.answer || data.reply);
       chapterAutoError = "";
     } catch {
       chapterAutoError = t("autoTrErr");
@@ -267,6 +270,9 @@
       <button type="button" class="btn-primary" data-action="ask-ai">${escapeHtml(
         t("askAboutChapterBtn")
       )}</button>
+      <button type="button" class="btn-ghost" data-action="chapter-quiz">${escapeHtml(
+        t("quizGenerateBtn")
+      )}</button>
       <button type="button" class="btn-ghost" data-action="save-note">${escapeHtml(
         t("saveWorkBtn")
       )}</button>
@@ -336,12 +342,19 @@
         if (chatMod.askAboutChapter) {
           chatMod.askAboutChapter({ title: meta.title, summary });
         }
+      } else if (action === "chapter-quiz") {
+        NEURO.switchView("learn");
+        NEURO.switchSubTab("learn", "flashquiz");
+        const learnMod = NEURO.getModule("learn");
+        if (learnMod.startChapterQuiz) {
+          learnMod.startChapterQuiz(c.id);
+        }
       } else if (action === "goto-chapter") {
         const nextIdx = +btn.dataset.idx;
         chapterCompareOriginal = false;
         chapterAutoError = "";
         renderChapter(nextIdx, true);
-        chapterContent.scrollIntoView({ behavior: "smooth", block: "start" });
+        chapterContent.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
       }
     });
   }
@@ -419,14 +432,23 @@
   }
 
   function openChapter(idx) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= CHAPTERS.length) return;
     chapterDisplayLang = NEURO.getLang();
     chapterCompareOriginal = false;
     chapterAutoError = "";
     renderChapter(idx, true);
   }
 
+  function openChapterById(chapterId) {
+    const cleanId = String(chapterId || "").trim().padStart(2, "0");
+    const idx = CHAPTERS.findIndex((c) => c.id === cleanId);
+    if (idx >= 0) openChapter(idx);
+  }
+
   NEURO.registerModule("atlas", {
     openChapter,
+    openChapterById,
+    onProgressChange: updateProgressUI,
     onLanguageChange: () => {
       chapterDisplayLang = NEURO.getLang();
       chapterCompareOriginal = false;

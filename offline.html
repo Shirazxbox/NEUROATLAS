@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEUROATLAS · Offline Mode</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #0c1713;
+      color: #f4eee1;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+    }
+    .box {
+      max-width: 520px;
+      width: 100%;
+      background: #13231c;
+      border: 1px solid rgba(104, 176, 138, 0.35);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    .tag {
+      font-family: monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #68b08a;
+    }
+    h1 {
+      font-size: 1.55rem;
+      margin: 8px 0 10px;
+    }
+    p, li {
+      color: #cbd5d1;
+      font-size: 0.94rem;
+    }
+    ul {
+      padding-left: 18px;
+      margin: 10px 0 20px;
+    }
+    button {
+      background: #1d6f5f;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <div class="tag">NEUROATLAS · OFFLINE</div>
+    <h1>You are currently offline</h1>
+    <p>Live features such as NeuroAI chat, NCBI PubMed literature search, and downloading the 3D anatomical mesh require an internet connection.</p>
+    <ul>
+      <li>Once visited online, the 23 Atlas chapters, glossary, local notes, and EEG band analyzer remain available offline.</li>
+      <li>NEUROATLAS is an educational tool only and never replaces clinical care.</li>
+    </ul>
+    <button type="button" onclick="window.location.reload()">Try Reconnecting</button>
+  </main>
+</body>
+</html>

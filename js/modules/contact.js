@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Contact Form (Web3Forms), Anti-Bot Email Shield & Profile Meta
+   NEUROATLAS — Contact Form (Web3Forms), Validation & Anti-Bot Email Shield
+   Note: Keep Web3Forms allowed-domains restricted in your Web3Forms dashboard.
    ========================================================================== */
 
 (function () {
@@ -11,6 +12,7 @@
   const WEB3FORMS_KEY = "35999110-eef8-4007-8e28-a1307dcf5439";
   const GITHUB_REPO_URL = "https://github.com/Shirazxbox/NEUROATLAS";
   const EMAIL_PARTS = ["nargesbayat2012", "gmail", "com"];
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const ghBtn = document.getElementById("githubProfileBtn");
   if (ghBtn) ghBtn.href = GITHUB_REPO_URL;
@@ -24,15 +26,35 @@
     statSrc.textContent = String(DATA.SOURCES.length);
   }
 
+  let isSubmitting = false;
   const contactForm = document.getElementById("contactForm");
   if (contactForm) {
     contactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
+
       const botCheck = document.getElementById("botcheck");
       if (botCheck && botCheck.checked) return;
 
+      const categoryEl = document.getElementById("contactCategory");
+      const nameEl = document.getElementById("contactName");
+      const emailEl = document.getElementById("contactEmail");
+      const msgEl = document.getElementById("contactMsg");
       const btn = document.getElementById("contactSubmitBtn");
       const st = document.getElementById("contactStatus");
+
+      const name = (nameEl && nameEl.value.trim()) || "";
+      const email = (emailEl && emailEl.value.trim()) || "";
+      const message = (msgEl && msgEl.value.trim()) || "";
+      const category = (categoryEl && categoryEl.value) || "General";
+
+      if (name.length < 2 || message.length < 10 || (email && !EMAIL_RE.test(email))) {
+        showToast(t("cInvalidToast"), "error");
+        if (st) st.textContent = t("cInvalidToast");
+        return;
+      }
+
+      isSubmitting = true;
       if (btn) btn.disabled = true;
       if (st) st.textContent = t("cSending");
 
@@ -42,10 +64,10 @@
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             access_key: WEB3FORMS_KEY,
-            subject: "NEUROATLAS: " + document.getElementById("contactCategory").value,
-            name: document.getElementById("contactName").value.trim(),
-            email: document.getElementById("contactEmail").value.trim() || "noreply@web3forms.com",
-            message: document.getElementById("contactMsg").value.trim()
+            subject: "NEUROATLAS: " + category,
+            name: name.slice(0, 120),
+            email: email || "noreply@web3forms.com",
+            message: message.slice(0, 3000)
           })
         });
         const data = await res.json();
@@ -62,6 +84,7 @@
         if (st) st.textContent = t("cNetErr");
         showToast(t("cNetErr"), "error");
       } finally {
+        isSubmitting = false;
         if (btn) btn.disabled = false;
       }
     });

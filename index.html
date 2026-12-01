@@ -2,27 +2,53 @@
 <html lang="en" dir="ltr" data-theme="botanical">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="NEUROATLAS by Narges Bayat — Evidence-led 23-chapter Neuroscience Atlas, 3D Brain Explorer, EEG Signal Lab, live NCBI PubMed search, and NeuroAI Python Assistant for GenHacks 2026." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NEUROATLAS · Explore the Brain & Learn with Evidence</title>
+  <meta name="description" content="NEUROATLAS is an educational neuroscience platform with an interactive 3D brain explorer, 23 evidence-led chapters, live NCBI PubMed citations, EEG spectral lab, and multilingual Python AI assistant." />
+  <meta name="theme-color" content="#1d6f5f" />
+  <link rel="canonical" href="https://neuroatlas-alpha.vercel.app/" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="NEUROATLAS · Evidence-Led Neuroscience Atlas & NeuroAI" />
-  <meta property="og:description" content="Explore 23 neuroscience chapters, interactive 3D brain lobes, live NCBI PubMed studies, EEG frequency band lab, adaptive AI coaching, and multilingual NeuroAI for GenHacks 2026." />
+  <meta property="og:title" content="NEUROATLAS · Explore the Brain & Learn with Evidence" />
+  <meta property="og:description" content="Interactive 3D anatomical brain, 23 neuroscience chapters, live PubMed evidence-led AI, EEG spectrum lab, and chapter quizzes in English, Persian, and Turkish." />
   <meta property="og:url" content="https://neuroatlas-alpha.vercel.app/" />
-  <meta name="twitter:card" content="summary" />
-  <title>NEUROATLAS · Narges Bayat</title>
+  <meta property="og:image" content="https://neuroatlas-alpha.vercel.app/assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NEUROATLAS · Explore the Brain & Learn with Evidence" />
+  <meta name="twitter:description" content="Educational 3D brain atlas, live NCBI PubMed evidence, EEG frequency lab, and multilingual NeuroAI assistant." />
+  <meta name="twitter:image" content="https://neuroatlas-alpha.vercel.app/assets/og-cover.png" />
+
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%230c1713'/><stop offset='1' stop-color='%2313231c'/></linearGradient><linearGradient id='n' x1='12' y1='12' x2='52' y2='52' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%23d49b63'/><stop offset='1' stop-color='%2368b08a'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><rect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23n)' stroke-width='2.5' opacity='0.82'/><path d='M20 44V20L44 44V20' fill='none' stroke='url(%23n)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='20' cy='20' r='4.2' fill='%23d49b63'/><circle cx='20' cy='44' r='4.2' fill='%23d49b63'/><circle cx='44' cy='20' r='4.2' fill='%2368b08a'/><circle cx='44' cy='44' r='4.2' fill='%2368b08a'/><circle cx='32' cy='32' r='3.5' fill='%23f4eee1'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link id="themeStylesheet" rel="stylesheet" href="/css/themes/botanical.css" />
   <link rel="stylesheet" href="/css/layout.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    "name": "NEUROATLAS",
+    "url": "https://neuroatlas-alpha.vercel.app/",
+    "description": "Educational neuroscience learning platform featuring 23 structured chapters, an interactive 3D brain explorer, EEG spectral analysis, and live PubMed-grounded AI assistance.",
+    "educationalUse": "Self-directed study",
+    "inLanguage": ["en", "fa", "tr"],
+    "author": {
+      "@type": "Person",
+      "name": "Narges Bayat"
+    },
+    "isAccessibleForFree": true
+  }
+  </script>
 </head>
 <body>
   <header class="navbar">
     <div class="container">
       <div class="nav-inner">
         <button type="button" class="brand" onclick="switchView('home')">
-          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="na-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#0891b2"/>
@@ -38,15 +64,16 @@
             <circle cx="32" cy="32" r="3.4" fill="#fff" />
           </svg>
           <span class="brand-name">NEUROATLAS</span>
-          <span class="brand-badge">Narges Bayat</span>
+          <span class="brand-badge">GenHacks 2026</span>
         </button>
 
         <nav class="nav-tabs" aria-label="Main Navigation">
           <button type="button" class="nav-tab active" data-view="home" data-i18n="tabHome">Overview & AI</button>
           <button type="button" class="nav-tab" data-view="atlas" data-i18n="tabAtlas">Atlas (23)</button>
-          <button type="button" class="nav-tab" data-view="research" data-i18n="tabResearch">Research & PubMed</button>
+          <button type="button" class="nav-tab" data-view="research" data-i18n="tabResearch">Research & EEG</button>
           <button type="button" class="nav-tab" data-view="learn" data-i18n="tabLearn">Learn & Quiz</button>
-          <button type="button" class="nav-tab" data-view="about" data-i18n="tabAbout">About Narges</button>
+          <button type="button" class="nav-tab" data-view="built" data-i18n="tabBuilt">How It's Built</button>
+          <button type="button" class="nav-tab" data-view="about" data-i18n="tabAbout">About</button>
           <button type="button" class="nav-tab" data-view="contact" data-i18n="tabContact">Contact</button>
         </nav>
 
@@ -58,24 +85,21 @@
             <button type="button" class="lang-btn" data-lang="tr">TR</button>
           </div>
         </div>
-      </div>
 
-      <div class="mobile-lang-strip" aria-label="Mobile Quick Controls">
-        <div class="lang-group" role="group" aria-label="Language selector">
-          <button type="button" class="lang-btn active" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="fa">فا</button>
-          <button type="button" class="lang-btn" data-lang="tr">TR</button>
-        </div>
-
-        <div class="nav-mobile-actions">
+        <div class="mobile-inline-controls">
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="fa">فا</button>
+            <button type="button" class="lang-btn" data-lang="tr">TR</button>
+          </div>
           <button id="mobileSearchBtn" type="button" class="icon-btn" aria-label="Search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
               <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
             </svg>
           </button>
           <button id="hamburgerBtn" type="button" class="menu-trigger-btn" aria-label="Menu" aria-expanded="false" aria-controls="mobileDrawer">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h12" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
             </svg>
             <span data-i18n="menuBtnLabel">Menu</span>
@@ -101,17 +125,26 @@
       <select id="drawerThemeSelect" class="control-select" aria-label="Theme selector"></select>
     </div>
 
-    <nav class="drawer-nav">
+    <nav class="drawer-nav" aria-label="Mobile Sections">
       <button type="button" class="drawer-link active" data-view="home" data-i18n="tabHome">Overview & AI</button>
       <button type="button" class="drawer-link" data-view="atlas" data-i18n="tabAtlas">Atlas (23)</button>
-      <button type="button" class="drawer-link" data-view="research" data-i18n="tabResearch">Research & PubMed</button>
+      <button type="button" class="drawer-link" data-view="research" data-i18n="tabResearch">Research & EEG</button>
       <button type="button" class="drawer-link" data-view="learn" data-i18n="tabLearn">Learn & Quiz</button>
-      <button type="button" class="drawer-link" data-view="about" data-i18n="tabAbout">About Narges</button>
+      <button type="button" class="drawer-link" data-view="built" data-i18n="tabBuilt">How It's Built</button>
+      <button type="button" class="drawer-link" data-view="about" data-i18n="tabAbout">About</button>
       <button type="button" class="drawer-link" data-view="contact" data-i18n="tabContact">Contact</button>
     </nav>
   </aside>
 
   <div class="container">
+    <div id="demoBanner" class="demo-banner" hidden role="region" aria-live="polite">
+      <div class="demo-banner-info">
+        <strong data-i18n="demoTitle">Guided 60-Second Judge Demo</strong>
+        <span id="demoBannerText">Step 1/5</span>
+      </div>
+      <button id="demoStopBtn" type="button" class="btn-ghost" data-i18n="heroDemoStopBtn">Stop Demo</button>
+    </div>
+
     <div class="search-wrap" id="globalSearchWrap">
       <div class="search-bar">
         <span class="search-icon" aria-hidden="true">
@@ -120,482 +153,579 @@
             <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
           </svg>
         </span>
-        <input id="globalSearchInput" type="search" autocomplete="off" data-i18n-placeholder="globalSearchPh" placeholder="Search 23 chapters, glossary, methods, or NIH sources…" />
+        <input id="globalSearchInput" type="search" autocomplete="off" aria-label="Search platform" data-i18n-placeholder="globalSearchPh" placeholder="Search 23 chapters, glossary, methods, or NIH sources…" />
         <kbd>Ctrl K</kbd>
       </div>
       <div id="globalSearchResults" class="search-results" hidden></div>
     </div>
 
-    <section id="view-home" class="view active">
-      <div class="hero-grid">
-        <div class="card hero-info">
-          <div>
-            <div class="hero-top-row">
-              <div class="status-pill"><span id="statusDot" class="status-dot"></span><span id="statusText" data-i18n="statusChecking">Checking Python API...</span></div>
-              <span class="telemetry-tag">GENHACKS 2026 · ATLAS v2</span>
+    <main>
+      <section id="view-home" class="view active">
+        <div class="hero-grid">
+          <div class="card hero-info">
+            <div>
+              <div class="hero-top-row">
+                <div class="status-pill" aria-live="polite">
+                  <span id="statusDot" class="status-dot"></span>
+                  <span id="statusText" data-i18n="statusChecking">Checking Python API...</span>
+                </div>
+                <span class="telemetry-tag" data-i18n="heroEyebrow">EDUCATIONAL NEUROSCIENCE · GENHACKS 2026</span>
+              </div>
+
+              <h1 class="hero-title" data-i18n="heroTitle">Explore the brain. Learn with evidence.</h1>
+              <p class="hero-sub-credit" data-i18n="heroSubCredit">Created by Narges Bayat · Educational resource only (not medical advice)</p>
+              <p class="hero-desc" data-i18n="heroDesc">An interactive 3D brain atlas, 23 structured chapters, live NCBI PubMed evidence, EEG spectral lab, and multilingual NeuroAI assistant—built for students and curious minds.</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn-primary" onclick="switchView('atlas')" data-i18n="heroExploreBtn">Explore the Atlas</button>
+                <button type="button" class="btn-ghost" onclick="jumpToChat()" data-i18n="heroChatBtn">Ask the AI</button>
+                <button id="heroResumeBtn" type="button" class="btn-ghost" hidden data-i18n="heroResumeBtn">Resume Learning</button>
+                <button id="heroDemoBtn" type="button" class="btn-ghost" data-i18n="heroDemoBtn">Start 60s Demo</button>
+              </div>
             </div>
 
-            <h1 class="hero-title" style="margin-top:14px" data-i18n="heroTitle">NEUROATLAS by Narges Bayat</h1>
-            <p class="hero-desc" data-i18n="heroDesc">An evidence-led neuroscience atlas and multilingual Python AI platform built for GenHacks 2026.</p>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="stat-strip">
+                <div class="stat-box"><strong id="statChapters">23</strong><span data-i18n="statCh">Atlas Chapters</span></div>
+                <div class="stat-box"><strong id="statSources">24</strong><span data-i18n="statSrc">NIH/NCBI Sources</span></div>
+                <div class="stat-box"><strong>3</strong><span data-i18n="statLang">Languages (EN·FA·TR)</span></div>
+                <div class="stat-box"><strong id="statThemes">8</strong><span data-i18n="statThemes">Studio Themes</span></div>
+              </div>
 
-            <div class="hero-actions">
-              <button type="button" class="btn-primary" onclick="switchView('atlas')" data-i18n="heroExploreBtn">Explore Atlas (23)</button>
-              <button type="button" class="btn-ghost" onclick="jumpToChat()" data-i18n="heroChatBtn">Ask NeuroAI</button>
+              <div class="connectome-box" aria-hidden="true">
+                <canvas id="neuralCanvas"></canvas>
+                <span class="connectome-badge" data-i18n="connectomeLabel">Interactive Neural Connectome</span>
+              </div>
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <div class="stat-strip">
-              <div class="stat-box"><strong id="statChapters">23</strong><span data-i18n="statCh">Atlas Chapters</span></div>
-              <div class="stat-box"><strong id="statSources">24</strong><span data-i18n="statSrc">NIH/NCBI Sources</span></div>
-              <div class="stat-box"><strong>3</strong><span data-i18n="statLang">Languages</span></div>
-              <div class="stat-box"><strong id="statThemes">8</strong><span data-i18n="statThemes">Themes</span></div>
+          <div id="chatPanel" class="card chat-panel" aria-label="NeuroAI Evidence Assistant">
+            <div class="chat-header">
+              <div class="chat-title-wrap">
+                <div class="chat-avatar">NA</div>
+                <div>
+                  <div class="chat-name" data-i18n="chatTitle">NeuroAI Evidence Assistant</div>
+                  <div class="chat-sub" data-i18n="chatSub">Python Serverless · Grounded in Atlas & PubMed</div>
+                </div>
+              </div>
+              <button id="clearChatBtn" type="button" class="btn-ghost" data-i18n="clearBtn">Clear</button>
             </div>
 
-            <div class="connectome-box" aria-hidden="true">
-              <canvas id="neuralCanvas"></canvas>
-              <span class="connectome-badge" data-i18n="connectomeLabel">Interactive Neural Connectome</span>
+            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+            <div class="chat-prompts">
+              <div class="prompts-label" data-i18n="tryAsking">Try asking with evidence</div>
+              <div class="prompt-chips" id="promptChips"></div>
             </div>
+
+            <form id="chatForm" class="chat-input-bar">
+              <textarea id="chatInput" class="chat-input" rows="1" maxlength="2000" aria-label="Ask NeuroAI" data-i18n-placeholder="inputPlaceholder" placeholder="Ask about brain circuits, chapters, EEG/MRI, or PubMed studies..."></textarea>
+              <button id="voiceMicBtn" type="button" class="voice-btn" hidden aria-label="Voice input" data-i18n-title="voiceStartBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </button>
+              <button id="sendBtn" type="submit" class="btn-primary" data-i18n="sendBtn">Send</button>
+            </form>
           </div>
         </div>
 
-        <div id="chatPanel" class="card chat-panel" aria-label="NeuroAI Research Assistant">
-          <div class="chat-header">
-            <div class="chat-title-wrap">
-              <div class="chat-avatar">NA</div>
+        <div id="homeResumeCard" class="card resume-banner" hidden>
+          <div>
+            <div class="tag" style="margin-bottom:2px" data-i18n="resumeBannerTag">CONTINUE LEARNING</div>
+            <strong id="homeResumeText"></strong>
+          </div>
+          <div class="resume-banner-actions">
+            <button id="homeResumeOpenBtn" type="button" class="btn-primary" data-i18n="resumeOpenBtn">Resume →</button>
+            <button id="resetProgressBtn" type="button" class="btn-ghost" data-i18n="resetProgressBtn">Reset Progress</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <article class="card pad feature-card">
+            <div class="tag" data-i18n="hm1Tag">01 / 3D ATLAS & CHAPTERS</div>
+            <h3 data-i18n="hm1Title">23 Chapters & 3D Brain</h3>
+            <p class="muted" style="margin-top:6px" data-i18n="hm1Desc">Explore an anatomical 3D brain mesh alongside 23 structured neuroscience chapters and review Q&As.</p>
+            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('atlas')" data-i18n="openBtn">Open →</button></div>
+          </article>
+          <article class="card pad feature-card">
+            <div class="tag" data-i18n="hm2Tag">02 / LIVE PUBMED & EEG</div>
+            <h3 data-i18n="hm2Title">PubMed Evidence & EEG Lab</h3>
+            <p class="muted" style="margin-top:6px" data-i18n="hm2Desc">Query live NCBI PubMed records, inspect real EEG band power spectra, and review 24 NIH sources.</p>
+            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('research')" data-i18n="openBtn">Open →</button></div>
+          </article>
+          <article class="card pad feature-card">
+            <div class="tag" data-i18n="hm3Tag">03 / ADAPTIVE QUIZ & PATH</div>
+            <h3 data-i18n="hm3Title">Personalized Path & Quiz</h3>
+            <p class="muted" style="margin-top:6px" data-i18n="hm3Desc">Take a 5-question diagnostic, generate AI chapter quizzes, practice flashcards, and export a study certificate.</p>
+            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('learn')" data-i18n="openBtn">Open →</button></div>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <h2 data-i18n="galHeading">Public Domain Neuroimaging & Microscopy Archive</h2>
+          <p data-i18n="galSub">Verified open-science specimens from NIH, NIAAA, NINDS, and historical neuroanatomy archives.</p>
+        </div>
+        <div class="grid-4" id="specimenGallery"></div>
+      </section>
+
+      <section id="view-atlas" class="view">
+        <div class="section-head">
+          <h2 data-i18n="atlasHeading">Neuroanatomy & Systems Atlas</h2>
+          <p data-i18n="atlasSub">Evidence-led educational chapters. Not for medical diagnosis or treatment.</p>
+        </div>
+
+        <div class="atlas-stack">
+          <div id="brain3dPanel" class="card brain3d-panel">
+            <div class="brain3d-head">
               <div>
-                <div class="chat-name" data-i18n="chatTitle">NeuroAI Research Assistant</div>
-                <div class="chat-sub" data-i18n="chatSub">Python AI · Neuroscience, atlas & scientific coding</div>
+                <div class="tag" data-i18n="brain3dTag">INTERACTIVE 3D NEUROANATOMY</div>
+                <h3 data-i18n="brain3dTitle">3D Brain Explorer</h3>
+                <p class="muted" style="font-size:0.83rem" data-i18n="brain3dHint">Drag to rotate · Scroll to zoom · Click any structure or lobe button to inspect</p>
+              </div>
+              <div class="brain3d-head-actions">
+                <button id="brain3dSpinBtn" type="button" class="btn-ghost brain3d-spin-btn active" aria-pressed="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span data-i18n="brain3dAutoSpin">Auto-Spin</span>
+                </button>
+                <button id="brain3dToggleBtn" type="button" class="btn-ghost" aria-expanded="true" data-i18n="brain3dToggleHide">Hide 3D Brain ▴</button>
               </div>
             </div>
-            <button id="clearChatBtn" type="button" class="btn-ghost" data-i18n="clearBtn">Clear</button>
-          </div>
 
-          <div id="chatMessages" class="chat-messages"></div>
+            <div id="brain3dBody" class="brain3d-body">
+              <div class="brain3d-toolbar">
+                <div id="brain3dModes" class="brain3d-seg" role="group" aria-label="Render Mode">
+                  <button type="button" class="brain3d-tool-btn active" data-b3d-mode="atlas">
+                    <span data-i18n="brain3dModeAtlas">Anatomical</span>
+                  </button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-mode="xray">
+                    <span data-i18n="brain3dModeXray">X-Ray + Tracts</span>
+                  </button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-mode="cajal">
+                    <span data-i18n="brain3dModeCajal">Cajal Ink</span>
+                  </button>
+                </div>
 
-          <div class="chat-prompts">
-            <div class="prompts-label" data-i18n="tryAsking">Neuroscience prompts</div>
-            <div class="prompt-chips" id="promptChips"></div>
-          </div>
-
-          <form id="chatForm" class="chat-input-bar">
-            <textarea id="chatInput" class="chat-input" rows="1" data-i18n-placeholder="inputPlaceholder" placeholder="Ask about brain circuits, chapters, EEG/MRI, or research..."></textarea>
-            <button id="sendBtn" type="submit" class="btn-primary" data-i18n="sendBtn">Send</button>
-          </form>
-        </div>
-      </div>
-
-      <div class="grid-3">
-        <article class="card pad feature-card">
-          <div class="tag" data-i18n="hm1Tag">01 / KNOWLEDGE ATLAS</div>
-          <h3 data-i18n="hm1Title">23 Neuroscience Chapters</h3>
-          <p class="muted" style="margin-top:6px" data-i18n="hm1Desc">From neurons to cognition, sleep, and neuroimaging methods—with 3D brain exploration.</p>
-          <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('atlas')" data-i18n="openBtn">Open →</button></div>
-        </article>
-        <article class="card pad feature-card">
-          <div class="tag" data-i18n="hm2Tag">02 / LIVE EVIDENCE</div>
-          <h3 data-i18n="hm2Title">PubMed & EEG Signal Lab</h3>
-          <p class="muted" style="margin-top:6px" data-i18n="hm2Desc">Search live NCBI PubMed records, analyze EEG frequency bands, and explore 24 NIH sources.</p>
-          <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('research')" data-i18n="openBtn">Open →</button></div>
-        </article>
-        <article class="card pad feature-card">
-          <div class="tag" data-i18n="hm3Tag">03 / ADAPTIVE LEARNING</div>
-          <h3 data-i18n="hm3Title">Adaptive Quiz, Map & Notes</h3>
-          <p class="muted" style="margin-top:6px" data-i18n="hm3Desc">Practice with AI-personalized weak-spot coaching, flashcards, concept maps, glossary, and notes.</p>
-          <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('learn')" data-i18n="openBtn">Open →</button></div>
-        </article>
-      </div>
-
-      <div class="section-head">
-        <h2 data-i18n="galHeading">Public Domain Neuroimaging & Microscopy Archive</h2>
-        <p data-i18n="galSub">Verified open-science specimens from NIH, NIAAA, NINDS, and historical neuroanatomy archives.</p>
-      </div>
-      <div class="grid-4" id="specimenGallery"></div>
-    </section>
-
-    <section id="view-atlas" class="view">
-      <div class="section-head"><h2 data-i18n="atlasHeading">Neuroanatomy & Systems Atlas</h2><p data-i18n="atlasSub">Evidence-led educational chapters. Not for medical diagnosis or treatment.</p></div>
-
-      <div id="brain3dPanel" class="card brain3d-panel">
-        <div class="brain3d-head">
-          <div>
-            <div class="tag" data-i18n="brain3dTag">INTERACTIVE 3D NEUROANATOMY</div>
-            <h3 data-i18n="brain3dTitle">3D Brain Explorer</h3>
-            <p class="muted" style="font-size:0.83rem" data-i18n="brain3dHint">Drag to rotate · Scroll to zoom · Click any structure or lobe button to inspect</p>
-          </div>
-          <div class="brain3d-head-actions">
-            <button id="brain3dSpinBtn" type="button" class="btn-ghost brain3d-spin-btn active" aria-pressed="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span data-i18n="brain3dAutoSpin">Auto-Spin</span>
-            </button>
-            <button id="brain3dToggleBtn" type="button" class="btn-ghost" data-i18n="brain3dToggleHide">Hide 3D Brain ▴</button>
-          </div>
-        </div>
-
-        <div id="brain3dBody" class="brain3d-body">
-          <div class="brain3d-toolbar">
-            <div id="brain3dModes" class="brain3d-seg" role="group" aria-label="Render Mode">
-              <button type="button" class="brain3d-tool-btn active" data-b3d-mode="atlas">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 4C8.5 4 6 6.5 6 9.8c0 1.4.5 2.7 1.3 3.7C6.5 14.5 6 15.8 6 17.2 6 19.3 7.7 21 9.8 21h4.4c2.1 0 3.8-1.7 3.8-3.8 0-1.4-.5-2.7-1.3-3.7.8-1 1.3-2.3 1.3-3.7C18 6.5 15.5 4 12 4Z" stroke="currentColor" stroke-width="2"/>
-                  <path d="M12 4v17" stroke="currentColor" stroke-width="1.8"/>
-                </svg>
-                <span data-i18n="brain3dModeAtlas">Anatomical</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-mode="xray">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
-                  <circle cx="9" cy="10" r="1.6" fill="currentColor"/>
-                  <circle cx="15" cy="10" r="1.6" fill="currentColor"/>
-                  <circle cx="12" cy="15" r="1.6" fill="currentColor"/>
-                  <path d="M9 10l3 5 3-5M9 10h6" stroke="currentColor" stroke-width="1.5"/>
-                </svg>
-                <span data-i18n="brain3dModeXray">X-Ray + Tracts</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-mode="cajal">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                </svg>
-                <span data-i18n="brain3dModeCajal">Cajal Ink</span>
-              </button>
-            </div>
-
-            <div id="brain3dViews" class="brain3d-cam-group" role="group" aria-label="Camera Views">
-              <button type="button" class="brain3d-tool-btn" data-b3d-view="front">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/>
-                  <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
-                </svg>
-                <span data-i18n="brain3dViewFront">Front</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-view="top">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span data-i18n="brain3dViewTop">Top</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-view="bottom">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span data-i18n="brain3dViewBottom">Bottom</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-view="side">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span data-i18n="brain3dViewSide">Side</span>
-              </button>
-              <button type="button" class="brain3d-tool-btn" data-b3d-view="back">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
-                  <path d="M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                <span data-i18n="brain3dViewBack">Back</span>
-              </button>
-              <button id="brain3dResetBtn" type="button" class="brain3d-tool-btn" data-b3d-view="reset">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M3 3v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span data-i18n="brain3dResetBtn">Reset</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="brain3d-grid">
-            <div id="brain3dStage" class="brain3d-stage">
-              <canvas id="brain3dCanvas"></canvas>
-              <div id="brain3dLoading" class="brain3d-loading" hidden>
-                <span data-i18n="brain3dLoading">Loading 3D anatomical brain…</span>
-                <strong id="brain3dLoadPct"></strong>
+                <div id="brain3dViews" class="brain3d-cam-group" role="group" aria-label="Camera Views">
+                  <button type="button" class="brain3d-tool-btn" data-b3d-view="front" data-i18n="brain3dViewFront">Front</button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-view="top" data-i18n="brain3dViewTop">Top</button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-view="bottom" data-i18n="brain3dViewBottom">Bottom</button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-view="side" data-i18n="brain3dViewSide">Side</button>
+                  <button type="button" class="brain3d-tool-btn" data-b3d-view="back" data-i18n="brain3dViewBack">Back</button>
+                  <button id="brain3dResetBtn" type="button" class="brain3d-tool-btn" data-b3d-view="reset" data-i18n="brain3dResetBtn">Reset</button>
+                </div>
               </div>
-              <div id="brain3dStageBadge" class="brain3d-stage-badge" aria-live="polite"></div>
-            </div>
-            <div class="brain3d-info">
-              <div id="brain3dPills" class="brain3d-pills"></div>
-              <div id="brain3dCard" class="callout brain3d-card"></div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <div class="atlas-toolbar">
-        <input id="chapterFilter" class="field" style="max-width:340px" type="search" data-i18n-placeholder="filterChaptersPh" placeholder="Filter 23 chapters…" />
-        <span id="chapterFilterCount" class="muted" style="color:var(--on-bg-muted)"></span>
-        <div class="atlas-progress-wrap">
-          <span id="atlasProgressText" class="atlas-progress-text">0/23</span>
-          <div class="atlas-progress-bar" aria-hidden="true"><div id="atlasProgressFill" class="atlas-progress-fill"></div></div>
-        </div>
-        <button id="toggleChaptersBtn" type="button" class="btn-ghost chapters-toggle-btn" data-i18n="chaptersToggleShow">Show 23 Chapters ▾</button>
-      </div>
-      <div class="atlas-layout">
-        <aside id="chapterNav" class="card chapter-side collapsed-mobile"></aside>
-        <article id="chapterContent" class="card chapter-body"></article>
-      </div>
-    </section>
-
-    <section id="view-research" class="view">
-      <div class="section-head"><h2 data-i18n="resHeading">Literature Search, EEG Lab & Sources</h2><p data-i18n="resSub">Explore live NCBI PubMed studies, analyze EEG waveforms, design research questions, and inspect 24 sources.</p></div>
-      <div class="sub-tabs">
-        <button type="button" class="sub-tab active" data-sub="pubmed" data-i18n="subPubmed">PubMed Search</button>
-        <button type="button" class="sub-tab" data-sub="eeg" data-i18n="subEeg">EEG Signal Lab</button>
-        <button type="button" class="sub-tab" data-sub="discover" data-i18n="subDiscover">Research Question Builder</button>
-        <button type="button" class="sub-tab" data-sub="methods" data-i18n="subMethods">Research Methods</button>
-        <button type="button" class="sub-tab" data-sub="sources" data-i18n="subSources">24 Curated Sources</button>
-      </div>
-      <div id="sub-pubmed" class="sub-panel active card pad">
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <input id="pubmedQuery" class="field" style="flex:1;min-width:220px" data-i18n-placeholder="pubmedPh" placeholder="e.g. hippocampal plasticity, EEG sleep" />
-          <button id="pubmedBtn" type="button" class="btn-primary" data-i18n="pubmedBtn">Search PubMed</button>
-        </div>
-        <p id="pubmedStatus" class="muted" style="margin-top:10px" data-i18n="pubmedNote">Queries live NCBI E-utilities (requires internet).</p>
-        <div id="pubmedResults" style="margin-top:14px"></div>
-      </div>
-
-      <div id="sub-eeg" class="sub-panel card pad">
-        <div class="tag" data-i18n="eegTag">REAL-TIME SIGNAL & BAND ANALYZER</div>
-        <h3 data-i18n="eegTitle">EEG Waveform & Frequency Band Lab</h3>
-        <p class="muted" style="margin-top:4px" data-i18n="eegSub">Inspect realistic EEG presets or upload a single-channel CSV/TXT voltage trace to compute Delta, Theta, Alpha & Beta band power.</p>
-
-        <div class="eeg-controls">
-          <div class="eeg-control-group">
-            <label for="eegPresetSelect" data-i18n="eegPresetLbl">Brain state preset:</label>
-            <select id="eegPresetSelect" class="field">
-              <option value="alpha" data-i18n="eegOptAlpha">Relaxed Wakefulness (Alpha 8–13 Hz)</option>
-              <option value="beta" data-i18n="eegOptBeta">Focused Cognition (Beta 13–30 Hz)</option>
-              <option value="theta" data-i18n="eegOptTheta">Drowsy / Light Meditation (Theta 4–8 Hz)</option>
-              <option value="delta" data-i18n="eegOptDelta">Deep N3 Sleep (Delta 0.5–4 Hz)</option>
-            </select>
-          </div>
-          <div class="eeg-control-group eeg-control-group--sm">
-            <label for="eegSampleRate" data-i18n="eegSampleRateLbl">Sample Rate (Hz):</label>
-            <input id="eegSampleRate" class="field" type="number" min="32" max="1024" value="128" />
-          </div>
-          <label class="btn-ghost eeg-file-label">
-            <span data-i18n="eegUploadBtn">Upload CSV / TXT</span>
-            <input id="eegFileInput" class="eeg-file-input" type="file" accept=".csv,.txt" />
-          </label>
-          <button id="eegAskAiBtn" type="button" class="btn-primary" data-i18n="eegAskAiBtn">Interpret EEG with NeuroAI</button>
-        </div>
-
-        <div class="eeg-stats-row">
-          <div class="stat-box"><strong id="eegDominantVal">ALPHA</strong><span data-i18n="eegDominantLbl">Dominant Band:</span></div>
-          <div class="stat-box"><strong id="eegPeakVal">10.2 Hz</strong><span data-i18n="eegPeakLbl">Peak Freq:</span></div>
-          <div class="stat-box"><strong id="eegRmsVal">25.0 µV</strong><span>RMS (µV)</span></div>
-          <div class="stat-box"><strong id="eegCountVal">512</strong><span>Samples</span></div>
-        </div>
-
-        <div class="eeg-grid">
-          <div class="eeg-canvas-box"><canvas id="eegWaveCanvas"></canvas></div>
-          <div id="eegBandsList" class="eeg-bands-box"></div>
-        </div>
-      </div>
-
-      <div id="sub-discover" class="sub-panel card pad">
-        <div class="grid-2">
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <input id="rdTopic" class="field" data-i18n-placeholder="rdTopicPh" placeholder="Topic" />
-            <input id="rdPopulation" class="field" data-i18n-placeholder="rdPopPh" placeholder="Population / model" />
-            <input id="rdExposure" class="field" data-i18n-placeholder="rdExpPh" placeholder="Comparison / factor" />
-            <input id="rdOutcome" class="field" data-i18n-placeholder="rdOutPh" placeholder="Measurement" />
-            <select id="rdMethod" class="field">
-              <option value="Literature review" data-i18n="mOpt1">Literature review</option>
-              <option value="Behavioral experiment" data-i18n="mOpt2">Behavioral experiment</option>
-              <option value="EEG / electrophysiology" data-i18n="mOpt3">EEG / electrophysiology</option>
-              <option value="MRI / neuroimaging" data-i18n="mOpt4">MRI / neuroimaging</option>
-              <option value="Computational analysis" data-i18n="mOpt5">Computational analysis</option>
-            </select>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button id="buildQuestion" type="button" class="btn-primary" data-i18n="buildBtn">Build Outline</button>
-              <button id="saveQuestion" type="button" class="btn-ghost" data-i18n="saveWorkBtn">Save to Workspace</button>
+              <div class="brain3d-grid">
+                <div id="brain3dStage" class="brain3d-stage">
+                  <canvas id="brain3dCanvas" role="img" aria-label="Interactive 3D Brain Explorer"></canvas>
+                  <div id="brain3dLoading" class="brain3d-loading" hidden>
+                    <span data-i18n="brain3dLoading">Loading 3D anatomical brain…</span>
+                    <strong id="brain3dLoadPct"></strong>
+                  </div>
+                  <div id="brain3dStageBadge" class="brain3d-stage-badge" aria-live="polite"></div>
+                </div>
+                <div class="brain3d-info">
+                  <div id="brain3dPills" class="brain3d-pills"></div>
+                  <div id="brain3dCard" class="callout brain3d-card"></div>
+                </div>
+              </div>
             </div>
           </div>
-          <div><div class="tag" data-i18n="outlineTag">Structured Outline</div><pre id="researchOutline" class="callout" style="white-space:pre-wrap;font-family:inherit" data-i18n="outlineEmpty">Fill in a topic to generate a structured research outline.</pre></div>
-        </div>
-      </div>
-      <div id="sub-methods" class="sub-panel card pad"><div id="methodsContent"></div></div>
-      <div id="sub-sources" class="sub-panel card pad">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-          <input id="sourceFilter" class="field" style="max-width:340px" data-i18n-placeholder="filterSourcesPh" placeholder="Filter NIH / NCBI sources…" />
-          <span id="sourceCountLabel" class="muted"></span>
-        </div>
-        <div id="sourceList" class="grid-2"></div>
-      </div>
-    </section>
 
-    <section id="view-learn" class="view">
-      <div class="section-head"><h2 data-i18n="learnHeading">Active Learning Lab & Workspace</h2><p data-i18n="learnSub">Adaptive AI coaching, concept map, retrieval flashcards, mini quiz, glossary, and local notes.</p></div>
-      <div class="sub-tabs">
-        <button type="button" class="sub-tab active" data-sub="flashquiz" data-i18n="subFlashQuiz">Flashcards & Quiz</button>
-        <button type="button" class="sub-tab" data-sub="map" data-i18n="subMap">Concept Map</button>
-        <button type="button" class="sub-tab" data-sub="glossary" data-i18n="subGlossary">Glossary</button>
-        <button type="button" class="sub-tab" data-sub="workspace" data-i18n="subWorkspace">Local Workspace</button>
-      </div>
-      <div id="sub-flashquiz" class="sub-panel active">
-        <div class="grid-2">
-          <div class="card pad">
-            <div class="tag" data-i18n="flashTag">Flashcards</div>
-            <div class="flashcard callout"><div><h3 id="flashQ">Loading...</h3><p id="flashA" class="muted hidden" style="margin-top:10px"></p></div></div>
+          <div class="atlas-toolbar">
+            <input id="chapterFilter" class="field" style="max-width:340px" type="search" aria-label="Filter chapters" data-i18n-placeholder="filterChaptersPh" placeholder="Filter 23 chapters…" />
+            <span id="chapterFilterCount" class="muted" style="color:var(--on-bg-muted)"></span>
+            <div class="atlas-progress-wrap">
+              <span id="atlasProgressText" class="atlas-progress-text">0/23</span>
+              <div class="atlas-progress-bar" aria-hidden="true"><div id="atlasProgressFill" class="atlas-progress-fill"></div></div>
+            </div>
+            <button id="toggleChaptersBtn" type="button" class="btn-ghost chapters-toggle-btn" aria-expanded="false" data-i18n="chaptersToggleShow">Show 23 Chapters ▾</button>
+          </div>
+
+          <div class="atlas-layout">
+            <aside id="chapterNav" class="card chapter-side collapsed-mobile" aria-label="Chapter List"></aside>
+            <article id="chapterContent" class="card chapter-body"></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-research" class="view">
+        <div class="section-head">
+          <h2 data-i18n="resHeading">Literature Search, EEG Lab & Sources</h2>
+          <p data-i18n="resSub">Explore live NCBI PubMed studies, analyze EEG waveforms, design research questions, and inspect 24 NIH/NCBI sources.</p>
+        </div>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" data-sub="pubmed" data-i18n="subPubmed">PubMed Search</button>
+          <button type="button" class="sub-tab" data-sub="eeg" data-i18n="subEeg">EEG Signal Lab</button>
+          <button type="button" class="sub-tab" data-sub="discover" data-i18n="subDiscover">Research Question Builder</button>
+          <button type="button" class="sub-tab" data-sub="methods" data-i18n="subMethods">Research Methods</button>
+          <button type="button" class="sub-tab" data-sub="sources" data-i18n="subSources">24 Curated Sources</button>
+        </div>
+
+        <div id="sub-pubmed" class="sub-panel active card pad">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <input id="pubmedQuery" class="field" style="flex:1;min-width:220px" aria-label="PubMed query" data-i18n-placeholder="pubmedPh" placeholder="e.g. hippocampal plasticity, EEG sleep" />
+            <button id="pubmedBtn" type="button" class="btn-primary" data-i18n="pubmedBtn">Search PubMed</button>
+          </div>
+          <div id="pubmedPresets" class="pubmed-presets"></div>
+          <p id="pubmedStatus" class="muted" style="margin-top:10px" aria-live="polite" data-i18n="pubmedNote">Queries live NCBI E-utilities (requires internet).</p>
+          <div id="pubmedResults" style="margin-top:14px"></div>
+        </div>
+
+        <div id="sub-eeg" class="sub-panel card pad">
+          <div class="tag" data-i18n="eegTag">REAL-TIME SIGNAL & BAND ANALYZER</div>
+          <h3 data-i18n="eegTitle">EEG Waveform & Frequency Band Lab</h3>
+          <p class="muted" style="margin-top:4px" data-i18n="eegSub">Load open-science reference traces or upload a single-channel CSV/TXT voltage file (max 512 KB) to compute Delta, Theta, Alpha & Beta band power.</p>
+
+          <div class="eeg-controls">
+            <div class="eeg-control-group">
+              <label for="eegPresetSelect" data-i18n="eegPresetLbl">Reference EEG sample:</label>
+              <select id="eegPresetSelect" class="field">
+                <option value="alpha" data-i18n="eegOptAlpha">Resting Eyes-Closed (Alpha 8–13 Hz · Open Reference)</option>
+                <option value="beta" data-i18n="eegOptBeta">Focused Mental Task (Beta 13–30 Hz · Open Reference)</option>
+                <option value="theta" data-i18n="eegOptTheta">Drowsy Transition (Theta 4–8 Hz · Open Reference)</option>
+                <option value="delta" data-i18n="eegOptDelta">Slow-Wave N3 Sleep (Delta 0.5–4 Hz · Open Reference)</option>
+              </select>
+            </div>
+            <button id="eegLoadSampleBtn" type="button" class="btn-ghost" data-i18n="eegLoadSampleBtn">Load Sample</button>
+            <div class="eeg-control-group eeg-control-group--sm">
+              <label for="eegSampleRate" data-i18n="eegSampleRateLbl">Sample Rate (Hz):</label>
+              <input id="eegSampleRate" class="field" type="number" min="32" max="1024" value="128" />
+            </div>
+            <label class="btn-ghost eeg-file-label">
+              <span data-i18n="eegUploadBtn">Upload CSV / TXT</span>
+              <input id="eegFileInput" class="eeg-file-input" type="file" accept=".csv,.txt" />
+            </label>
+            <button id="eegAskAiBtn" type="button" class="btn-primary" data-i18n="eegAskAiBtn">Explain this spectrum</button>
+          </div>
+
+          <div class="eeg-stats-row">
+            <div class="stat-box"><strong id="eegDominantVal">ALPHA</strong><span data-i18n="eegDominantLbl">Dominant Band:</span></div>
+            <div class="stat-box"><strong id="eegPeakVal">10.2 Hz</strong><span data-i18n="eegPeakLbl">Peak Freq:</span></div>
+            <div class="stat-box"><strong id="eegRmsVal">25.0 µV</strong><span>RMS (µV)</span></div>
+            <div class="stat-box"><strong id="eegCountVal">512</strong><span>Samples</span></div>
+          </div>
+
+          <div class="eeg-grid">
+            <div class="eeg-canvas-box"><canvas id="eegWaveCanvas" role="img" aria-label="EEG waveform display"></canvas></div>
+            <div id="eegBandsList" class="eeg-bands-box"></div>
+          </div>
+
+          <div class="callout" style="margin-top:14px">
+            <div class="tag" data-i18n="eegAttributionTag">ATTRIBUTION & PROCESSING ASSUMPTIONS</div>
+            <p class="muted" style="font-size:0.82rem" data-i18n="eegAttributionText"></p>
+          </div>
+        </div>
+
+        <div id="sub-discover" class="sub-panel card pad">
+          <div class="grid-2">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <input id="rdTopic" class="field" aria-label="Research topic" data-i18n-placeholder="rdTopicPh" placeholder="Topic" />
+              <input id="rdPopulation" class="field" aria-label="Population or model" data-i18n-placeholder="rdPopPh" placeholder="Population / model" />
+              <input id="rdExposure" class="field" aria-label="Comparison factor" data-i18n-placeholder="rdExpPh" placeholder="Comparison / factor" />
+              <input id="rdOutcome" class="field" aria-label="Measurement outcome" data-i18n-placeholder="rdOutPh" placeholder="Measurement" />
+              <select id="rdMethod" class="field" aria-label="Research method">
+                <option value="Literature review" data-i18n="mOpt1">Literature review</option>
+                <option value="Behavioral experiment" data-i18n="mOpt2">Behavioral experiment</option>
+                <option value="EEG / electrophysiology" data-i18n="mOpt3">EEG / electrophysiology</option>
+                <option value="MRI / neuroimaging" data-i18n="mOpt4">MRI / neuroimaging</option>
+                <option value="Computational analysis" data-i18n="mOpt5">Computational analysis</option>
+              </select>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button id="buildQuestion" type="button" class="btn-primary" data-i18n="buildBtn">Build Outline</button>
+                <button id="saveQuestion" type="button" class="btn-ghost" data-i18n="saveWorkBtn">Save to Workspace</button>
+              </div>
+            </div>
+            <div><div class="tag" data-i18n="outlineTag">Structured Outline</div><pre id="researchOutline" class="callout" style="white-space:pre-wrap;font-family:inherit" data-i18n="outlineEmpty">Fill in a topic to generate a structured research outline.</pre></div>
+          </div>
+        </div>
+        <div id="sub-methods" class="sub-panel card pad"><div id="methodsContent"></div></div>
+        <div id="sub-sources" class="sub-panel card pad">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+            <input id="sourceFilter" class="field" style="max-width:340px" aria-label="Filter sources" data-i18n-placeholder="filterSourcesPh" placeholder="Filter NIH / NCBI sources…" />
+            <span id="sourceCountLabel" class="muted"></span>
+          </div>
+          <div id="sourceList" class="grid-2"></div>
+        </div>
+      </section>
+
+      <section id="view-learn" class="view">
+        <div class="section-head">
+          <h2 data-i18n="learnHeading">Personalized Learning Lab & Workspace</h2>
+          <p data-i18n="learnSub">Diagnostic path recommender, AI chapter quizzes, flashcards, concept map, glossary, notes, and browser certificate.</p>
+        </div>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" data-sub="flashquiz" data-i18n="subFlashQuiz">Path & Chapter Quiz</button>
+          <button type="button" class="sub-tab" data-sub="map" data-i18n="subMap">Concept Map</button>
+          <button type="button" class="sub-tab" data-sub="glossary" data-i18n="subGlossary">Glossary</button>
+          <button type="button" class="sub-tab" data-sub="workspace" data-i18n="subWorkspace">Notes & Certificate</button>
+        </div>
+
+        <div id="sub-flashquiz" class="sub-panel active">
+          <div class="card pad" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <div class="tag" data-i18n="diagTag">5-QUESTION DIAGNOSTIC PATH</div>
+                <h3 data-i18n="diagTitle">Personalized Learning Path</h3>
+              </div>
+              <button id="diagStartBtn" type="button" class="btn-ghost" data-i18n="diagStartBtn">Take 5-Question Check</button>
+            </div>
+            <div id="diagBody" hidden style="margin-top:12px"></div>
+            <div id="diagResult" class="callout" hidden style="margin-top:12px"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card pad">
+              <div class="tag" data-i18n="flashTag">Flashcards</div>
+              <div class="flashcard callout"><div><h3 id="flashQ">Loading...</h3><p id="flashA" class="muted hidden" style="margin-top:10px"></p></div></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+                <button id="flipCard" type="button" class="btn-primary" data-i18n="revealAnsBtn">Reveal Answer</button>
+                <button id="nextCard" type="button" class="btn-ghost" data-i18n="nextCardBtn">Next Card</button>
+                <button id="explainCardBtn" type="button" class="btn-ghost" data-i18n="adaptiveExplainCardBtn">Explain with NeuroAI</button>
+              </div>
+            </div>
+
+            <div class="card pad">
+              <div class="tag" data-i18n="quizTag">Chapter & Adaptive Quiz</div>
+              <div class="quiz-controls-bar">
+                <div>
+                  <label class="muted" style="font-size:0.74rem;display:block" for="quizChapterSelect" data-i18n="quizChapterLbl">Chapter:</label>
+                  <select id="quizChapterSelect" class="field"></select>
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.74rem;display:block" for="quizDifficultySelect" data-i18n="quizDiffLbl">Difficulty:</label>
+                  <select id="quizDifficultySelect" class="field">
+                    <option value="beginner" data-i18n="quizDiffBeg">Beginner</option>
+                    <option value="intermediate" selected data-i18n="quizDiffInt">Intermediate</option>
+                    <option value="advanced" data-i18n="quizDiffAdv">Advanced</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.74rem;display:block" for="quizCountSelect" data-i18n="quizCountLbl">Questions:</label>
+                  <select id="quizCountSelect" class="field">
+                    <option value="3">3</option>
+                    <option value="5" selected>5</option>
+                    <option value="8">8</option>
+                    <option value="10">10</option>
+                  </select>
+                </div>
+                <button id="generateQuizBtn" type="button" class="btn-primary" data-i18n="quizGenerateBtn">Generate AI Quiz</button>
+              </div>
+              <p id="quizStatusNote" class="muted" style="font-size:0.8rem;margin-bottom:10px" aria-live="polite"></p>
+              <div id="quizArea"></div>
+              <button id="gradeQuiz" type="button" class="btn-primary" data-i18n="checkAnsBtn">Check Answers</button>
+              <div id="quizScore" class="callout hidden" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="sub-map" class="sub-panel card pad"><div id="mapGrid" class="grid-3"></div><div id="mapDetail" class="callout" style="margin-top:16px" data-i18n="mapHint">Select a concept above to inspect related chapters.</div></div>
+        <div id="sub-glossary" class="sub-panel card pad">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+            <input id="glossaryFilter" class="field" style="max-width:340px" aria-label="Filter glossary" data-i18n-placeholder="filterGlossaryPh" placeholder="Filter glossary terms…" />
+            <span id="glossaryCount" class="muted"></span>
+          </div>
+          <div id="glossaryList" class="grid-2"></div>
+        </div>
+        <div id="sub-workspace" class="sub-panel card pad">
+          <div class="grid-2">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <input id="noteTitle" class="field" aria-label="Note title" data-i18n-placeholder="noteTitlePh" placeholder="Note title" />
+              <textarea id="noteBody" rows="6" aria-label="Note content" data-i18n-placeholder="noteBodyPh" placeholder="Write study notes…"></textarea>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button id="saveNote" type="button" class="btn-primary" data-i18n="saveNoteBtn">Save Note</button>
+                <button id="exportNotes" type="button" class="btn-ghost" data-i18n="exportBtn">Export JSON</button>
+              </div>
+            </div>
+            <div><div class="tag" data-i18n="savedNotesTag">Saved Notes</div><div id="notesList"></div></div>
+          </div>
+
+          <div class="callout" style="margin-top:18px">
+            <div class="tag" data-i18n="certTag">BROWSER STUDY CERTIFICATE</div>
+            <h3 data-i18n="certTitle">Educational Completion Summary</h3>
+            <p class="muted" style="margin-top:4px" data-i18n="certDesc">Generate a printable PDF summary of your studied chapters and completed quizzes locally in your browser.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-              <button id="flipCard" type="button" class="btn-primary" data-i18n="revealAnsBtn">Reveal Answer</button>
-              <button id="nextCard" type="button" class="btn-ghost" data-i18n="nextCardBtn">Next Card</button>
-              <button id="explainCardBtn" type="button" class="btn-ghost" data-i18n="adaptiveExplainCardBtn">Explain with NeuroAI</button>
+              <input id="certNameInput" class="field" style="max-width:300px" aria-label="Learner name" data-i18n-placeholder="certNamePh" placeholder="Your name for the certificate" />
+              <button id="certGenerateBtn" type="button" class="btn-primary" data-i18n="certGenerateBtn">Print / Save PDF Certificate</button>
             </div>
+            <p class="muted" style="font-size:0.78rem;margin-top:8px" data-i18n="certDisclaimer">Unofficial educational completion certificate from NEUROATLAS — not an accredited degree or clinical credential.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-built" class="view">
+        <div class="section-head">
+          <h2 data-i18n="builtHeading">How NEUROATLAS Is Built</h2>
+          <p data-i18n="builtSub">Transparent system architecture, open-science attributions, privacy practices, and realistic boundaries.</p>
+        </div>
+
+        <div class="card pad">
+          <div class="tag">01 / SYSTEM ARCHITECTURE</div>
+          <h3>Lightweight Zero-Database Full-Stack Design</h3>
+          <p class="muted" style="margin-top:6px">Built with modular vanilla HTML/CSS/JavaScript on the client and stateless Python Serverless Functions on Vercel. All private AI keys stay exclusively on the server.</p>
+          <div class="arch-flow">
+            <div class="arch-card">
+              <div class="tag">Browser Client</div>
+              <strong>Static UI & Local Signals</strong>
+              <ul>
+                <li>23 Chapters + 3D Brain (Three.js + GLB)</li>
+                <li>Client-side Hann-windowed EEG DFT</li>
+                <li>Versioned <code>localStorage</code> progress & notes</li>
+                <li>PWA Service Worker offline chapter cache</li>
+              </ul>
+            </div>
+            <div class="arch-card">
+              <div class="tag">Vercel Python Serverless</div>
+              <strong>/api/chat & /api/status</strong>
+              <ul>
+                <li>CORS allowlist & 2,000-char validation</li>
+                <li>Per-IP rate limiting (Upstash / memory)</li>
+                <li>Live NCBI PubMed XML/JSON grounding</li>
+                <li>Whitelisted UI actions & Quiz validator</li>
+              </ul>
+            </div>
+            <div class="arch-card">
+              <div class="tag">External Open-Science APIs</div>
+              <strong>Providers & Evidence</strong>
+              <ul>
+                <li>Gemini primary + Groq fallback</li>
+                <li>NCBI PubMed E-utilities (PMID links)</li>
+                <li>Web3Forms spam-protected delivery</li>
+                <li>No runtime DB or user accounts</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card pad">
+            <div class="tag">02 / OPEN-SCIENCE ATTRIBUTIONS</div>
+            <h3>Verified Sources & Licenses</h3>
+            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
+              <li><strong>Chapters & References:</strong> 24 curated NIH, NINDS, NIAAA & NCBI Bookshelf sources.</li>
+              <li><strong>3D Anatomical Mesh:</strong> BodyParts3D / DBCLS via <code>organui/brain-3d</code> (CC BY 4.0).</li>
+              <li><strong>Microscopy & Archive:</strong> Public-domain NIH & Santiago Ramón y Cajal (1899) drawings.</li>
+              <li><strong>EEG Reference Traces:</strong> PhysioNet-style physiological distributions (educational simulation).</li>
+            </ul>
           </div>
           <div class="card pad">
-            <div class="tag" data-i18n="quizTag">Adaptive Knowledge Check</div>
-            <div id="quizArea"></div>
-            <button id="gradeQuiz" type="button" class="btn-primary" data-i18n="checkAnsBtn">Check Answers</button>
-            <div id="quizScore" class="callout hidden"></div>
+            <div class="tag">03 / PRIVACY, LIMITS & EDUCATIONAL SCOPE</div>
+            <h3>Honest Boundaries & AI Transparency</h3>
+            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
+              <li><strong>Educational Only:</strong> Never intended for medical diagnosis, clinical interpretation, or treatment.</li>
+              <li><strong>Privacy:</strong> No tracking analytics, no user accounts, and no server storage of notes or chat messages.</li>
+              <li><strong>AI Transparency:</strong> Built iteratively by Narges Bayat using Python, Web APIs, and AI coding/review assistance.</li>
+              <li><strong>Future Roadmap:</strong> Native EDF EEG file parser, spaced-repetition scheduling, and expanded interactive tracts.</li>
+            </ul>
           </div>
         </div>
-      </div>
-      <div id="sub-map" class="sub-panel card pad"><div id="mapGrid" class="grid-3"></div><div id="mapDetail" class="callout" style="margin-top:16px" data-i18n="mapHint">Select a concept above to inspect related chapters.</div></div>
-      <div id="sub-glossary" class="sub-panel card pad">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-          <input id="glossaryFilter" class="field" style="max-width:340px" data-i18n-placeholder="filterGlossaryPh" placeholder="Filter glossary terms…" />
-          <span id="glossaryCount" class="muted"></span>
-        </div>
-        <div id="glossaryList" class="grid-2"></div>
-      </div>
-      <div id="sub-workspace" class="sub-panel card pad">
-        <div class="grid-2">
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <input id="noteTitle" class="field" data-i18n-placeholder="noteTitlePh" placeholder="Note title" />
-            <textarea id="noteBody" rows="6" data-i18n-placeholder="noteBodyPh" placeholder="Write study notes…"></textarea>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button id="saveNote" type="button" class="btn-primary" data-i18n="saveNoteBtn">Save Note</button>
-              <button id="exportNotes" type="button" class="btn-ghost" data-i18n="exportBtn">Export JSON</button>
-            </div>
+      </section>
+
+      <section id="view-about" class="view">
+        <div class="card about-hero">
+          <div class="avatar-ring">
+            <svg width="136" height="136" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+              <circle cx="80" cy="80" r="70" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 5" opacity="0.48" />
+              <circle cx="80" cy="80" r="56" stroke="currentColor" stroke-width="1.2" opacity="0.22" />
+              <path d="M76 38 C52 38, 38 54, 38 74 C38 91, 47 103, 58 108 C64 111, 71 110, 76 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
+              <path d="M84 38 C108 38, 122 54, 122 74 C122 91, 113 103, 102 108 C96 111, 89 110, 84 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
+              <path d="M60 62 L80 74 L100 62 M58 86 L80 74 L102 86 M80 46 L80 100" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" opacity="0.85" />
+              <circle cx="80" cy="74" r="5" fill="var(--accent)" />
+              <path d="M52 125 L65 125 L70 118 L76 132 L83 120 L88 125 L108 125" stroke="var(--accent-2)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </div>
-          <div><div class="tag" data-i18n="savedNotesTag">Saved Notes</div><div id="notesList"></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="view-about" class="view">
-      <div class="card about-hero">
-        <div class="avatar-ring">
-          <svg width="136" height="136" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-            <circle cx="80" cy="80" r="70" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 5" opacity="0.48" />
-            <circle cx="80" cy="80" r="56" stroke="currentColor" stroke-width="1.2" opacity="0.22" />
-            <line x1="80" y1="7" x2="80" y2="15" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
-            <line x1="80" y1="145" x2="80" y2="153" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
-            <line x1="7" y1="80" x2="15" y2="80" stroke="var(--accent-2)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
-            <line x1="145" y1="80" x2="153" y2="80" stroke="var(--accent-2)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
-            <circle cx="129.5" cy="30.5" r="4.5" fill="var(--accent)" />
-            <circle cx="30.5" cy="129.5" r="3.8" fill="var(--accent-2)" />
-
-            <path d="M76 38 C52 38, 38 54, 38 74 C38 91, 47 103, 58 108 C64 111, 71 110, 76 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
-            <path d="M84 38 C108 38, 122 54, 122 74 C122 91, 113 103, 102 108 C96 111, 89 110, 84 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
-            <path d="M46 66 C53 60, 62 60, 68 66 M44 84 C52 88, 61 88, 67 82" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" opacity="0.55" />
-            <path d="M114 66 C107 60, 98 60, 92 66 M116 84 C108 88, 99 88, 93 82" stroke="var(--accent-2)" stroke-width="1.8" stroke-linecap="round" opacity="0.55" />
-
-            <path d="M60 62 L80 74 L100 62 M58 86 L80 74 L102 86 M80 46 L80 100 M60 62 L58 86 M100 62 L102 86" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" opacity="0.85" />
-            <circle cx="80" cy="46" r="3.4" fill="var(--accent)" />
-            <circle cx="60" cy="62" r="3.8" fill="var(--accent-2)" />
-            <circle cx="100" cy="62" r="3.8" fill="var(--accent-2)" />
-            <circle cx="58" cy="86" r="3.5" fill="var(--accent)" />
-            <circle cx="102" cy="86" r="3.5" fill="var(--accent)" />
-            <circle cx="80" cy="100" r="3.4" fill="var(--accent-2)" />
-            <circle cx="80" cy="74" r="5" fill="var(--accent)" />
-            <circle cx="80" cy="74" r="2.2" fill="#ffffff" />
-
-            <path d="M52 125 L65 125 L70 118 L76 132 L83 120 L88 125 L108 125" stroke="var(--accent-2)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-        <div>
-          <div class="tag" data-i18n="aboutTag">CREATOR PROFILE · GENHACKS 2026</div>
-          <h2 style="font-family:var(--heading-font);font-size:1.85rem;font-weight:800" data-i18n="aboutName">Narges Bayat</h2>
-          <p class="muted" style="margin-top:8px" data-i18n="aboutBio">Student developer exploring Python, web engineering, AI, and neuroscience.</p>
-          <div class="skill-tags">
-            <span class="skill-pill">Python</span>
-            <span class="skill-pill">HTML / CSS / JS</span>
-            <span class="skill-pill">AI APIs (Gemini & Groq)</span>
-            <span class="skill-pill" data-i18n="skillNeuro">Neuroscience Research</span>
-            <span class="skill-pill">English · فارسی · Türkçe</span>
-          </div>
-          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-            <a id="githubProfileBtn" class="btn-primary" href="https://github.com/Shirazxbox/NEUROATLAS" target="_blank" rel="noopener" data-i18n="githubBtn">View GitHub Project</a>
-            <button type="button" class="btn-ghost" onclick="switchView('contact')" data-i18n="contactMeBtn">Send a Message</button>
-          </div>
-        </div>
-      </div>
-      <div class="grid-3">
-        <article class="card pad feature-card"><div class="tag" data-i18n="ab1Tag">LEARNING JOURNEY</div><h3 data-i18n="ab1Title">Building While Learning</h3><p class="muted" style="margin-top:6px" data-i18n="ab1Desc">Evolved from a prototype atlas into a modular serverless web application.</p></article>
-        <article class="card pad feature-card"><div class="tag" data-i18n="ab2Tag">HACKATHON GOAL</div><h3 data-i18n="ab2Title">GenHacks 2026</h3><p class="muted" style="margin-top:6px" data-i18n="ab2Desc">Combines neuroscience education and AI research assistance in one lightweight interface.</p></article>
-        <article class="card pad feature-card"><div class="tag" data-i18n="ab3Tag">PRIVACY & ACCESSIBILITY</div><h3 data-i18n="ab3Title">Inclusive by Design</h3><p class="muted" style="margin-top:6px" data-i18n="ab3Desc">Supports English, Persian (RTL), Turkish, pluggable studio themes, and anti-spam protection.</p></article>
-      </div>
-    </section>
-
-    <section id="view-contact" class="view">
-      <div class="section-head"><h2 data-i18n="contactHeading">Secure Contact</h2><p data-i18n="contactSub">Send feedback or questions safely without exposing any personal email address to spam bots.</p></div>
-      <div class="grid-2">
-        <div class="card pad">
-          <div class="tag" data-i18n="formTag">ENCRYPTED FORM DELIVERY</div>
-          <h3 style="margin-bottom:12px" data-i18n="formTitle">Send a Message to Narges Bayat</h3>
-          <form id="contactForm" style="display:flex;flex-direction:column;gap:10px">
-            <input type="checkbox" name="botcheck" id="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
-            <select id="contactCategory" class="field" required>
-              <option value="General / Hackathon Feedback" data-i18n="cOpt1">General / Hackathon Feedback</option>
-              <option value="Science / Atlas Question" data-i18n="cOpt2">Science / Atlas Question</option>
-              <option value="Bug Report / Suggestion" data-i18n="cOpt3">Bug Report / Suggestion</option>
-            </select>
-            <input id="contactName" class="field" type="text" required data-i18n-placeholder="cNamePh" placeholder="Your name" />
-            <input id="contactEmail" class="field" type="email" data-i18n-placeholder="cEmailPh" placeholder="Your email (optional, for a reply)" />
-            <textarea id="contactMsg" rows="5" required maxlength="3000" data-i18n-placeholder="cMsgPh" placeholder="Write your message here..."></textarea>
-            <button id="contactSubmitBtn" type="submit" class="btn-primary" data-i18n="cSendBtn">Send Securely</button>
-            <p id="contactStatus" class="muted"></p>
-          </form>
-        </div>
-        <div class="card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
           <div>
-            <div class="tag" data-i18n="shieldTag">ANTI-SPAM EMAIL SHIELD</div>
-            <h3 style="margin-bottom:8px" data-i18n="shieldTitle">Human-Only Email Protection</h3>
-            <p class="muted" data-i18n="shieldDesc">To protect against automated spam scrapers, the owner's email is never written inside raw HTML. Humans can click below to reveal a protected version.</p>
-            <div id="emailRevealBox" class="callout hidden" style="direction:ltr;font-family:'JetBrains Mono',monospace;font-size:.9rem"></div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-              <button id="revealEmailBtn" type="button" class="btn-primary" data-i18n="revealBtn">Reveal Human-Only Email</button>
-              <button id="copyEmailBtn" type="button" class="btn-ghost hidden" data-i18n="copyEmailBtn">Copy Email</button>
+            <div class="tag" data-i18n="aboutTag">CREATOR PROFILE · GENHACKS 2026</div>
+            <h2 style="font-family:var(--heading-font);font-size:1.85rem;font-weight:800" data-i18n="aboutName">Narges Bayat</h2>
+            <p class="muted" style="margin-top:8px" data-i18n="aboutBio">Student developer exploring Python, web engineering, AI, and neuroscience.</p>
+            <div class="skill-tags">
+              <span class="skill-pill">Python</span>
+              <span class="skill-pill">HTML / CSS / JS</span>
+              <span class="skill-pill">AI APIs (Gemini & Groq)</span>
+              <span class="skill-pill" data-i18n="skillNeuro">Neuroscience Research</span>
+              <span class="skill-pill">English · فارسی · Türkçe</span>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+              <a id="githubProfileBtn" class="btn-primary" href="https://github.com/Shirazxbox/NEUROATLAS" target="_blank" rel="noopener noreferrer" data-i18n="githubBtn">View GitHub Project</a>
+              <button type="button" class="btn-ghost" onclick="switchView('contact')" data-i18n="contactMeBtn">Send a Message</button>
             </div>
           </div>
-          <div class="callout muted" style="font-size:.84rem" data-i18n="disclaimerNote">NEUROATLAS is an independent educational platform and is not intended for medical diagnosis or treatment.</div>
         </div>
-      </div>
-    </section>
+        <div class="grid-3">
+          <article class="card pad feature-card"><div class="tag" data-i18n="ab1Tag">LEARNING JOURNEY</div><h3 data-i18n="ab1Title">Building While Learning</h3><p class="muted" style="margin-top:6px" data-i18n="ab1Desc">Evolved from a prototype atlas into a modular serverless web application.</p></article>
+          <article class="card pad feature-card"><div class="tag" data-i18n="ab2Tag">HACKATHON GOAL</div><h3 data-i18n="ab2Title">GenHacks 2026</h3><p class="muted" style="margin-top:6px" data-i18n="ab2Desc">Combines neuroscience education and evidence-led AI research assistance in one lightweight interface.</p></article>
+          <article class="card pad feature-card"><div class="tag" data-i18n="ab3Tag">PRIVACY & ACCESSIBILITY</div><h3 data-i18n="ab3Title">Inclusive by Design</h3><p class="muted" style="margin-top:6px" data-i18n="ab3Desc">Supports English, Persian (RTL), Turkish, pluggable studio themes, offline PWA caching, and anti-spam protection.</p></article>
+        </div>
+      </section>
+
+      <section id="view-contact" class="view">
+        <div class="section-head"><h2 data-i18n="contactHeading">Secure Contact</h2><p data-i18n="contactSub">Send feedback or questions safely without exposing any personal email address to spam bots.</p></div>
+        <div class="grid-2">
+          <div class="card pad">
+            <div class="tag" data-i18n="formTag">ENCRYPTED FORM DELIVERY</div>
+            <h3 style="margin-bottom:12px" data-i18n="formTitle">Send a Message to Narges Bayat</h3>
+            <form id="contactForm" style="display:flex;flex-direction:column;gap:10px">
+              <input type="checkbox" name="botcheck" id="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+              <select id="contactCategory" class="field" aria-label="Message category" required>
+                <option value="General / Hackathon Feedback" data-i18n="cOpt1">General / Hackathon Feedback</option>
+                <option value="Science / Atlas Question" data-i18n="cOpt2">Science / Atlas Question</option>
+                <option value="Bug Report / Suggestion" data-i18n="cOpt3">Bug Report / Suggestion</option>
+              </select>
+              <input id="contactName" class="field" type="text" required maxlength="120" aria-label="Your name" data-i18n-placeholder="cNamePh" placeholder="Your name" />
+              <input id="contactEmail" class="field" type="email" aria-label="Your email" data-i18n-placeholder="cEmailPh" placeholder="Your email (optional, for a reply)" />
+              <textarea id="contactMsg" rows="5" required maxlength="3000" aria-label="Your message" data-i18n-placeholder="cMsgPh" placeholder="Write your message here (min 10 characters)..."></textarea>
+              <button id="contactSubmitBtn" type="submit" class="btn-primary" data-i18n="cSendBtn">Send Securely</button>
+              <p id="contactStatus" class="muted" aria-live="polite"></p>
+              <p class="muted" style="font-size:0.78rem" data-i18n="cPrivacyNote"></p>
+            </form>
+          </div>
+          <div class="card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+            <div>
+              <div class="tag" data-i18n="shieldTag">ANTI-SPAM EMAIL SHIELD</div>
+              <h3 style="margin-bottom:8px" data-i18n="shieldTitle">Human-Only Email Protection</h3>
+              <p class="muted" data-i18n="shieldDesc">To protect against automated spam scrapers, the owner's email is never written inside raw HTML. Humans can click below to reveal a protected version.</p>
+              <div id="emailRevealBox" class="callout hidden" style="direction:ltr;font-family:'JetBrains Mono',monospace;font-size:.9rem"></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+                <button id="revealEmailBtn" type="button" class="btn-primary" data-i18n="revealBtn">Reveal Human-Only Email</button>
+                <button id="copyEmailBtn" type="button" class="btn-ghost hidden" data-i18n="copyEmailBtn">Copy Email</button>
+              </div>
+            </div>
+            <div class="callout muted" style="font-size:.84rem" data-i18n="disclaimerNote">NEUROATLAS is an independent educational platform and is not intended for medical diagnosis or treatment.</div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 
   <button id="fabChat" type="button" class="btn-primary fab-chat" onclick="jumpToChat()" aria-label="Ask NeuroAI">
     <span class="fab-pulse" aria-hidden="true"></span>
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.34 1.05 4.46 2.76 6.02-.17 1.37-.78 2.66-1.41 3.48a.5.5 0 0 0 .45.8c1.73-.18 3.55-.83 4.75-1.58 1.09.32 2.25.53 3.45.53 5.52 0 10-3.92 10-8.75S17.52 3 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="8.5" cy="11.75" r="1.2" fill="currentColor"/>
-      <circle cx="12" cy="11.75" r="1.2" fill="currentColor"/>
-      <circle cx="15.5" cy="11.75" r="1.2" fill="currentColor"/>
     </svg>
     <span class="fab-label" data-i18n="fabBtn">Ask AI</span>
   </button>
 
   <footer><div class="container" data-i18n="footerText">NEUROATLAS · Built with Python by Narges Bayat for GenHacks 2026 · Educational Resource Only</div></footer>
 
-  <script src="/js/data/neuroatlas-data.js"></script>
-  <script src="/js/data/neuroatlas-i18n-data.js"></script>
-  <script src="/js/data/themes-registry.js"></script>
-  <script src="/js/data/ui-i18n.js"></script>
-  <script src="/js/core/state.js"></script>
-  <script src="/js/core/ui.js"></script>
-  <script src="/js/modules/chat.js"></script>
-  <script src="/js/modules/atlas.js"></script>
-  <script src="/js/modules/brain3d.js"></script>
-  <script src="/js/modules/research.js"></script>
-  <script src="/js/modules/eeglab.js"></script>
-  <script src="/js/modules/learn.js"></script>
-  <script src="/js/modules/contact.js"></script>
+  <script defer src="/js/data/neuroatlas-data.js"></script>
+  <script defer src="/js/data/neuroatlas-i18n-data.js"></script>
+  <script defer src="/js/data/themes-registry.js"></script>
+  <script defer src="/js/data/ui-i18n.js"></script>
+  <script defer src="/js/core/state.js"></script>
+  <script defer src="/js/core/ui.js"></script>
+  <script defer src="/js/modules/chat.js"></script>
+  <script defer src="/js/modules/atlas.js"></script>
+  <script defer src="/js/modules/brain3d.js"></script>
+  <script defer src="/js/modules/research.js"></script>
+  <script defer src="/js/modules/eeglab.js"></script>
+  <script defer src="/js/modules/learn.js"></script>
+  <script defer src="/js/modules/contact.js"></script>
 </body>
 </html>

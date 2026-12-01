@@ -1,7 +1,7 @@
 /* ==========================================================================
    NEUROATLAS — Interactive 3D Anatomical Brain Explorer
    Real BodyParts3D GLB Mesh + 3 Modes (Atlas / X-Ray Connectome / Cajal Ink)
-   + 6 Camera Views + Auto-Spin + Theme Sync + Scientific/Localized Labels
+   + 6 Camera Views + Auto-Spin + Agentic Highlight + Mobile Lazy Collapse
    ========================================================================== */
 
 (function () {
@@ -84,21 +84,20 @@
     }
   ];
 
-  // Specific anatomical sub-structures matched from GLB mesh names
   const SUBPART_RULES = [
-    { re: /hippocamp/, region: "temporal", isDeep: true, sci: "Hippocampus", fa: "هیپوکامپ", tr: "Hipokampus" },
-    { re: /amygdal/, region: "temporal", isDeep: true, sci: "Amygdala", fa: "آمیگدال", tr: "Amigdala" },
-    { re: /thalam/, region: "brainstem", isDeep: true, sci: "Thalamus", fa: "تالاموس", tr: "Talamus" },
-    { re: /hypothalam/, region: "brainstem", isDeep: true, sci: "Hypothalamus", fa: "هیپوتالاموس", tr: "Hipotalamus" },
-    { re: /callos/, region: "frontal", isDeep: true, sci: "Corpus Callosum", fa: "جسم پینه‌ای", tr: "Korpus Kallozum" },
-    { re: /fornix/, region: "temporal", isDeep: true, sci: "Fornix", fa: "فورنیکس (طاق مغزی)", tr: "Forniks" },
-    { re: /ventric|aqueduct/, region: "temporal", isDeep: true, sci: "Ventricular System", fa: "بطن‌های مغزی", tr: "Ventriküler Sistem" },
-    { re: /caudate|putamen|pallid|striat/, region: "frontal", isDeep: true, sci: "Basal Ganglia", fa: "عقده‌های قاعده‌ای", tr: "Bazal Gangliyonlar" },
-    { re: /cingul/, region: "frontal", isDeep: true, sci: "Cingulate Cortex", fa: "قشر سینگولیت", tr: "Singulat Korteks" },
-    { re: /insula/, region: "temporal", isDeep: false, sci: "Insular Cortex", fa: "قشر اینسولا", tr: "İnsular Korteks" },
-    { re: /pons/, region: "brainstem", isDeep: true, sci: "Pons", fa: "پل مغزی", tr: "Pons" },
-    { re: /medulla/, region: "brainstem", isDeep: true, sci: "Medulla Oblongata", fa: "بصل‌النخاع", tr: "Medulla Oblongata" },
-    { re: /midbrain|mesencephal/, region: "brainstem", isDeep: true, sci: "Midbrain", fa: "مغز میانی", tr: "Orta Beyin" }
+    { key: "hippocampus", re: /hippocamp/, region: "temporal", isDeep: true, sci: "Hippocampus", fa: "هیپوکامپ", tr: "Hipokampus" },
+    { key: "amygdala", re: /amygdal/, region: "temporal", isDeep: true, sci: "Amygdala", fa: "آمیگدال", tr: "Amigdala" },
+    { key: "thalamus", re: /thalam/, region: "brainstem", isDeep: true, sci: "Thalamus", fa: "تالاموس", tr: "Talamus" },
+    { key: "hypothalamus", re: /hypothalam/, region: "brainstem", isDeep: true, sci: "Hypothalamus", fa: "هیپوتالاموس", tr: "Hipotalamus" },
+    { key: "corpus_callosum", re: /callos/, region: "frontal", isDeep: true, sci: "Corpus Callosum", fa: "جسم پینه‌ای", tr: "Korpus Kallozum" },
+    { key: "fornix", re: /fornix/, region: "temporal", isDeep: true, sci: "Fornix", fa: "فورنیکس (طاق مغزی)", tr: "Forniks" },
+    { key: "ventricles", re: /ventric|aqueduct/, region: "temporal", isDeep: true, sci: "Ventricular System", fa: "بطن‌های مغزی", tr: "Ventriküler Sistem" },
+    { key: "basal_ganglia", re: /caudate|putamen|pallid|striat/, region: "frontal", isDeep: true, sci: "Basal Ganglia", fa: "عقده‌های قاعده‌ای", tr: "Bazal Gangliyonlar" },
+    { key: "cingulate", re: /cingul/, region: "frontal", isDeep: true, sci: "Cingulate Cortex", fa: "قشر سینگولیت", tr: "Singulat Korteks" },
+    { key: "insula", re: /insula/, region: "temporal", isDeep: false, sci: "Insular Cortex", fa: "قشر اینسولا", tr: "İnsular Korteks" },
+    { key: "pons", re: /pons/, region: "brainstem", isDeep: true, sci: "Pons", fa: "پل مغزی", tr: "Pons" },
+    { key: "medulla", re: /medulla/, region: "brainstem", isDeep: true, sci: "Medulla Oblongata", fa: "بصل‌النخاع", tr: "Medulla Oblongata" },
+    { key: "midbrain", re: /midbrain|mesencephal/, region: "brainstem", isDeep: true, sci: "Midbrain", fa: "مغز میانی", tr: "Orta Beyin" }
   ];
 
   const CAMERA_VIEWS = {
@@ -126,7 +125,8 @@
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let isExpanded = true;
+  // Collapse 3D canvas by default on narrow mobile screens so chapters stay immediately accessible
+  let isExpanded = window.innerWidth > 768;
   let activeRegionId = "frontal";
   let focusedRegionId = null;
   let selectedSubpart = null;
@@ -149,6 +149,10 @@
   let targetCamPos = null;
   let rafId = null;
   let lastFrameTime = performance.now();
+
+  if (bodyEl && !isExpanded) {
+    bodyEl.classList.add("hidden");
+  }
 
   function getRegion(id) {
     return REGIONS.find((r) => r.id === id) || REGIONS[0];
@@ -205,10 +209,13 @@
     if (!stageBadgeEl) return;
     if (!focusedRegionId && !selectedSubpart) {
       stageBadgeEl.textContent = "";
+      if (canvasEl) canvasEl.setAttribute("aria-label", t("brain3dTitle"));
       return;
     }
     const region = getRegion(focusedRegionId || activeRegionId);
-    stageBadgeEl.textContent = formatDisplayTitle(region, selectedSubpart);
+    const title = formatDisplayTitle(region, selectedSubpart);
+    stageBadgeEl.textContent = title;
+    if (canvasEl) canvasEl.setAttribute("aria-label", `${t("brain3dTitle")}: ${title}`);
   }
 
   function renderPillsAndCard() {
@@ -254,6 +261,16 @@
     spinBtn.setAttribute("aria-pressed", autoSpin ? "true" : "false");
   }
 
+  function setModeUI(modeKey) {
+    currentMode = modeKey;
+    if (modesWrap) {
+      modesWrap.querySelectorAll("[data-b3d-mode]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.b3dMode === modeKey);
+      });
+    }
+    applyVisualStyle();
+  }
+
   function renderFallbackSvg() {
     if (!stageEl) return;
     fallbackMode = true;
@@ -268,7 +285,7 @@
     }
 
     const isActive = (id) => (activeRegionId === id ? "1" : "0.52");
-    box.innerHTML = `<svg viewBox="0 0 320 220" width="100%" height="100%" style="max-width:320px" aria-label="Interactive Brain Diagram">
+    box.innerHTML = `<svg viewBox="0 0 320 220" width="100%" height="100%" style="max-width:320px" role="img" aria-label="Interactive Brain Diagram">
       <g stroke="currentColor" stroke-width="2" style="cursor:pointer">
         <path data-svg-reg="frontal" d="M68,118 C62,72 95,38 148,38 L152,102 L105,126 Z" fill="#d98a78" opacity="${isActive("frontal")}"/>
         <path data-svg-reg="parietal" d="M148,38 C202,36 244,58 254,96 L188,108 L152,102 Z" fill="#d4a96a" opacity="${isActive("parietal")}"/>
@@ -336,7 +353,7 @@
         return {
           regionId: rule.region,
           isDeep: rule.isDeep,
-          subpart: { sci: rule.sci, fa: rule.fa, tr: rule.tr }
+          subpart: { key: rule.key, sci: rule.sci, fa: rule.fa, tr: rule.tr }
         };
       }
     }
@@ -348,7 +365,6 @@
     if (/cerebell/.test(lower)) return { regionId: "cerebellum", isDeep: false, subpart: null };
     if (/stem|brainstem/.test(lower)) return { regionId: "brainstem", isDeep: true, subpart: null };
 
-    // Spatial anatomical fallback on normalized model coordinates
     const THREE = window.THREE;
     const b = new THREE.Box3().setFromObject(mesh);
     const c = b.getCenter(new THREE.Vector3());
@@ -452,9 +468,15 @@
 
     allMeshes.forEach((mesh) => {
       const rk = mesh.userData.regionId;
+      const subKey = mesh.userData.subpart ? mesh.userData.subpart.key : null;
       const region = getRegion(rk);
       const isDeep = mesh.userData.isDeep;
-      const isSelected = focusedRegionId ? rk === focusedRegionId : false;
+
+      const isSelected = selectedSubpart && selectedSubpart.key
+        ? subKey === selectedSubpart.key || (!subKey && rk === focusedRegionId && isDeep)
+        : focusedRegionId
+        ? rk === focusedRegionId
+        : false;
 
       if (currentMode === "atlas") {
         mesh.material.color.setHex(region.color);
@@ -462,9 +484,9 @@
         mesh.material.depthWrite = !focusedRegionId || isSelected;
         mesh.material.emissive.setHex(isSelected ? 0x1c342c : 0x000000);
       } else if (currentMode === "xray") {
-        mesh.material.color.setHex(isDeep ? accent2Hex : accentHex);
+        mesh.material.color.setHex(isSelected || isDeep ? accent2Hex : accentHex);
         mesh.material.opacity = focusedRegionId
-          ? (isSelected ? 0.85 : isDeep ? 0.42 : 0.12)
+          ? (isSelected ? 0.9 : isDeep ? 0.35 : 0.1)
           : (isDeep ? 0.72 : 0.16);
         mesh.material.depthWrite = isSelected || isDeep;
         mesh.material.emissive.setHex(isSelected ? 0x1a4238 : 0x000000);
@@ -491,6 +513,34 @@
 
     applyVisualStyle();
     renderPillsAndCard();
+  }
+
+  function highlightRegion(regionOrSubpartId) {
+    const clean = String(regionOrSubpartId || "").trim().toLowerCase();
+    if (!clean) return;
+
+    if (!isExpanded && bodyEl) {
+      isExpanded = true;
+      bodyEl.classList.remove("hidden");
+      syncUI();
+      startBrain();
+    }
+
+    const subRule = SUBPART_RULES.find((r) => r.key === clean);
+    if (subRule) {
+      selectedSubpart = { key: subRule.key, sci: subRule.sci, fa: subRule.fa, tr: subRule.tr };
+      if (subRule.isDeep && currentMode === "atlas") {
+        setModeUI("xray");
+      }
+      selectRegion(subRule.region, true);
+    } else {
+      selectedSubpart = null;
+      selectRegion(clean, true);
+    }
+
+    if (panelEl) {
+      panelEl.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest" });
+    }
   }
 
   function setCameraView(viewKey) {
@@ -558,7 +608,6 @@
 
         const normBox = new THREE.Box3().setFromObject(model);
 
-        // Step 1: Collect meshes safely without mutating the scene graph during traverse
         const rawMeshes = [];
         model.traverse((child) => {
           if (child.isMesh) rawMeshes.push(child);
@@ -567,7 +616,6 @@
         allMeshes = [];
         wireOverlays = [];
 
-        // Step 2: Classify, apply physical material & attach wireframe overlays
         rawMeshes.forEach((child) => {
           const info = classifyMesh(child, normBox);
           child.userData.regionId = info.regionId;
@@ -725,11 +773,7 @@
     modesWrap.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-b3d-mode]");
       if (!btn) return;
-      currentMode = btn.dataset.b3dMode;
-      modesWrap.querySelectorAll("[data-b3d-mode]").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-      });
-      applyVisualStyle();
+      setModeUI(btn.dataset.b3dMode);
     });
   }
 
@@ -773,7 +817,9 @@
         if (idx >= 0 && atlasMod.openChapter) {
           atlasMod.openChapter(idx);
           const contentEl = document.getElementById("chapterContent");
-          if (contentEl) contentEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (contentEl) {
+            contentEl.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+          }
         }
         return;
       }
@@ -799,6 +845,7 @@
       isExpanded = !isExpanded;
       bodyEl.classList.toggle("hidden", !isExpanded);
       toggleBtn.textContent = isExpanded ? t("brain3dToggleHide") : t("brain3dToggleShow");
+      toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
       if (isExpanded && NEURO.getActiveView() === "atlas") {
         startBrain();
       }
@@ -816,12 +863,14 @@
   function syncUI() {
     if (toggleBtn) {
       toggleBtn.textContent = isExpanded ? t("brain3dToggleHide") : t("brain3dToggleShow");
+      toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
     }
     updateSpinBtnUI();
     renderPillsAndCard();
   }
 
   NEURO.registerModule("brain3d", {
+    highlightRegion,
     onLanguageChange: syncUI,
     onViewChange: (viewName) => {
       if (viewName === "atlas" && isExpanded && panelEl) {

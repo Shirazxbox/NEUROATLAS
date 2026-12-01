@@ -1,0 +1,33 @@
+{
+  "name": "NEUROATLAS · Evidence-Led Neuroscience",
+  "short_name": "NEUROATLAS",
+  "description": "Educational 3D brain atlas, 23 neuroscience chapters, live NCBI PubMed evidence, EEG spectral lab, and multilingual NeuroAI assistant.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1713",
+  "theme_color": "#1d6f5f",
+  "lang": "en",
+  "categories": ["education", "science"],
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

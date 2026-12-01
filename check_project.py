@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Automated integrity, syntax & readiness check for NEUROATLAS."""
+"""Automated integrity, syntax, i18n parity & unit-test check for NEUROATLAS."""
 import ast
+import json
 from pathlib import Path
 import re
 import shutil
@@ -9,12 +10,24 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 
-REQUIRED_FILES = [
-    "index.html",
+BACKEND_FILES = [
     "server.py",
+    "NEUROATLAS.py",
+    "check_project.py",
     "api/__init__.py",
     "api/status.py",
     "api/chat.py",
+    "tests/__init__.py",
+    "tests/test_api.py",
+    ".env.example",
+    ".gitignore",
+]
+
+FRONTEND_FILES = [
+    "index.html",
+    "offline.html",
+    "manifest.webmanifest",
+    "sw.js",
     "css/layout.css",
     "js/data/neuroatlas-data.js",
     "js/data/neuroatlas-i18n-data.js",
@@ -40,7 +53,6 @@ PURE_DATA_JS = [
 
 
 def check_pure_data_js_balance(text: str) -> str | None:
-    """Verify quotes and braces are balanced in pure JSON-like JS data files."""
     stack = []
     in_str = None
     in_line_comment = False
@@ -103,19 +115,98 @@ def check_pure_data_js_balance(text: str) -> str | None:
     return None
 
 
+def check_i18n_parity(node_bin: str | None, i18n_file: Path, html_keys: set[str]) -> list[str]:
+    errs: list[str] = []
+    if not i18n_file.is_file():
+        return errs
+
+    if node_bin:
+        checker = """
+const fs = require("fs");
+const vm = require("vm");
+const [i18nPath, keysJson] = process.argv.slice(-2);
+const code = fs.readFileSync(i18nPath, "utf8");
+const keys = JSON.parse(keysJson);
+const sandbox = { window: {} };
+vm.runInNewContext(code, sandbox);
+const dict = sandbox.window.NEURO_I18N || {};
+const missing = [];
+for (const lang of ["en", "fa", "tr"]) {
+  const obj = dict[lang] || {};
+  for (const k of keys) {
+    if (obj[k] === undefined || obj[k] === "") {
+      missing.push(lang + ":" + k);
+    }
+  }
+}
+console.log(JSON.stringify(missing));
+"""
+        proc = subprocess.run(
+            [node_bin, "-", str(i18n_file), json.dumps(sorted(html_keys))],
+            input=checker,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        if proc.returncode != 0:
+            errs.append(f"Failed to evaluate ui-i18n.js in Node: {proc.stderr.strip()}")
+            return errs
+        try:
+            missing = json.loads(proc.stdout.strip() or "[]")
+            if missing:
+                errs.append(f"Missing i18n keys in ui-i18n.js: {', '.join(missing[:20])}")
+        except Exception as exc:
+            errs.append(f"Could not parse i18n check output: {exc}")
+        return errs
+
+    i18n_text = i18n_file.read_text(encoding="utf-8")
+    for k in sorted(html_keys):
+        if f"{k}:" not in i18n_text:
+            errs.append(f"index.html uses i18n key '{k}' not found in js/data/ui-i18n.js")
+    return errs
+
+
+def check_secret_leaks() -> list[str]:
+    errs: list[str] = []
+    secret_patterns = [
+        (r"AIza[0-9A-Za-z_-]{25,}", "Potential Google/Gemini API key"),
+        (r"gsk_[0-9A-Za-z]{20,}", "Potential Groq API key"),
+    ]
+    scan_paths = [ROOT / ".env.example"]
+    if (ROOT / "js").is_dir():
+        scan_paths.extend((ROOT / "js").rglob("*.js"))
+    if (ROOT / "index.html").is_file():
+        scan_paths.append(ROOT / "index.html")
+
+    for p in scan_paths:
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        for pat, label in secret_patterns:
+            if re.search(pat, txt):
+                errs.append(f"{label} detected in {p.relative_to(ROOT)}!")
+    return errs
+
+
 def main() -> int:
-    errors = []
-    warnings = []
+    backend_only = "--backend-only" in sys.argv
+    errors: list[str] = []
+    warnings: list[str] = []
 
     print("=== NEUROATLAS Project Integrity Check ===")
 
-    # 1. Required files
-    for rel in REQUIRED_FILES:
+    required = BACKEND_FILES if backend_only else (BACKEND_FILES + FRONTEND_FILES)
+    for rel in required:
         if not (ROOT / rel).is_file():
             errors.append(f"Missing required file: {rel}")
 
-    # 2. Python syntax check
-    py_targets = [ROOT / "server.py", ROOT / "NEUROATLAS.py", ROOT / "check_project.py", *(ROOT / "api").glob("*.py")]
+    py_targets = [
+        ROOT / "server.py",
+        ROOT / "NEUROATLAS.py",
+        ROOT / "check_project.py",
+        *(ROOT / "api").glob("*.py"),
+        *(ROOT / "tests").glob("*.py"),
+    ]
     for py_file in py_targets:
         if py_file.is_file():
             try:
@@ -123,78 +214,74 @@ def main() -> int:
             except SyntaxError as exc:
                 errors.append(f"Python syntax error in {py_file.relative_to(ROOT)}: {exc}")
 
-    # 3. JavaScript syntax / truncation check
     node_bin = shutil.which("node")
-    if node_bin:
-        for js_file in (ROOT / "js").rglob("*.js"):
-            proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
-            if proc.returncode != 0:
-                errors.append(f"JS syntax error in {js_file.relative_to(ROOT)}: {proc.stderr.strip()}")
-    else:
-        for rel in PURE_DATA_JS:
-            p = ROOT / rel
-            if p.is_file():
-                err = check_pure_data_js_balance(p.read_text(encoding="utf-8"))
-                if err:
-                    errors.append(f"JS data integrity error in {rel}: {err}")
+    if not backend_only and (ROOT / "js").is_dir():
+        if node_bin:
+            for js_file in (ROOT / "js").rglob("*.js"):
+                proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
+                if proc.returncode != 0:
+                    errors.append(f"JS syntax error in {js_file.relative_to(ROOT)}: {proc.stderr.strip()}")
+            sw_file = ROOT / "sw.js"
+            if sw_file.is_file():
+                proc = subprocess.run([node_bin, "--check", str(sw_file)], capture_output=True, text=True)
+                if proc.returncode != 0:
+                    errors.append(f"JS syntax error in sw.js: {proc.stderr.strip()}")
+        else:
+            for rel in PURE_DATA_JS:
+                p = ROOT / rel
+                if p.is_file():
+                    err = check_pure_data_js_balance(p.read_text(encoding="utf-8"))
+                    if err:
+                        errors.append(f"JS data integrity error in {rel}: {err}")
 
-    # 4. Theme registry vs css/themes/
-    reg_file = ROOT / "js/data/themes-registry.js"
-    if reg_file.is_file():
-        reg_text = reg_file.read_text(encoding="utf-8")
-        theme_ids = re.findall(r'id:\s*"([a-z0-9-]+)"', reg_text)
-        theme_paths = re.findall(r'css:\s*"(/css/themes/[a-z0-9-]+\.css)"', reg_text)
+    if not backend_only:
+        reg_file = ROOT / "js/data/themes-registry.js"
+        if reg_file.is_file():
+            reg_text = reg_file.read_text(encoding="utf-8")
+            theme_ids = re.findall(r'id:\s*"([a-z0-9-]+)"', reg_text)
+            theme_paths = re.findall(r'css:\s*"(/css/themes/[a-z0-9-]+\.css)"', reg_text)
+            if len(theme_ids) != len(theme_paths):
+                errors.append("Mismatch between theme ids and css paths in themes-registry.js")
+            for tid, tpath in zip(theme_ids, theme_paths):
+                target = ROOT / tpath.lstrip("/")
+                if not target.is_file():
+                    errors.append(f"Theme '{tid}' points to missing file: {tpath}")
+                else:
+                    css_text = target.read_text(encoding="utf-8")
+                    if f'[data-theme="{tid}"]' not in css_text:
+                        warnings.append(f'Theme CSS {tpath} is missing selector [data-theme="{tid}"]')
 
-        if len(theme_ids) != len(theme_paths):
-            errors.append("Mismatch between theme ids and css paths in themes-registry.js")
-
-        registered_files = set()
-        for tid, tpath in zip(theme_ids, theme_paths):
-            target = ROOT / tpath.lstrip("/")
-            registered_files.add(target.name)
-            if not target.is_file():
-                errors.append(f"Theme '{tid}' points to missing file: {tpath}")
-            else:
-                css_text = target.read_text(encoding="utf-8")
-                if f'[data-theme="{tid}"]' not in css_text:
-                    warnings.append(f"Theme CSS {tpath} is missing selector [data-theme=\"{tid}\"]")
-
-        themes_dir = ROOT / "css/themes"
-        if themes_dir.is_dir():
-            for css_file in themes_dir.glob("*.css"):
-                if css_file.name not in registered_files:
-                    warnings.append(f"Unregistered theme file in css/themes/: {css_file.name}")
-
-    # 5. index.html local asset links & data-i18n keys
-    index_file = ROOT / "index.html"
-    i18n_file = ROOT / "js/data/ui-i18n.js"
-    if index_file.is_file():
-        html = index_file.read_text(encoding="utf-8")
-        local_refs = re.findall(r'(?:src|href)="(/(?!/)[^"]+)"', html)
-        for ref in local_refs:
-            if not (ROOT / ref.lstrip("/")).is_file():
-                errors.append(f"index.html references missing local asset: {ref}")
-
-        if i18n_file.is_file():
-            i18n_text = i18n_file.read_text(encoding="utf-8")
+        index_file = ROOT / "index.html"
+        i18n_file = ROOT / "js/data/ui-i18n.js"
+        if index_file.is_file():
+            html = index_file.read_text(encoding="utf-8")
+            local_refs = re.findall(r'(?:src|href)="(/(?!/)[^"]+)"', html)
+            for ref in local_refs:
+                if not (ROOT / ref.lstrip("/")).is_file():
+                    errors.append(f"index.html references missing local asset: {ref}")
             keys = set(re.findall(r'data-i18n(?:-placeholder)?="([A-Za-z0-9_]+)"', html))
-            for k in sorted(keys):
-                if f"{k}:" not in i18n_text:
-                    errors.append(f"index.html uses i18n key '{k}' not found in js/data/ui-i18n.js")
+            errors.extend(check_i18n_parity(node_bin, i18n_file, keys))
 
-    # 6. Security / .gitignore check
     gitignore = ROOT / ".gitignore"
     if not gitignore.is_file():
-        warnings.append("No .gitignore file found. Ensure .env is never committed to GitHub!")
-    else:
-        gi_text = gitignore.read_text(encoding="utf-8")
-        if ".env" not in gi_text:
-            errors.append(".gitignore exists but does NOT ignore '.env'!")
+        errors.append("Missing .gitignore file!")
+    elif ".env" not in gitignore.read_text(encoding="utf-8"):
+        errors.append(".gitignore does NOT ignore '.env'!")
 
-    # 7. Legacy cleanup reminders
-    for legacy in ("css/themes.css", "js/ui.js", "js/app.js", "neuroatlas-data.js", "neuroatlas-i18n-data.js"):
-        if (ROOT / legacy).is_file():
-            warnings.append(f"Legacy file still at old path (safe to remove after testing): {legacy}")
+    errors.extend(check_secret_leaks())
+
+    if (ROOT / "tests").is_dir():
+        print("Running backend unit tests...")
+        test_proc = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if test_proc.returncode != 0:
+            errors.append("Backend unit tests failed:\n" + (test_proc.stderr or test_proc.stdout))
+        else:
+            print(test_proc.stderr.strip() or test_proc.stdout.strip())
 
     if warnings:
         print("\nWarnings:")
@@ -207,7 +294,7 @@ def main() -> int:
             print(f"  [X] {e}")
         return 1
 
-    print("\n[OK] All files, JS/Python syntax, themes, and i18n keys passed!")
+    print("\n[OK] Integrity check & unit tests passed!")
     return 0
 
 

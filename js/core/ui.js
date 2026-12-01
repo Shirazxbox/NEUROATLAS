@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Core UI Shell, Pluggable Theme Loader, Drawer, Connectome & Search
+   NEUROATLAS — Core UI Shell, Real API Status, Judge Demo, Search & PWA
    ========================================================================== */
 
 (function () {
@@ -14,11 +14,14 @@
     SPECIMENS,
     escapeHtml,
     t,
-    getChapterMeta
+    getChapterMeta,
+    showToast
   } = NEURO;
 
   let lastStatusState = "checking";
   let lastFocusedBeforeDrawer = null;
+  let demoRunning = false;
+  let demoTimers = [];
 
   /* ========================================================================
      1. Mobile Slide-Out Drawer with Keyboard Focus Trap
@@ -83,6 +86,8 @@
      ======================================================================== */
 
   function switchView(name) {
+    const target = document.getElementById("view-" + name);
+    if (!target) return;
     NEURO.setActiveView(name);
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
     document.querySelectorAll(".nav-tab").forEach((el) => el.classList.toggle("active", el.dataset.view === name));
@@ -90,7 +95,7 @@
     closeDrawer();
     if (name === "home") setTimeout(initConnectome, 30);
     NEURO.notifyViewChange(name);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }
 
   function switchSubTab(viewName, subName) {
@@ -107,7 +112,7 @@
       const input = document.getElementById("chatInput");
       if (panel) {
         panel.scrollIntoView({
-          behavior: "smooth",
+          behavior: prefersReducedMotion ? "auto" : "smooth",
           block: window.innerWidth <= 1024 ? "start" : "nearest"
         });
       }
@@ -135,7 +140,7 @@
       closeDrawer();
       const input = document.getElementById("globalSearchInput");
       if (input) {
-        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
         setTimeout(() => input.focus(), 180);
       }
     });
@@ -174,11 +179,11 @@
     neuralCanvas.width = rect.width * dpr;
     neuralCanvas.height = rect.height * dpr;
     nCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    nNodes = Array.from({ length: 24 }, (_, idx) => ({
+    nNodes = Array.from({ length: 22 }, (_, idx) => ({
       x: Math.random() * rect.width,
       y: Math.random() * rect.height,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: (Math.random() - 0.5) * 0.45,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
       r: 2 + (idx % 3)
     }));
     if (prefersReducedMotion) drawConnectomeFrame();
@@ -187,7 +192,7 @@
   function drawConnectomeFrame() {
     if (!neuralCanvas || !nCtx) return;
     const w = neuralCanvas.parentElement.clientWidth || 400;
-    const h = neuralCanvas.parentElement.clientHeight || 120;
+    const h = neuralCanvas.parentElement.clientHeight || 110;
     nCtx.clearRect(0, 0, w, h);
     for (let i = 0; i < nNodes.length; i++) {
       const a = nNodes[i];
@@ -251,12 +256,11 @@
   });
 
   /* ========================================================================
-     4. Pluggable Theme Selector Builder & Dynamic CSS Loader
+     4. Pluggable Theme Selector & Dynamic CSS Loader
      ======================================================================== */
 
   const themeSelects = [
     document.getElementById("themeSelect"),
-    document.getElementById("mobileThemeSelect"),
     document.getElementById("drawerThemeSelect")
   ].filter(Boolean);
 
@@ -319,8 +323,17 @@
   });
 
   /* ========================================================================
-     5. Specimens Gallery, API Status & Language Switching
+     5. Specimens, Real API Status, Lazy Persian Font & Language Switching
      ======================================================================== */
+
+  function ensurePersianFontLoaded(lang) {
+    if (lang !== "fa" || document.getElementById("faFontLink")) return;
+    const link = document.createElement("link");
+    link.id = "faFontLink";
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap";
+    document.head.appendChild(link);
+  }
 
   function renderSpecimens() {
     const gal = document.getElementById("specimenGallery");
@@ -330,7 +343,7 @@
       const pair = s[lang] || s.en;
       return `<article class="card gallery-card">
         <div class="gallery-media">
-          <img src="${escapeHtml(s.img)}" alt="${escapeHtml(pair[0])}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')" />
+          <img src="${escapeHtml(s.img)}" alt="${escapeHtml(pair[0])}" width="400" height="240" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')" />
           <div class="gallery-fallback" aria-hidden="true">
             <svg width="72" height="72" viewBox="0 0 80 80" fill="none">
               <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>
@@ -353,14 +366,22 @@
     const dot = document.getElementById("statusDot");
     const text = document.getElementById("statusText");
     if (!dot || !text) return;
-    dot.classList.remove("online");
-    if (lastStatusState === "ready") {
+
+    dot.classList.remove("online", "degraded", "offline");
+    if (!navigator.onLine) {
+      dot.classList.add("offline");
+      text.textContent = t("statusNetworkOffline");
+      return;
+    }
+
+    if (lastStatusState === "online") {
       dot.classList.add("online");
       text.textContent = t("statusReady");
-    } else if (lastStatusState === "nokey") {
-      dot.classList.add("online");
-      text.textContent = t("statusNoKey");
+    } else if (lastStatusState === "degraded") {
+      dot.classList.add("degraded");
+      text.textContent = t("statusDegraded");
     } else if (lastStatusState === "offline") {
+      dot.classList.add("offline");
       text.textContent = t("statusOffline");
     } else {
       text.textContent = t("statusChecking");
@@ -370,6 +391,7 @@
   function applyLanguage(lang) {
     const activeLang = NEURO.setLang(lang);
     closeDrawer();
+    ensurePersianFontLoaded(activeLang);
     document.documentElement.lang = activeLang;
     document.documentElement.dir = t("dir");
 
@@ -392,6 +414,7 @@
     renderThemeOptions();
     updateStatusText();
     renderSpecimens();
+    renderResumeBar();
     NEURO.notifyLanguageChange();
   }
 
@@ -400,7 +423,153 @@
   });
 
   /* ========================================================================
-     6. Global Search with Deep Linking to Exact Terms / Methods / Sources
+     6. Resume Learning Card & Progress Reset
+     ======================================================================== */
+
+  const resumeCardEl = document.getElementById("homeResumeCard");
+  const resumeTextEl = document.getElementById("homeResumeText");
+  const resumeOpenBtn = document.getElementById("homeResumeOpenBtn");
+  const heroResumeBtn = document.getElementById("heroResumeBtn");
+  const resetProgressBtn = document.getElementById("resetProgressBtn");
+
+  function getResumeTargetChapterId() {
+    const st = NEURO.getLearningState();
+    return st.lastChapterId || st.recommendedChapterId || (st.readChapters[0] || null);
+  }
+
+  function renderResumeBar() {
+    const hasProg = NEURO.hasRealProgress();
+    if (heroResumeBtn) {
+      heroResumeBtn.hidden = !hasProg;
+      heroResumeBtn.disabled = !hasProg;
+    }
+    if (!resumeCardEl) return;
+    resumeCardEl.hidden = !hasProg;
+    if (!hasProg) return;
+
+    const st = NEURO.getLearningState();
+    const targetId = getResumeTargetChapterId() || "01";
+    const chapters = DATA.CHAPTERS || [];
+    const chObj = chapters.find((c) => c.id === targetId);
+    const meta = chObj ? getChapterMeta(chObj, NEURO.getLang()) : null;
+    const quizCount = Object.keys(st.completedQuizzes || {}).length;
+    if (resumeTextEl) {
+      const chLabel = meta ? `${targetId} · ${meta.title}` : `Chapter ${targetId}`;
+      resumeTextEl.textContent = `${chLabel} · ${st.readChapters.length}/${chapters.length} ${t("chaptersReadUnit")} · ${quizCount} quiz`;
+    }
+  }
+
+  function openResumeTarget() {
+    const targetId = getResumeTargetChapterId();
+    if (!targetId) return;
+    const chapters = DATA.CHAPTERS || [];
+    const idx = chapters.findIndex((c) => c.id === targetId);
+    switchView("atlas");
+    const atlasMod = NEURO.getModule("atlas");
+    if (atlasMod.openChapter && idx >= 0) {
+      atlasMod.openChapter(idx);
+    }
+  }
+
+  if (resumeOpenBtn) resumeOpenBtn.addEventListener("click", openResumeTarget);
+  if (heroResumeBtn) heroResumeBtn.addEventListener("click", openResumeTarget);
+  if (resetProgressBtn) {
+    resetProgressBtn.addEventListener("click", () => {
+      if (!window.confirm(t("resetProgressConfirm"))) return;
+      NEURO.resetLearningProgress();
+      showToast(t("resetProgressDone"));
+    });
+  }
+
+  /* ========================================================================
+     7. Guided 60-Second Judge Demo (with Stop Button & Honest Fallback)
+     ======================================================================== */
+
+  const heroDemoBtn = document.getElementById("heroDemoBtn");
+  const demoBannerEl = document.getElementById("demoBanner");
+  const demoBannerTextEl = document.getElementById("demoBannerText");
+  const demoStopBtn = document.getElementById("demoStopBtn");
+
+  function clearDemoTimers() {
+    demoTimers.forEach((id) => clearTimeout(id));
+    demoTimers = [];
+  }
+
+  function stopDemo(silent = false) {
+    clearDemoTimers();
+    demoRunning = false;
+    if (demoBannerEl) demoBannerEl.hidden = true;
+    if (heroDemoBtn) heroDemoBtn.textContent = t("heroDemoBtn");
+    if (!silent) showToast(t("demoCompleted"));
+  }
+
+  function scheduleDemoStep(delayMs, fn) {
+    const id = setTimeout(() => {
+      if (!demoRunning) return;
+      fn();
+    }, delayMs);
+    demoTimers.push(id);
+  }
+
+  function startDemo() {
+    if (demoRunning) {
+      stopDemo(true);
+      return;
+    }
+    demoRunning = true;
+    if (heroDemoBtn) heroDemoBtn.textContent = t("heroDemoStopBtn");
+    if (demoBannerEl) demoBannerEl.hidden = false;
+    if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep1");
+
+    // Step 1 (0s): Open Atlas Chapter 10 (Hippocampus & Memory)
+    switchView("atlas");
+    const atlasMod = NEURO.getModule("atlas");
+    if (atlasMod.openChapterById) atlasMod.openChapterById("10");
+
+    // Step 2 (6s): Highlight Hippocampus in 3D Brain Explorer
+    scheduleDemoStep(6000, () => {
+      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep2");
+      const brainMod = NEURO.getModule("brain3d");
+      if (brainMod.highlightRegion) brainMod.highlightRegion("hippocampus");
+    });
+
+    // Step 3 (15s): Query live NCBI PubMed in Research tab
+    scheduleDemoStep(15000, () => {
+      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep3");
+      switchView("research");
+      switchSubTab("research", "pubmed");
+      const resMod = NEURO.getModule("research");
+      if (resMod.runPreset) resMod.runPreset("hippocampus memory");
+    });
+
+    // Step 4 (26s): Ask NeuroAI on Home (or honest offline example if AI offline)
+    scheduleDemoStep(26000, () => {
+      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
+      jumpToChat();
+      const chatMod = NEURO.getModule("chat");
+      if (chatMod.runDemoSample) {
+        chatMod.runDemoSample(lastStatusState === "online" || lastStatusState === "degraded");
+      }
+    });
+
+    // Step 5 (40s): Show Learning Lab & Chapter Quiz
+    scheduleDemoStep(40000, () => {
+      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep5");
+      switchView("learn");
+      switchSubTab("learn", "flashquiz");
+    });
+
+    // End cleanly (~52s) — never loops infinitely
+    scheduleDemoStep(52000, () => {
+      stopDemo(false);
+    });
+  }
+
+  if (heroDemoBtn) heroDemoBtn.addEventListener("click", startDemo);
+  if (demoStopBtn) demoStopBtn.addEventListener("click", () => stopDemo(true));
+
+  /* ========================================================================
+     8. Global Search (Ctrl+K)
      ======================================================================== */
 
   function initGlobalSearch() {
@@ -528,25 +697,58 @@
       if (e.key === "Escape") {
         box.hidden = true;
         closeDrawer();
+        if (demoRunning) stopDemo(true);
       }
     });
   }
 
+  /* ========================================================================
+     9. Real API Status & PWA Registration
+     ======================================================================== */
+
   async function checkApiStatus() {
+    if (!navigator.onLine) {
+      lastStatusState = "offline";
+      updateStatusText();
+      return;
+    }
     try {
-      const r = await fetch("/api/status");
-      if (!r.ok) throw new Error();
+      const r = await fetch("/api/status", { cache: "no-store" });
+      if (!r.ok) throw new Error("Status error");
       const d = await r.json();
-      lastStatusState = d.ai_ready ? "ready" : "nokey";
+      if (d.status === "online" || d.status === "degraded" || d.status === "offline") {
+        lastStatusState = d.status;
+      } else {
+        lastStatusState = d.ai_ready ? "online" : "offline";
+      }
     } catch {
       lastStatusState = "offline";
     }
     updateStatusText();
   }
 
+  window.addEventListener("online", () => {
+    checkApiStatus();
+  });
+  window.addEventListener("offline", () => {
+    updateStatusText();
+  });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  NEURO.registerModule("ui", {
+    onProgressChange: renderResumeBar
+  });
+
   NEURO.switchView = switchView;
   NEURO.switchSubTab = switchSubTab;
   NEURO.jumpToChat = jumpToChat;
+  NEURO.applyLanguage = applyLanguage;
+  NEURO.getApiStatusState = () => lastStatusState;
 
   window.switchView = switchView;
   window.switchSubTab = switchSubTab;

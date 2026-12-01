@@ -1,79 +1,565 @@
 from http.server import BaseHTTPRequestHandler
 import json
 import os
+import re
+import sys
+import threading
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
+import xml.etree.ElementTree as ET
 
-SYSTEM_PROMPT = """You are NeuroAI, the intelligent neuroscience and research assistant for NEUROATLAS, created with Python by Narges Bayat (a student developer exploring Python, web engineering, AI systems, and neuroscience for GenHacks 2026).
+DEFAULT_ALLOWED_ORIGIN = "https://neuroatlas-alpha.vercel.app"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_FALLBACK = "gemini-3.8-flash"
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
+DEFAULT_GROQ_FALLBACK = "openai/gpt-oss-120b"
 
-About NEUROATLAS:
-- Combines a 23-chapter evidence-led Neuroscience Atlas, live NCBI PubMed search, flashcards/quiz, concept map, 24 NIH/NCBI references, and NeuroAI.
-- Built with a modular Python serverless backend, 3 languages (English, Persian, Turkish), and pluggable studio themes.
-- Educational resource only; never provide medical diagnosis, clinical advice, or prescriptions.
+MAX_BODY_BYTES = 65536
+MAX_CHAT_CHARS = 2000
+MAX_TRANSLATE_CHARS = 12000
+MAX_CONTEXT_CHARS = 4000
+MAX_HISTORY_ITEMS = 8
+MAX_HISTORY_ITEM_CHARS = 1200
 
-Response rules:
-1. Be concise, clear, accurate, and student-friendly. Avoid unnecessary filler.
-2. For simple greetings (like "Hi", "Merhaba", or "درود"), reply warmly in 1-2 sentences and ask what neuroscience, atlas, or research topic they want to explore. Do NOT recite full bio/hackathon details unless asked.
-3. Prioritize neuroscience, brain circuits, research methods (EEG/MRI), Atlas chapters, and scientific Python/data analysis; also help clearly with general science and coding questions.
-4. Reply in the same language the user writes in (English, Persian/Farsi, or Turkish), unless asked otherwise."""
+VALID_MODES = {"chat", "quiz", "translate"}
+VALID_LANGS = {"en", "fa", "tr"}
+VALID_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
+VALID_CHAPTER_IDS = {f"{i:02d}" for i in range(1, 24)}
+VALID_SECTIONS = {"home", "atlas", "research", "learn", "about", "contact"}
+VALID_REGION_IDS = {
+    "frontal",
+    "parietal",
+    "temporal",
+    "occipital",
+    "cerebellum",
+    "brainstem",
+    "hippocampus",
+    "amygdala",
+    "thalamus",
+    "hypothalamus",
+    "corpus_callosum",
+    "basal_ganglia",
+    "cingulate",
+    "insula",
+    "pons",
+    "medulla",
+    "midbrain",
+}
+VALID_ACTION_TYPES = {
+    "open_chapter",
+    "navigate_section",
+    "highlight_region",
+    "start_quiz",
+    "set_learning_language",
+}
+
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS: dict[str, list[float]] = {}
+
+GREETING_RE = re.compile(
+    r"^\s*(hi|hello|hey|yo|greetings|good\s*(morning|afternoon|evening)|"
+    r"سلام|درود|خوبی|صبح\s*بخیر|شب\s*بخیر|ممنون|مرسی|"
+    r"merhaba|selam|günaydın|iyi\s*akşamlar|teşekkürler|sağ\s*ol)\b[!?.،,\s]*$",
+    re.IGNORECASE,
+)
+
+MULTILINGUAL_NEURO_TERMS = {
+    "هیپوکامپ": "hippocampus",
+    "آمیگدال": "amygdala",
+    "تالاموس": "thalamus",
+    "هیپوتالاموس": "hypothalamus",
+    "مخچه": "cerebellum",
+    "ساقه مغز": "brainstem",
+    "قشر مغز": "cerebral cortex",
+    "جسم پینه": "corpus callosum",
+    "عقده‌های قاعده‌ای": "basal ganglia",
+    "نخاع": "spinal cord",
+    "حافظه": "memory",
+    "خواب": "sleep",
+    "رویا": "REM sleep",
+    "نوروپلاستیسیته": "neuroplasticity",
+    "انعطاف‌پذیری عصبی": "neuroplasticity",
+    "سیناپس": "synapse",
+    "نورون": "neuron",
+    "میلین": "myelin",
+    "دوپامین": "dopamine",
+    "سروتونین": "serotonin",
+    "گلوتامات": "glutamate",
+    "گابا": "GABA",
+    "نوار مغزی": "EEG",
+    "تشنج": "seizure",
+    "صرع": "epilepsy",
+    "آلزایمر": "alzheimer",
+    "پارکینسون": "parkinson",
+    "درد": "pain",
+    "بینایی": "visual cortex",
+    "شنوایی": "auditory cortex",
+    "زبان": "language network",
+    "توجه": "attention",
+    "مغز": "brain",
+    "hipokampus": "hippocampus",
+    "amigdala": "amygdala",
+    "talamus": "thalamus",
+    "hipotalamus": "hypothalamus",
+    "beyincik": "cerebellum",
+    "beyin sapı": "brainstem",
+    "korteks": "cerebral cortex",
+    "omurilik": "spinal cord",
+    "bellek": "memory",
+    "uyku": "sleep",
+    "nöroplastisite": "neuroplasticity",
+    "sinaps": "synapse",
+    "nöron": "neuron",
+    "miyelin": "myelin",
+    "epilepsi": "epilepsy",
+    "beyin": "brain",
+}
+
+EN_STOPWORDS = {
+    "what", "which", "where", "when", "why", "how", "does", "did", "can", "could",
+    "would", "should", "explain", "describe", "tell", "about", "please", "show",
+    "open", "chapter", "atlas", "between", "difference", "compare", "simply",
+    "simple", "with", "from", "into", "that", "this", "these", "those", "have",
+    "there", "their", "they", "your", "help", "learn", "study", "mean", "means",
+}
+
+CHAT_SYSTEM_PROMPT = """You are NeuroAI, the educational neuroscience and research assistant for NEUROATLAS (built by Narges Bayat for GenHacks 2026).
+
+Safety and scientific integrity rules (STRICT):
+1. Educational resource only: NEVER provide medical diagnosis, clinical prescriptions, or personal treatment plans. If the user asks about personal symptoms or medical decisions, kindly advise consulting a qualified healthcare professional.
+2. Evidence grounding: If PubMed evidence articles are provided below, cite ONLY those articles using [1], [2], etc. NEVER invent PMIDs, DOIs, authors, journals, or study results. If no evidence or insufficient evidence is provided, state uncertainty honestly.
+3. Reply in the same language as the user's message (English, Persian/Farsi, or Turkish) unless asked otherwise.
+4. For simple greetings, respond warmly in 1-2 short sentences and set action to null.
+5. Output ONLY a valid JSON object with this exact structure:
+{
+  "answer": "Clear, student-friendly Markdown answer here (with [1], [2] citations when referencing provided PubMed sources).",
+  "action": null
+}
+
+Optional controlled UI action (set "action" to null unless the user clearly asks to open/show/highlight/quiz a part of NEUROATLAS, or asks about a specific brain region/chapter where visual highlighting helps):
+- {"type": "open_chapter", "chapterId": "01".."23"}
+- {"type": "highlight_region", "regionId": "frontal|parietal|temporal|occipital|cerebellum|brainstem|hippocampus|amygdala|thalamus|hypothalamus|corpus_callosum|basal_ganglia|cingulate|insula|pons|medulla|midbrain"}
+- {"type": "navigate_section", "section": "home|atlas|research|learn|about|contact"}
+- {"type": "start_quiz", "chapterId": "01".."23"}
+- {"type": "set_learning_language", "lang": "en|fa|tr"}
+Return at most ONE action object (or null)."""
+
+QUIZ_SYSTEM_PROMPT = """You are an educational neuroscience assessment designer for NEUROATLAS.
+Generate multiple-choice questions strictly grounded in the provided chapter content.
+Rules:
+1. Return ONLY a valid JSON object:
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Clear educational question",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctIndex": 0,
+      "explanation": "Short educational explanation",
+      "sourceChapter": "01"
+    }
+  ]
+}
+2. Every question MUST have exactly 4 distinct options.
+3. Vary correctIndex across 0, 1, 2, and 3—do not put the correct answer in the same position every time.
+4. Set sourceChapter to the exact requested chapterId.
+5. Write in the requested target language."""
 
 TRANSLATE_SYSTEM_PROMPT = """You are a precise scientific translator for NEUROATLAS.
 Translate the provided neuroscience educational text accurately into the requested target language.
 Rules:
 1. Keep the exact structure, headings (##), and bullet points clear and readable.
-2. Keep standard scientific acronyms (like CNS, PNS, MRI, fMRI, EEG, CSF, GABA, BOLD, NIH) in parentheses beside the translated term when helpful.
+2. Keep standard scientific acronyms (CNS, PNS, MRI, fMRI, EEG, CSF, GABA, BOLD, NIH) in parentheses beside the translated term when helpful.
 3. Output ONLY the clean translation without extra commentary."""
 
 
-def _http_post_json(url: str, headers: dict, payload: dict, timeout: int = 35) -> dict:
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+def _log_internal(req_id: str, msg: str):
+    clean = re.sub(r"[\r\n]+", " ", str(msg))[:400]
+    sys.stderr.write(f"[NEUROATLAS:{req_id}] {clean}\n")
+
+
+def _get_allowed_origins() -> list[str]:
+    raw = os.environ.get("ALLOWED_ORIGINS", "").strip()
+    if raw:
+        return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    return [DEFAULT_ALLOWED_ORIGIN]
+
+
+def is_origin_allowed(origin: str) -> bool:
+    if not origin:
+        return True
+    normalized = origin.strip().rstrip("/")
+    if normalized in _get_allowed_origins():
+        return True
+    try:
+        parsed = urllib.parse.urlparse(normalized)
+        if parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost"):
+            return True
+    except Exception:
+        return False
+    return False
+
+
+def _extract_client_ip(headers) -> str:
+    xff = (headers.get("X-Forwarded-For") or "").strip()
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first[:64]
+    real_ip = (headers.get("X-Real-IP") or "").strip()
+    if real_ip:
+        return real_ip[:64]
+    return "unknown"
+
+
+def _get_rate_limit_rpm() -> int:
+    try:
+        val = int(os.environ.get("RATE_LIMIT_RPM", "20").strip())
+        return max(1, min(val, 600))
+    except Exception:
+        return 20
+
+
+def check_rate_limit(client_ip: str) -> tuple[bool, int, int]:
+    """Check per-IP rate limit via Upstash Redis if configured, else in-memory window."""
+    limit = _get_rate_limit_rpm()
+    ip_key = re.sub(r"[^a-zA-Z0-9.:_-]", "_", client_ip or "unknown")[:64]
+
+    upstash_url = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+    upstash_token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+    if upstash_url and upstash_token:
+        redis_key = f"na:rl:{ip_key}:{int(time.time() // 60)}"
+        try:
+            pipeline_url = f"{upstash_url}/pipeline"
+            body = json.dumps([["INCR", redis_key], ["EXPIRE", redis_key, 65]]).encode("utf-8")
+            req = urllib.request.Request(
+                pipeline_url,
+                data=body,
+                headers={
+                    "Authorization": f"Bearer {upstash_token}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            count = int(data[0].get("result", 1))
+            if count > limit:
+                retry_after = max(1, 60 - int(time.time() % 60))
+                return False, 0, retry_after
+            return True, max(0, limit - count), 0
+        except Exception:
+            pass
+
+    now = time.monotonic()
+    cutoff = now - 60.0
+    with _RATE_LOCK:
+        if len(_RATE_BUCKETS) > 2000:
+            stale = [k for k, ts in _RATE_BUCKETS.items() if not ts or ts[-1] < cutoff]
+            for k in stale:
+                del _RATE_BUCKETS[k]
+        bucket = [t for t in _RATE_BUCKETS.get(ip_key, []) if t > cutoff]
+        if len(bucket) >= limit:
+            retry_after = max(1, int(60 - (now - bucket[0])) + 1)
+            _RATE_BUCKETS[ip_key] = bucket
+            return False, 0, retry_after
+        bucket.append(now)
+        _RATE_BUCKETS[ip_key] = bucket
+        return True, max(0, limit - len(bucket)), 0
+
+
+def _http_request(url: str, headers: dict, data: bytes | None = None, method: str = "GET", timeout: float = 10.0) -> bytes:
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            return resp.read()
     except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="ignore")
-        raise RuntimeError(f"HTTP {exc.code}: {err_body[:300]}") from exc
+        raise RuntimeError(f"HTTP {exc.code}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(f"Network error: {exc.reason}") from exc
 
 
-def _call_gemini(message: str, history: list, lang: str, api_key: str, system_prompt: str) -> tuple[str, str]:
-    models = []
-    custom_model = os.environ.get("GEMINI_MODEL", "").strip()
-    if custom_model:
-        models.append(custom_model)
-    for m in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"):
-        if m not in models:
-            models.append(m)
+def _http_post_json(url: str, headers: dict, payload: dict, timeout: float = 10.0) -> dict:
+    raw = _http_request(url, headers=headers, data=json.dumps(payload).encode("utf-8"), method="POST", timeout=timeout)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _needs_pubmed_evidence(message: str) -> bool:
+    if GREETING_RE.match(message):
+        return False
+    tokens = [w for w in re.findall(r"[\w]+", message) if len(w) > 1]
+    return len(tokens) >= 2
+
+
+def _build_pubmed_query(message: str) -> str:
+    lowered = message.lower()
+    terms: list[str] = []
+
+    for src, en_term in MULTILINGUAL_NEURO_TERMS.items():
+        if src in lowered and en_term not in terms:
+            terms.append(en_term)
+
+    ascii_words = re.findall(r"[a-zA-Z][a-zA-Z0-9-]{2,}", lowered)
+    for w in ascii_words:
+        if w not in EN_STOPWORDS and w not in terms:
+            terms.append(w)
+
+    if not terms:
+        return ""
+
+    selected = terms[:4]
+    if len(selected) == 1 and selected[0] not in ("brain", "neuroscience", "eeg", "fmri", "mri"):
+        selected.append("brain")
+    return " ".join(selected)
+
+
+def _validate_citations(raw_list: list) -> list[dict]:
+    valid: list[dict] = []
+    seen: set[str] = set()
+    for item in raw_list:
+        if not isinstance(item, dict):
+            continue
+        pmid = str(item.get("pmid", "")).strip()
+        title = str(item.get("title", "")).strip()
+        year = str(item.get("year", "")).strip()
+        journal = str(item.get("journal", "")).strip()
+        if not pmid.isdigit() or not title or pmid in seen:
+            continue
+        seen.add(pmid)
+        valid.append({
+            "pmid": pmid,
+            "title": title[:300],
+            "year": year[:10] if year else "",
+            "journal": journal[:140] if journal else "PubMed",
+            "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+        })
+    return valid
+
+
+def fetch_pubmed_evidence(message: str, max_results: int = 4) -> tuple[str, list[dict]]:
+    """Fetch verified real articles (title, year, journal, abstract) from NCBI PubMed."""
+    if not _needs_pubmed_evidence(message):
+        return "not_needed", []
+
+    query = _build_pubmed_query(message)
+    if not query:
+        return "none", []
+
+    headers = {"User-Agent": "NEUROATLAS/2.0 (Educational; https://neuroatlas-alpha.vercel.app)"}
+    try:
+        search_url = (
+            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
+            + urllib.parse.urlencode({
+                "db": "pubmed",
+                "retmode": "json",
+                "sort": "relevance",
+                "retmax": str(max_results),
+                "term": query,
+            })
+        )
+        search_raw = _http_request(search_url, headers=headers, timeout=4.0)
+        search_json = json.loads(search_raw.decode("utf-8"))
+        pmids = [str(p).strip() for p in (search_json.get("esearchresult", {}).get("idlist") or []) if str(p).strip().isdigit()]
+        if not pmids:
+            return "none", []
+
+        fetch_url = (
+            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
+            + urllib.parse.urlencode({
+                "db": "pubmed",
+                "retmode": "xml",
+                "id": ",".join(pmids[:max_results]),
+            })
+        )
+        xml_bytes = _http_request(fetch_url, headers=headers, timeout=4.5)
+        root = ET.fromstring(xml_bytes)
+
+        articles: list[dict] = []
+        for art in root.findall(".//PubmedArticle"):
+            pmid = (art.findtext(".//MedlineCitation/PMID") or "").strip()
+            title_el = art.find(".//Article/ArticleTitle")
+            title = "".join(title_el.itertext()).strip() if title_el is not None else ""
+            journal = (art.findtext(".//Article/Journal/ISOAbbreviation") or art.findtext(".//Article/Journal/Title") or "").strip()
+            year = (
+                art.findtext(".//Article/Journal/JournalIssue/PubDate/Year")
+                or art.findtext(".//Article/Journal/JournalIssue/PubDate/MedlineDate")
+                or ""
+            ).strip()[:4]
+            abs_parts = ["".join(el.itertext()).strip() for el in art.findall(".//Article/Abstract/AbstractText")]
+            abstract = " ".join(p for p in abs_parts if p)[:420]
+
+            if pmid.isdigit() and title:
+                articles.append({
+                    "pmid": pmid,
+                    "title": title[:300],
+                    "year": year,
+                    "journal": journal[:140] or "PubMed",
+                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                    "abstract": abstract,
+                })
+
+        if not articles:
+            return "none", []
+        return "available", articles
+    except Exception:
+        return "unavailable", []
+
+
+def _strip_think_tags(text: str) -> str:
+    return re.sub(r"<think>[\s\S]*?</think>", "", str(text or ""), flags=re.IGNORECASE).strip()
+
+
+def _extract_json_object(raw_text: str) -> dict | None:
+    cleaned = _strip_think_tags(raw_text)
+    if not cleaned:
+        return None
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned, re.IGNORECASE)
+    candidate = fenced.group(1).strip() if fenced else cleaned
+    try:
+        parsed = json.loads(candidate)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        pass
+    start = candidate.find("{")
+    end = candidate.rfind("}")
+    if start != -1 and end > start:
+        try:
+            parsed = json.loads(candidate[start : end + 1])
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+    return None
+
+
+def _sanitize_action(raw_action) -> dict | None:
+    if not isinstance(raw_action, dict):
+        return None
+    a_type = str(raw_action.get("type", "")).strip()
+    if a_type not in VALID_ACTION_TYPES:
+        return None
+
+    if a_type == "open_chapter":
+        ch_id = str(raw_action.get("chapterId", "")).strip().zfill(2)
+        return {"type": "open_chapter", "chapterId": ch_id} if ch_id in VALID_CHAPTER_IDS else None
+
+    if a_type == "navigate_section":
+        section = str(raw_action.get("section", "")).strip().lower()
+        return {"type": "navigate_section", "section": section} if section in VALID_SECTIONS else None
+
+    if a_type == "highlight_region":
+        region = str(raw_action.get("regionId", "")).strip().lower()
+        return {"type": "highlight_region", "regionId": region} if region in VALID_REGION_IDS else None
+
+    if a_type == "start_quiz":
+        ch_id = str(raw_action.get("chapterId", "")).strip()
+        if ch_id:
+            ch_id = ch_id.zfill(2)
+            if ch_id not in VALID_CHAPTER_IDS:
+                return None
+            return {"type": "start_quiz", "chapterId": ch_id}
+        return {"type": "start_quiz"}
+
+    if a_type == "set_learning_language":
+        lang = str(raw_action.get("lang", "")).strip().lower()
+        return {"type": "set_learning_language", "lang": lang} if lang in VALID_LANGS else None
+
+    return None
+
+
+def validate_quiz_payload(data: dict | None, chapter_id: str, expected_count: int) -> list[dict] | None:
+    if not isinstance(data, dict):
+        return None
+    raw_questions = data.get("questions")
+    if not isinstance(raw_questions, list) or not raw_questions:
+        return None
+
+    validated: list[dict] = []
+    for idx, item in enumerate(raw_questions[:expected_count]):
+        if not isinstance(item, dict):
+            continue
+        q_text = str(item.get("question", "")).strip()
+        opts = item.get("options")
+        c_idx = item.get("correctIndex")
+        explanation = str(item.get("explanation", "")).strip()
+
+        if not q_text or not explanation:
+            continue
+        if not isinstance(opts, list) or len(opts) != 4:
+            continue
+        clean_opts = [str(o).strip() for o in opts]
+        if any(not o for o in clean_opts) or len(set(o.lower() for o in clean_opts)) < 4:
+            continue
+        if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx <= 3):
+            continue
+
+        validated.append({
+            "id": str(item.get("id") or f"q{idx + 1}"),
+            "question": q_text,
+            "options": clean_opts,
+            "correctIndex": c_idx,
+            "explanation": explanation,
+            "sourceChapter": chapter_id,
+        })
+
+    return validated if validated else None
+
+
+def _get_timeout_seconds() -> float:
+    try:
+        val = float(os.environ.get("AI_TIMEOUT_SECONDS", "10").strip())
+        return max(3.0, min(val, 25.0))
+    except Exception:
+        return 10.0
+
+
+def _get_gemini_models() -> list[str]:
+    primary = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+    fallback = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or DEFAULT_GEMINI_FALLBACK
+    return [primary] if primary == fallback else [primary, fallback]
+
+
+def _get_groq_models() -> list[str]:
+    primary = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
+    fallback = os.environ.get("GROQ_FALLBACK_MODEL", "").strip() or DEFAULT_GROQ_FALLBACK
+    return [primary] if primary == fallback else [primary, fallback]
+
+
+def _call_gemini(message: str, history: list, lang: str, api_key: str, system_prompt: str, json_mode: bool = False) -> tuple[str, str]:
+    models = _get_gemini_models()
+    timeout = _get_timeout_seconds()
 
     contents = []
-    for item in history[-8:]:
+    for item in history[-MAX_HISTORY_ITEMS:]:
         role = "model" if item.get("role") == "assistant" else "user"
-        text = str(item.get("content", "")).strip()
+        text = str(item.get("content", "")).strip()[:MAX_HISTORY_ITEM_CHARS]
         if text:
             contents.append({"role": role, "parts": [{"text": text}]})
     contents.append({"role": "user", "parts": [{"text": message}]})
 
     lang_hint = {"fa": "Persian (Farsi)", "tr": "Turkish", "en": "English"}.get(lang, "English")
+    gen_config: dict = {"maxOutputTokens": 2000, "temperature": 0.35}
+    if json_mode:
+        gen_config["responseMimeType"] = "application/json"
+
     payload = {
-        "system_instruction": {
-            "parts": [{"text": f"{system_prompt}\nTarget/UI language: {lang_hint}."}]
-        },
+        "system_instruction": {"parts": [{"text": f"{system_prompt}\nUI Language: {lang_hint}."}]},
         "contents": contents,
-        "generationConfig": {"maxOutputTokens": 2400},
+        "generationConfig": gen_config,
     }
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
-        "User-Agent": "NEUROATLAS/1.0",
+        "User-Agent": "NEUROATLAS/2.0",
     }
 
     last_error = None
     for model in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
         try:
-            res = _http_post_json(url, headers, payload)
+            res = _http_post_json(url, headers, payload, timeout=timeout)
             candidates = res.get("candidates") or []
             if candidates:
                 parts = candidates[0].get("content", {}).get("parts", [])
@@ -82,23 +568,18 @@ def _call_gemini(message: str, history: list, lang: str, api_key: str, system_pr
                     return text, f"Gemini ({model})"
         except Exception as exc:
             last_error = exc
-    raise RuntimeError(f"Gemini failed: {last_error}")
+    raise RuntimeError(f"Gemini error: {last_error}")
 
 
-def _call_groq(message: str, history: list, lang: str, api_key: str, system_prompt: str) -> tuple[str, str]:
-    models = []
-    custom_model = os.environ.get("GROQ_MODEL", "").strip()
-    if custom_model:
-        models.append(custom_model)
-    for m in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
-        if m not in models:
-            models.append(m)
+def _call_groq(message: str, history: list, lang: str, api_key: str, system_prompt: str, json_mode: bool = False) -> tuple[str, str]:
+    models = _get_groq_models()
+    timeout = _get_timeout_seconds()
 
     lang_hint = {"fa": "Persian (Farsi)", "tr": "Turkish", "en": "English"}.get(lang, "English")
-    messages = [{"role": "system", "content": f"{system_prompt}\nTarget/UI language: {lang_hint}."}]
-    for item in history[-8:]:
+    messages = [{"role": "system", "content": f"{system_prompt}\nUI Language: {lang_hint}."}]
+    for item in history[-MAX_HISTORY_ITEMS:]:
         role = "assistant" if item.get("role") == "assistant" else "user"
-        text = str(item.get("content", "")).strip()
+        text = str(item.get("content", "")).strip()[:MAX_HISTORY_ITEM_CHARS]
         if text:
             messages.append({"role": role, "content": text})
     messages.append({"role": "user", "content": message})
@@ -107,108 +588,272 @@ def _call_groq(message: str, history: list, lang: str, api_key: str, system_prom
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
-        "User-Agent": "NEUROATLAS/1.0",
+        "User-Agent": "NEUROATLAS/2.0",
     }
 
     last_error = None
     for model in models:
-        payload = {
+        payload: dict = {
             "model": model,
             "messages": messages,
-            "temperature": 0.4,
-            "max_tokens": 2400,
+            "temperature": 0.35,
+            "max_completion_tokens": 2000,
+            "reasoning_format": "hidden",
         }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         try:
-            res = _http_post_json(url, headers, payload)
+            res = _http_post_json(url, headers, payload, timeout=timeout)
             choices = res.get("choices") or []
             if choices:
-                text = (choices[0].get("message", {}).get("content") or "").strip()
+                text = _strip_think_tags(choices[0].get("message", {}).get("content") or "")
                 if text:
                     return text, f"Groq ({model})"
         except Exception as exc:
             last_error = exc
-    raise RuntimeError(f"Groq failed: {last_error}")
+    raise RuntimeError(f"Groq error: {last_error}")
 
 
-def process_chat_request(payload: dict) -> tuple[int, dict]:
-    message = str(payload.get("message", "")).strip()
-    if not message:
-        return 400, {"error": "Message cannot be empty."}
-
-    mode = str(payload.get("mode", "chat")).strip().lower()
-    max_len = 18000 if mode == "translate" else 9000
-    if len(message) > max_len:
-        return 400, {"error": f"Message is too long (max {max_len} characters)."}
-
-    history = payload.get("history")
-    if not isinstance(history, list):
-        history = []
-
-    lang = str(payload.get("lang", "en")).strip().lower()
-    context = str(payload.get("context", "")).strip()
-
-    if mode == "translate":
-        sys_prompt = TRANSLATE_SYSTEM_PROMPT
-        history = []
-    else:
-        sys_prompt = SYSTEM_PROMPT
-        if context:
-            sys_prompt += f"\n\nActive NEUROATLAS chapter context for reference:\n{context[:3000]}"
-
+def _invoke_ai(message: str, history: list, lang: str, system_prompt: str, json_mode: bool, req_id: str) -> tuple[str | None, str | None]:
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
 
-    if not gemini_key and not groq_key:
-        return 503, {
-            "error": "No AI API key configured yet. Add GEMINI_API_KEY or GROQ_API_KEY in Vercel Environment Variables (or local .env)."
-        }
-
-    errors = []
     if gemini_key:
         try:
-            reply, provider = _call_gemini(message, history, lang, gemini_key, sys_prompt)
-            return 200, {"reply": reply, "provider": provider}
+            return _call_gemini(message, history, lang, gemini_key, system_prompt, json_mode=json_mode)
         except Exception as exc:
-            errors.append(str(exc))
+            _log_internal(req_id, f"Primary provider failed: {exc}")
 
     if groq_key:
         try:
-            reply, provider = _call_groq(message, history, lang, groq_key, sys_prompt)
-            return 200, {"reply": reply, "provider": provider}
+            return _call_groq(message, history, lang, groq_key, system_prompt, json_mode=json_mode)
         except Exception as exc:
-            errors.append(str(exc))
+            _log_internal(req_id, f"Fallback provider failed: {exc}")
 
-    return 502, {"error": "AI service temporarily unavailable.", "details": " | ".join(errors)}
+    return None, None
+
+
+def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[int, dict, dict]:
+    req_id = uuid.uuid4().hex[:12]
+
+    if not isinstance(payload, dict):
+        return 400, {"error": "Request body must be a JSON object.", "requestId": req_id}, {}
+
+    allowed, _, retry_after = check_rate_limit(client_ip)
+    if not allowed:
+        return (
+            429,
+            {"error": "Too many requests. Please wait a moment and try again.", "requestId": req_id},
+            {"Retry-After": str(retry_after)},
+        )
+
+    mode = str(payload.get("mode", "chat")).strip().lower()
+    if mode not in VALID_MODES:
+        return 400, {"error": "Invalid mode. Allowed modes: chat, quiz, translate.", "requestId": req_id}, {}
+
+    lang = str(payload.get("lang") or payload.get("language") or "en").strip().lower()
+    if lang not in VALID_LANGS:
+        lang = "en"
+
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not gemini_key and not groq_key:
+        return 503, {"error": "AI service is not configured yet.", "requestId": req_id}, {}
+
+    # ------------------------------------------------------------------
+    # Mode 1: Chapter Quiz Generator (Structured JSON)
+    # ------------------------------------------------------------------
+    if mode == "quiz":
+        chapter_id = str(payload.get("chapterId", "")).strip().zfill(2)
+        if chapter_id not in VALID_CHAPTER_IDS:
+            return 400, {"error": "Invalid chapterId (expected 01..23).", "requestId": req_id}, {}
+
+        difficulty = str(payload.get("difficulty", "intermediate")).strip().lower()
+        if difficulty not in VALID_DIFFICULTIES:
+            difficulty = "intermediate"
+
+        raw_count = payload.get("count", 5)
+        if isinstance(raw_count, bool) or not isinstance(raw_count, int) or raw_count < 1 or raw_count > 10:
+            return 400, {"error": "Question count must be an integer between 1 and 10.", "requestId": req_id}, {}
+
+        chapter_context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
+        quiz_prompt = (
+            f"Create {raw_count} {difficulty}-level multiple-choice questions for NEUROATLAS Chapter {chapter_id}.\n"
+            f"Target language: {lang}.\n"
+            f"Chapter material:\n{chapter_context or f'Chapter {chapter_id} neuroscience concepts.'}"
+        )
+
+        raw_reply, provider = _invoke_ai(quiz_prompt, [], lang, QUIZ_SYSTEM_PROMPT, json_mode=True, req_id=req_id)
+        if not raw_reply:
+            return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, {}
+
+        parsed = _extract_json_object(raw_reply)
+        questions = validate_quiz_payload(parsed, chapter_id, raw_count)
+        if not questions:
+            _log_internal(req_id, "Malformed quiz JSON returned by AI provider")
+            return 502, {"error": "Could not generate valid quiz questions right now.", "requestId": req_id}, {}
+
+        return 200, {
+            "questions": questions,
+            "chapterId": chapter_id,
+            "language": lang,
+            "difficulty": difficulty,
+            "provider": provider,
+            "requestId": req_id,
+        }, {}
+
+    # ------------------------------------------------------------------
+    # Mode 2: Scientific Translation (for Atlas & PubMed Comparison)
+    # ------------------------------------------------------------------
+    message = str(payload.get("message", "")).strip()
+    if not message:
+        return 400, {"error": "Message cannot be empty.", "requestId": req_id}, {}
+
+    if mode == "translate":
+        if len(message) > MAX_TRANSLATE_CHARS:
+            return 400, {"error": f"Translation text exceeds {MAX_TRANSLATE_CHARS} characters.", "requestId": req_id}, {}
+        raw_reply, provider = _invoke_ai(message, [], lang, TRANSLATE_SYSTEM_PROMPT, json_mode=False, req_id=req_id)
+        if not raw_reply:
+            return 502, {"error": "Translation service temporarily unavailable.", "requestId": req_id}, {}
+        return 200, {
+            "answer": raw_reply,
+            "reply": raw_reply,
+            "provider": provider,
+            "requestId": req_id,
+        }, {}
+
+    # ------------------------------------------------------------------
+    # Mode 3: Evidence-Led Educational Chat + Controlled Actions
+    # ------------------------------------------------------------------
+    if len(message) > MAX_CHAT_CHARS:
+        return 400, {"error": f"Message is too long (max {MAX_CHAT_CHARS} characters).", "requestId": req_id}, {}
+
+    raw_history = payload.get("history")
+    history = [
+        item for item in raw_history
+        if isinstance(item, dict) and str(item.get("content", "")).strip()
+    ][-MAX_HISTORY_ITEMS:] if isinstance(raw_history, list) else []
+
+    context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
+    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4)
+
+    sys_prompt = CHAT_SYSTEM_PROMPT
+    if context:
+        sys_prompt += f"\n\nActive NEUROATLAS chapter/lab context:\n{context}"
+
+    if evidence_status == "available" and pubmed_articles:
+        evidence_lines = [
+            f"[{i + 1}] PMID:{a['pmid']} ({a['year']}) {a['journal']} — {a['title']}\nAbstract: {a['abstract'] or 'N/A'}"
+            for i, a in enumerate(pubmed_articles)
+        ]
+        sys_prompt += "\n\nVerified PubMed Evidence (cite ONLY from this list using [1], [2], etc.):\n" + "\n\n".join(evidence_lines)
+    elif evidence_status == "unavailable":
+        sys_prompt += "\n\nPubMed evidence lookup is currently unavailable. Do NOT cite external PMIDs or studies."
+
+    raw_reply, provider = _invoke_ai(message, history, lang, sys_prompt, json_mode=True, req_id=req_id)
+    if not raw_reply:
+        return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, {}
+
+    parsed = _extract_json_object(raw_reply)
+    if parsed and isinstance(parsed.get("answer"), str) and parsed["answer"].strip():
+        answer_text = parsed["answer"].strip()
+        action_obj = _sanitize_action(parsed.get("action"))
+    else:
+        answer_text = _strip_think_tags(raw_reply)
+        action_obj = None
+
+    citations = _validate_citations([
+        {
+            "pmid": a["pmid"],
+            "title": a["title"],
+            "year": a["year"],
+            "journal": a["journal"],
+        }
+        for a in pubmed_articles
+    ])
+
+    return 200, {
+        "answer": answer_text,
+        "reply": answer_text,
+        "citations": citations,
+        "action": action_obj,
+        "evidenceStatus": evidence_status,
+        "provider": provider,
+        "requestId": req_id,
+    }, {}
 
 
 class handler(BaseHTTPRequestHandler):
-    def _send_json(self, status_code: int, data: dict):
+    def _send_json(self, status_code: int, data: dict, extra_headers: dict | None = None):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        origin = self.headers.get("Origin", "")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Vary", "Origin")
+        if origin and is_origin_allowed(origin):
+            self.send_header("Access-Control-Allow-Origin", origin.strip().rstrip("/"))
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(body)
+        if status_code != 204:
+            self.wfile.write(body)
 
     def do_OPTIONS(self):
+        origin = self.headers.get("Origin", "")
+        if origin and not is_origin_allowed(origin):
+            self._send_json(403, {"error": "Origin not allowed."})
+            return
         self._send_json(204, {})
 
     def do_GET(self):
-        self._send_json(200, {"endpoint": "/api/chat", "method": "POST"})
+        self._send_json(405, {"error": "Method not allowed. Use POST."})
 
     def do_POST(self):
+        origin = self.headers.get("Origin", "")
+        if origin and not is_origin_allowed(origin):
+            self._send_json(403, {"error": "Origin not allowed."})
+            return
+
+        ctype = (self.headers.get("Content-Type") or "").lower()
+        if ctype and "application/json" not in ctype:
+            self._send_json(400, {"error": "Content-Type must be application/json."})
+            return
+
         try:
             length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length header."})
+            return
+
+        if length < 0:
+            self._send_json(400, {"error": "Invalid Content-Length header."})
+            return
+        if length > MAX_BODY_BYTES:
+            self._send_json(413, {"error": "Request body too large."})
+            return
+
+        try:
             raw = self.rfile.read(length) if length > 0 else b"{}"
             payload = json.loads(raw.decode("utf-8"))
         except Exception:
             self._send_json(400, {"error": "Invalid JSON body."})
             return
 
-        status_code, result = process_chat_request(payload)
-        self._send_json(status_code, result)
+        if not isinstance(payload, dict):
+            self._send_json(400, {"error": "JSON body must be an object."})
+            return
+
+        client_ip = _extract_client_ip(self.headers)
+        if client_ip == "unknown" and self.client_address:
+            client_ip = str(self.client_address[0])
+
+        status_code, result, extra_headers = process_chat_request(payload, client_ip=client_ip)
+        self._send_json(status_code, result, extra_headers=extra_headers)
 
     def log_message(self, format, *args):
         return

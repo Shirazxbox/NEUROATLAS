@@ -1,6 +1,7 @@
 /* ==========================================================================
    NEUROATLAS — Lightweight EEG Waveform & Frequency Band Analyzer
-   Client-side Hann-windowed DFT band power + CSV upload + NeuroAI bridge
+   Reference Samples (PhysioNet-style distributions) + Strict CSV Validation
+   + Hann-windowed DFT + Cautious Educational AI Interpretation
    ========================================================================== */
 
 (function () {
@@ -9,7 +10,12 @@
   const NEURO = window.NEURO;
   const { escapeHtml, t, showToast } = NEURO;
 
+  const MAX_EEG_FILE_BYTES = 512 * 1024; // 512 KB limit
+  const MAX_SAMPLES = 4096;
+  const MIN_SAMPLES = 16;
+
   const presetEl = document.getElementById("eegPresetSelect");
+  const loadSampleBtn = document.getElementById("eegLoadSampleBtn");
   const sampleRateEl = document.getElementById("eegSampleRate");
   const fileInputEl = document.getElementById("eegFileInput");
   const askAiBtn = document.getElementById("eegAskAiBtn");
@@ -26,47 +32,68 @@
   let lastAnalysis = null;
   let currentSourceName = "alpha";
 
-  function generatePreset(kind, fs = 128, seconds = 4) {
+  function generateReferenceSample(kind, fs = 128, seconds = 4) {
     const total = fs * seconds;
     const out = [];
     for (let n = 0; n < total; n++) {
       const sec = n / fs;
-      // Deterministic physiological micro-variation
-      const noise =
+      const microVar =
         Math.sin(n * 1.73) * 3.1 +
         Math.cos(n * 2.91) * 2.4 +
         Math.sin(n * 4.17) * 1.6;
 
       let v = 0;
       if (kind === "alpha") {
-        v = 34 * Math.sin(2 * Math.PI * 10.2 * sec) + 9 * Math.sin(2 * Math.PI * 6.1 * sec) + 5 * Math.sin(2 * Math.PI * 18.0 * sec);
+        // Resting eyes-closed occipital alpha (~10.2 Hz)
+        v =
+          34 * Math.sin(2 * Math.PI * 10.2 * sec) +
+          9 * Math.sin(2 * Math.PI * 6.1 * sec) +
+          5 * Math.sin(2 * Math.PI * 18.0 * sec);
       } else if (kind === "beta") {
-        v = 22 * Math.sin(2 * Math.PI * 19.5 * sec) + 12 * Math.sin(2 * Math.PI * 24.0 * sec) + 7 * Math.sin(2 * Math.PI * 10.0 * sec);
+        // Focused cognitive task beta (13-30 Hz)
+        v =
+          22 * Math.sin(2 * Math.PI * 19.5 * sec) +
+          12 * Math.sin(2 * Math.PI * 24.0 * sec) +
+          7 * Math.sin(2 * Math.PI * 10.0 * sec);
       } else if (kind === "theta") {
-        v = 38 * Math.sin(2 * Math.PI * 5.8 * sec) + 12 * Math.sin(2 * Math.PI * 2.4 * sec) + 8 * Math.sin(2 * Math.PI * 9.5 * sec);
+        // Drowsy transition theta (4-8 Hz)
+        v =
+          38 * Math.sin(2 * Math.PI * 5.8 * sec) +
+          12 * Math.sin(2 * Math.PI * 2.4 * sec) +
+          8 * Math.sin(2 * Math.PI * 9.5 * sec);
       } else {
-        // delta (deep sleep slow waves)
-        v = 68 * Math.sin(2 * Math.PI * 1.8 * sec) + 22 * Math.sin(2 * Math.PI * 3.1 * sec) + 9 * Math.sin(2 * Math.PI * 5.2 * sec);
+        // Slow-wave N3 sleep delta (0.5-4 Hz)
+        v =
+          68 * Math.sin(2 * Math.PI * 1.8 * sec) +
+          22 * Math.sin(2 * Math.PI * 3.1 * sec) +
+          9 * Math.sin(2 * Math.PI * 5.2 * sec);
       }
-      out.push(+(v + noise).toFixed(3));
+      out.push(+(v + microVar).toFixed(3));
     }
     return out;
   }
 
   function parseSignalText(raw) {
-    const lines = String(raw || "").split(/\r?\n/);
+    if (typeof raw !== "string" || raw.includes("\u0000")) return [];
+    const lines = raw.split(/\r?\n/);
     const values = [];
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
-      const parts = trimmed.split(/[\s,;]+/);
-      const nums = parts.map((p) => Number(p)).filter((x) => Number.isFinite(x));
+      const parts = trimmed.split(/[\s,;]+/).filter(Boolean);
+      const nums = parts
+        .map((p) => Number(p))
+        .filter((x) => Number.isFinite(x) && Math.abs(x) < 1e6);
+
+      // Skip header rows where no numeric column exists
+      if (nums.length === 0) continue;
       if (nums.length === 1) {
         values.push(nums[0]);
-      } else if (nums.length >= 2) {
+      } else {
+        // Support [time, voltage] or [channel1, channel2] by taking the last numeric column
         values.push(nums[nums.length - 1]);
       }
-      if (values.length >= 4096) break;
+      if (values.length >= MAX_SAMPLES) break;
     }
     return values;
   }
@@ -74,13 +101,12 @@
   function analyzeSignal(samples, fs) {
     const slice = samples.slice(0, 1024);
     const N = slice.length;
-    if (N < 16) return null;
+    if (N < MIN_SAMPLES) return null;
 
     const mean = slice.reduce((acc, x) => acc + x, 0) / N;
     const centered = slice.map((x) => x - mean);
     const rms = Math.sqrt(centered.reduce((acc, x) => acc + x * x, 0) / N);
 
-    // Hann window to reduce spectral leakage
     const windowed = centered.map(
       (x, n) => x * 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)))
     );
@@ -88,6 +114,7 @@
     const freqStep = fs / N;
     const maxK = Math.min(Math.floor(30.5 / freqStep), Math.floor(N / 2));
     const minK = Math.max(1, Math.ceil(0.5 / freqStep));
+    if (maxK < minK) return null;
 
     const bands = {
       delta: { label: "Delta (0.5–4 Hz)", power: 0, pct: 0 },
@@ -137,6 +164,7 @@
 
     return {
       count: samples.length,
+      analyzedCount: N,
       fs,
       rms: rms.toFixed(1),
       peakFreq: peakFreq.toFixed(1),
@@ -165,7 +193,6 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // Calibration grid
     ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 40) {
@@ -181,7 +208,6 @@
       ctx.stroke();
     }
 
-    // Center 0 uV baseline
     const midY = h / 2;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
     ctx.beginPath();
@@ -208,18 +234,28 @@
     });
     ctx.stroke();
 
-    // Scale label
-    ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+    ctx.fillStyle = "rgba(248, 250, 252, 0.78)";
     ctx.font = '11px "JetBrains Mono", monospace';
     ctx.fillText(`±${Math.round(maxAbs)} µV · ${currentSampleRate} Hz`, 10, 18);
   }
 
   function renderAnalysisUI() {
-    if (!lastAnalysis) return;
+    if (!lastAnalysis) {
+      if (askAiBtn) askAiBtn.disabled = true;
+      return;
+    }
+    if (askAiBtn) askAiBtn.disabled = false;
     if (domValEl) domValEl.textContent = lastAnalysis.dominantKey.toUpperCase();
     if (peakValEl) peakValEl.textContent = `${lastAnalysis.peakFreq} Hz`;
     if (rmsValEl) rmsValEl.textContent = `${lastAnalysis.rms} µV`;
     if (countValEl) countValEl.textContent = String(lastAnalysis.count);
+
+    if (waveCanvas) {
+      waveCanvas.setAttribute(
+        "aria-label",
+        `EEG waveform: ${lastAnalysis.dominantLabel}, peak ${lastAnalysis.peakFreq} Hz, RMS ${lastAnalysis.rms} microvolts`
+      );
+    }
 
     if (bandsListEl) {
       bandsListEl.innerHTML = Object.values(lastAnalysis.bands)
@@ -239,30 +275,37 @@
     const result = analyzeSignal(samples, fs);
     if (!result) {
       showToast(t("eegBadFileToast"), "error");
-      return;
+      return false;
     }
     currentSamples = samples;
     currentSampleRate = fs;
     currentSourceName = sourceName;
     lastAnalysis = result;
     renderAnalysisUI();
+    return true;
   }
 
-  function loadSelectedPreset() {
+  function loadSelectedPreset(notify = false) {
     const kind = presetEl ? presetEl.value : "alpha";
     const fs = sampleRateEl ? Math.max(32, Math.min(1024, +sampleRateEl.value || 128)) : 128;
-    runSampleAnalysis(generatePreset(kind, fs, 4), fs, `preset:${kind}`);
+    const ok = runSampleAnalysis(generateReferenceSample(kind, fs, 4), fs, `reference:${kind}`);
+    if (ok && notify) showToast(t("eegLoadedToast"));
   }
 
   if (presetEl) {
-    presetEl.addEventListener("change", loadSelectedPreset);
+    presetEl.addEventListener("change", () => loadSelectedPreset(false));
+  }
+
+  if (loadSampleBtn) {
+    loadSampleBtn.addEventListener("click", () => loadSelectedPreset(true));
   }
 
   if (sampleRateEl) {
     sampleRateEl.addEventListener("change", () => {
       const fs = Math.max(32, Math.min(1024, +sampleRateEl.value || 128));
-      if (currentSourceName.startsWith("preset:")) {
-        loadSelectedPreset();
+      sampleRateEl.value = String(fs);
+      if (currentSourceName.startsWith("reference:")) {
+        loadSelectedPreset(false);
       } else if (currentSamples.length) {
         runSampleAnalysis(currentSamples, fs, currentSourceName);
       }
@@ -273,32 +316,46 @@
     fileInputEl.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (file.size > MAX_EEG_FILE_BYTES) {
+        showToast(t("eegFileTooLargeToast"), "error");
+        fileInputEl.value = "";
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = () => {
-        const parsed = parseSignalText(reader.result);
+        const parsed = parseSignalText(String(reader.result || ""));
         const fs = sampleRateEl ? Math.max(32, Math.min(1024, +sampleRateEl.value || 128)) : 128;
-        if (parsed.length < 16) {
+        if (parsed.length < MIN_SAMPLES) {
           showToast(t("eegBadFileToast"), "error");
           return;
         }
-        runSampleAnalysis(parsed, fs, file.name);
-        showToast(t("eegLoadedToast"));
+        if (runSampleAnalysis(parsed, fs, file.name)) {
+          showToast(t("eegLoadedToast"));
+        }
       };
-      reader.readAsText(file);
+      reader.onerror = () => {
+        showToast(t("eegBadFileToast"), "error");
+      };
+      reader.readAsText(file, "UTF-8");
     });
   }
 
   if (askAiBtn) {
     askAiBtn.addEventListener("click", () => {
-      if (!lastAnalysis) return;
+      if (!lastAnalysis || lastAnalysis.count < MIN_SAMPLES) {
+        showToast(t("eegBadFileToast"), "error");
+        return;
+      }
       const b = lastAnalysis.bands;
       const summary = [
         `Source: ${currentSourceName}`,
-        `Sample Rate: ${lastAnalysis.fs} Hz (${lastAnalysis.count} samples)`,
+        `Sample Rate: ${lastAnalysis.fs} Hz (analyzed ${lastAnalysis.analyzedCount} of ${lastAnalysis.count} samples)`,
         `Peak Frequency: ${lastAnalysis.peakFreq} Hz`,
         `Dominant Band: ${lastAnalysis.dominantLabel}`,
         `RMS Amplitude: ${lastAnalysis.rms} µV`,
-        `Band Power Distribution: Delta ${b.delta.pct}%, Theta ${b.theta.pct}%, Alpha ${b.alpha.pct}%, Beta ${b.beta.pct}%`
+        `Band Power Distribution: Delta ${b.delta.pct}%, Theta ${b.theta.pct}%, Alpha ${b.alpha.pct}%, Beta ${b.beta.pct}%`,
+        `Note: Educational spectrum summary only — not medical diagnosis.`
       ].join("\n");
 
       const chatMod = NEURO.getModule("chat");
@@ -329,5 +386,5 @@
     }
   });
 
-  loadSelectedPreset();
+  loadSelectedPreset(false);
 })();
