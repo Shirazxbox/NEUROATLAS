@@ -33,6 +33,35 @@
     chatInput.style.height = Math.min(chatInput.scrollHeight, 132) + "px";
   }
 
+  function localizeArticleType(articleType, lang) {
+    const clean = String(articleType || "Research Article").trim();
+    if (lang === "fa") {
+      return (
+        {
+          "Systematic Review": "مرور نظام‌مند",
+          "Meta-Analysis": "فراتحلیل",
+          Review: "مقاله مروری",
+          Book: "کتاب",
+          "Clinical Trial": "کارآزمایی بالینی",
+          "Research Article": "مقاله پژوهشی"
+        }[clean] || "مقاله علمی"
+      );
+    }
+    if (lang === "tr") {
+      return (
+        {
+          "Systematic Review": "Sistematik Derleme",
+          "Meta-Analysis": "Meta-Analiz",
+          Review: "Derleme",
+          Book: "Kitap",
+          "Clinical Trial": "Klinik Çalışma",
+          "Research Article": "Araştırma Makalesi"
+        }[clean] || "Bilimsel Makale"
+      );
+    }
+    return clean;
+  }
+
   function formatInlineMarkdown(escapedLine, citations = []) {
     let out = escapedLine
       .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -86,9 +115,11 @@
         out.push(
           `<div class="code-wrap"><div class="code-head"><span>${escapeHtml(
             b.lang
-          )}</span><button type="button" class="copy-code-btn">${escapeHtml(
+          )}</span><button type="button" class="copy-code-btn" aria-label="${escapeHtml(
             t("copyCodeBtn")
-          )}</button></div><pre>${escapeHtml(b.code)}</pre></div>`
+          )}">${escapeHtml(t("copyCodeBtn"))}</button></div><pre>${escapeHtml(
+            b.code
+          )}</pre></div>`
         );
         continue;
       }
@@ -130,12 +161,22 @@
 
   function sanitizeCitations(rawList) {
     if (!Array.isArray(rawList)) return [];
-    return rawList.filter((c) => {
-      if (!c || typeof c !== "object") return false;
-      const pmid = String(c.pmid || "").trim();
-      const url = String(c.url || "").trim();
-      return /^\d+$/.test(pmid) && url.startsWith("https://pubmed.ncbi.nlm.nih.gov/") && Boolean(c.title);
-    });
+    return rawList
+      .filter((c) => {
+        if (!c || typeof c !== "object") return false;
+        const pmid = String(c.pmid || "").trim();
+        const url = String(c.url || "").trim();
+        return /^\d+$/.test(pmid) && url.startsWith("https://pubmed.ncbi.nlm.nih.gov/") && Boolean(c.title);
+      })
+      .map((c) => ({
+        pmid: String(c.pmid).trim(),
+        title: String(c.title).trim(),
+        year: c.year ? String(c.year).trim() : "",
+        journal: c.journal ? String(c.journal).trim() : "PubMed",
+        articleType: c.articleType ? String(c.articleType).trim() : "Research Article",
+        selectionReason: c.selectionReason ? String(c.selectionReason).trim() : "",
+        url: String(c.url).trim()
+      }));
   }
 
   function buildCitationsHtml(citations, evidenceStatus) {
@@ -151,16 +192,26 @@
 
     if (!clean.length) return badgeHtml;
 
+    const lang = NEURO.getLang();
     const listHtml = clean
-      .map(
-        (c, i) => `<a class="cite-item" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">
+      .map((c, i) => {
+        const typeLabel = localizeArticleType(c.articleType, lang);
+        const reasonHtml = c.selectionReason
+          ? `<span class="citation-reason">${escapeHtml(c.selectionReason)}</span>`
+          : "";
+        return `<a class="cite-item" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">
           <span class="cite-num">[${i + 1}]</span>
           <span class="cite-body">
             <strong>${escapeHtml(c.title)}</strong>
-            <small>${escapeHtml(c.journal || "PubMed")}${c.year ? " · " + escapeHtml(c.year) : ""} · PMID ${escapeHtml(c.pmid)}</small>
+            <span class="cite-badges-row">
+              <span class="source-type-badge">${escapeHtml(typeLabel)}</span>
+              ${c.year ? `<span class="source-type-badge" dir="ltr">${escapeHtml(c.year)}</span>` : ""}
+              <small>${escapeHtml(c.journal || "PubMed")} · PMID ${escapeHtml(c.pmid)}</small>
+            </span>
+            ${reasonHtml}
           </span>
-        </a>`
-      )
+        </a>`;
+      })
       .join("");
 
     return `${badgeHtml}<div class="cite-list">${listHtml}</div>`;
@@ -238,6 +289,7 @@
         const speakBtn = document.createElement("button");
         speakBtn.type = "button";
         speakBtn.className = "speak-msg-btn";
+        speakBtn.setAttribute("aria-label", t("voiceSpeakBtn"));
         speakBtn.textContent = `🔊 ${t("voiceSpeakBtn")}`;
         speakBtn.addEventListener("click", () => {
           if (window.speechSynthesis.speaking) {
@@ -269,25 +321,18 @@
     if (!chatMessages) return;
     appendMessage("bot", t("welcomeMsg"));
     appendMessage("user", t("starterUserQ"));
-    const sampleCite = [
-      {
-        pmid: "29494000",
-        title: t("starterCitationTitle"),
-        year: "NCBI",
-        journal: "Bookshelf · NBK482171",
-        url: "https://www.ncbi.nlm.nih.gov/books/NBK482171/"
-      }
-    ];
-    // Render starter sample cleanly without claiming live PubMed PMID link
+    const lang = NEURO.getLang();
+    const bookBadge = lang === "fa" ? "کتاب مرجع" : lang === "tr" ? "Kitap" : "Book";
     const box = document.createElement("div");
     box.className = "msg bot";
     box.innerHTML =
       formatBotMarkdown(t("starterBotA").replace("[1]", ""), []) +
       `<div class="cite-list"><a class="cite-item" href="https://www.ncbi.nlm.nih.gov/books/NBK482171/" target="_blank" rel="noopener noreferrer"><span class="cite-num">[1]</span><span class="cite-body"><strong>${escapeHtml(
         t("starterCitationTitle")
-      )}</strong><small>NIH / National Library of Medicine · NBK482171</small></span></a></div>`;
+      )}</strong><span class="cite-badges-row"><span class="source-type-badge">${escapeHtml(
+        bookBadge
+      )}</span><small>NIH / National Library of Medicine · NBK482171</small></span></span></a></div>`;
     chatMessages.appendChild(box);
-    void sampleCite;
   }
 
   function renderMessages() {

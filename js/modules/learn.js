@@ -24,6 +24,40 @@
 
   const WEAK_KEY = "na_weak_topics";
 
+  const REGION_KEYWORD_MAP = [
+    { id: "hippocampus", re: /hippocamp|هیپوکامپ|hipokampus/i },
+    { id: "amygdala", re: /amygdal|آمیگدال|amigdala/i },
+    { id: "occipital", re: /occipital|visual\s*cortex|بینایی|پس‌سری|پس سری|oksipital|görme/i },
+    { id: "cerebellum", re: /cerebell|purkinje|مخچه|beyincik|serebellum/i },
+    { id: "brainstem", re: /brainstem|ساقه مغز|beyin sapı/i },
+    { id: "medulla", re: /medulla|بصل‌النخاع|بصل النخاع/i },
+    { id: "pons", re: /\bpons\b|پل مغزی/i },
+    { id: "midbrain", re: /midbrain|مغز میانی|orta beyin/i },
+    { id: "thalamus", re: /\bthalam|تالاموس|talamus/i },
+    { id: "hypothalamus", re: /hypothalam|suprachiasmatic|هیپوتالاموس|hipotalamus/i },
+    { id: "frontal", re: /\bfrontal|prefrontal|motor\s*cortex|پیشانی|پیش‌پیشانی/i },
+    { id: "parietal", re: /parietal|somatosensory|آهیانه/i },
+    { id: "temporal", re: /temporal|auditory|گیجگاهی/i },
+    { id: "corpus_callosum", re: /callosum|جسم پینه‌ای|korpus kallozum/i },
+    { id: "basal_ganglia", re: /basal\s*ganglia|striatum|caudate|putamen|عقده‌های قاعده‌ای|bazal gangliyon/i },
+    { id: "cingulate", re: /cingulate|سینگولیت|singulat/i },
+    { id: "insula", re: /insula|اینسولا/i }
+  ];
+
+  const CHAPTER_REGION_MAP = {
+    "06": "frontal",
+    "07": "parietal",
+    "08": "thalamus",
+    "09": "basal_ganglia",
+    "10": "hippocampus",
+    "11": "cerebellum",
+    "12": "brainstem",
+    "16": "occipital",
+    "17": "frontal",
+    "18": "frontal",
+    "19": "hypothalamus"
+  };
+
   // 5-question multilingual diagnostic mapping to starter chapters
   const DIAGNOSTIC_BANK = {
     en: [
@@ -90,6 +124,32 @@
   let activeQuizQuestions = null; // null => local bank fallback; array => AI generated
   let activeQuizChapterId = "general";
   let diagOpen = false;
+
+  function labelShowOnBrain() {
+    const lang = NEURO.getLang();
+    const custom = t("showOnBrainBtn");
+    if (custom && custom !== "showOnBrainBtn") return custom;
+    if (lang === "fa") return "نشانم بده در مغز";
+    if (lang === "tr") return "3B Beyinde Göster";
+    return "Show me on the brain";
+  }
+
+  function detectQuestionRegion(questionText, explanationText, chapterId) {
+    const combined = `${questionText || ""} ${explanationText || ""}`;
+    for (const rule of REGION_KEYWORD_MAP) {
+      if (rule.re.test(combined)) return rule.id;
+    }
+    if (chapterId && CHAPTER_REGION_MAP[chapterId]) {
+      return CHAPTER_REGION_MAP[chapterId];
+    }
+    return null;
+  }
+
+  function getRequestedQuizCount() {
+    const raw = quizCountSel ? Number(quizCountSel.value) : 5;
+    if (!Number.isFinite(raw) || raw < 1) return 5;
+    return Math.min(10, Math.floor(raw));
+  }
 
   /* ========================================================================
      1. 5-Question Diagnostic Path Recommender
@@ -278,12 +338,58 @@
   }
 
   /* ========================================================================
-     3. Flashcards
+     3. Flashcards & Study Progress Snapshot
      ======================================================================== */
 
   function getActiveFlashList() {
     const tr = TRANS[NEURO.getLang()] || null;
     return (tr && tr.flash) || FLASH;
+  }
+
+  function renderFlashSideProgress() {
+    if (!flashQEl) return;
+    const cardWrap = flashQEl.closest(".card") || flashQEl.parentElement;
+    if (!cardWrap) return;
+
+    let sideBox = cardWrap.querySelector("#flashStudyProgressBox");
+    if (!sideBox) {
+      sideBox = document.createElement("div");
+      sideBox.id = "flashStudyProgressBox";
+      sideBox.className = "callout flash-progress-box";
+      cardWrap.appendChild(sideBox);
+    }
+
+    const lang = NEURO.getLang();
+    const st = NEURO.getLearningState();
+    const flashList = getActiveFlashList();
+    const nextIdx = flashList.length ? (flashIdx + 1) % flashList.length : 0;
+    const nextPreview = flashList[nextIdx] ? flashList[nextIdx][0] : "";
+    const readCount = (st.readChapters || []).length;
+    const quizCount = Object.keys(st.completedQuizzes || {}).length;
+    const pct = CHAPTERS.length ? Math.round((readCount / CHAPTERS.length) * 100) : 0;
+
+    const lblProgress = lang === "fa" ? "پیشرفت مطالعه" : lang === "tr" ? "Çalışma İlerlemesi" : "Study Progress";
+    const lblCard = lang === "fa" ? "کارت" : lang === "tr" ? "Kart" : "Card";
+    const lblNext = lang === "fa" ? "کارت بعدی:" : lang === "tr" ? "Sonraki kart:" : "Up next:";
+    const lblStats =
+      lang === "fa"
+        ? `${readCount} از ${CHAPTERS.length} فصل (${pct}٪) · ${quizCount} آزمون تکمیل‌شده`
+        : lang === "tr"
+        ? `${readCount} / ${CHAPTERS.length} bölüm (%${pct}) · ${quizCount} test tamamlandı`
+        : `${readCount} / ${CHAPTERS.length} chapters (${pct}%) · ${quizCount} quizzes completed`;
+
+    sideBox.innerHTML = `<div class="tag" style="margin-bottom:6px">${escapeHtml(lblProgress)} · ${escapeHtml(
+      lblCard
+    )} ${flashIdx + 1}/${flashList.length || 1}</div>
+      <div class="progress-track" style="margin-bottom:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <p class="muted" style="font-size:0.84rem;margin-bottom:6px">${escapeHtml(lblStats)}</p>
+      ${
+        nextPreview
+          ? `<p class="muted" style="font-size:0.82rem;margin:0"><strong>${escapeHtml(
+              lblNext
+            )}</strong> ${escapeHtml(nextPreview)}</p>`
+          : ""
+      }`;
   }
 
   function drawFlashcard() {
@@ -294,6 +400,7 @@
     flashAEl.textContent = flashList[flashIdx][1];
     flashAEl.classList.toggle("hidden", !flashShown);
     flipCardBtn.textContent = flashShown ? t("hideAnsBtn") : t("revealAnsBtn");
+    renderFlashSideProgress();
   }
 
   if (flipCardBtn) {
@@ -347,23 +454,26 @@
   }
 
   function getActiveQuizItems() {
+    const requestedCount = getRequestedQuizCount();
     if (Array.isArray(activeQuizQuestions) && activeQuizQuestions.length) {
-      return activeQuizQuestions.map((item) => ({
+      return activeQuizQuestions.slice(0, requestedCount).map((item) => ({
         q: item.question,
         a: item.options,
         c: item.correctIndex,
-        why: item.explanation
+        why: item.explanation,
+        chapterId: item.sourceChapter || activeQuizChapterId
       }));
     }
     const tr = TRANS[NEURO.getLang()] || null;
     const localized = (tr && tr.quiz) || QUIZ;
-    return QUIZ.map((orig, i) => {
+    return QUIZ.slice(0, requestedCount).map((orig, i) => {
       const loc = localized[i] || orig;
       return {
         q: loc.q,
         a: loc.a,
         c: orig.c,
-        why: loc.why
+        why: loc.why,
+        chapterId: null
       };
     });
   }
@@ -393,6 +503,14 @@
     quizScoreEl.classList.add("hidden");
   }
 
+  if (quizCountSel) {
+    quizCountSel.addEventListener("change", () => {
+      if (!activeQuizQuestions) {
+        renderQuiz();
+      }
+    });
+  }
+
   async function generateChapterQuiz(forcedChapterId = null) {
     if (!generateQuizBtn) return;
     const chapterId = forcedChapterId || (quizChapterSel ? quizChapterSel.value : "01");
@@ -402,7 +520,7 @@
     if (!chObj) return;
 
     const difficulty = quizDiffSel ? quizDiffSel.value : "intermediate";
-    const count = quizCountSel ? Math.max(1, Math.min(10, Number(quizCountSel.value) || 5)) : 5;
+    const count = getRequestedQuizCount();
     const chapterContext = [
       `Chapter ${chObj.id}: ${chObj.title} — ${chObj.subtitle}`,
       chObj.intro,
@@ -434,17 +552,19 @@
         throw new Error(data.error || "Quiz generation failed");
       }
 
-      const valid = data.questions.filter(
-        (item) =>
-          item &&
-          typeof item.question === "string" &&
-          Array.isArray(item.options) &&
-          item.options.length === 4 &&
-          Number.isInteger(item.correctIndex) &&
-          item.correctIndex >= 0 &&
-          item.correctIndex <= 3 &&
-          typeof item.explanation === "string"
-      );
+      const valid = data.questions
+        .filter(
+          (item) =>
+            item &&
+            typeof item.question === "string" &&
+            Array.isArray(item.options) &&
+            item.options.length === 4 &&
+            Number.isInteger(item.correctIndex) &&
+            item.correctIndex >= 0 &&
+            item.correctIndex <= 3 &&
+            typeof item.explanation === "string"
+        )
+        .slice(0, count);
       if (!valid.length) throw new Error("Invalid quiz payload");
 
       activeQuizQuestions = valid;
@@ -473,15 +593,29 @@
       let score = 0;
       const weakIndices = [];
 
-      const notes = quizList.map((q, i) => {
+      const feedbackRows = quizList.map((q, i) => {
         const chosen = document.querySelector(`input[name="qz${i}"]:checked`);
         const ok = chosen && +chosen.value === q.c;
         if (ok) score++;
         else weakIndices.push(i);
-        return `${i + 1}. ${ok ? "✓" : "✗"} ${q.why}`;
+
+        const regionId = !ok ? detectQuestionRegion(q.q, q.why, q.chapterId) : null;
+        const brainBtn = regionId
+          ? `<button type="button" class="btn-ghost quiz-brain-link" data-quiz-region="${escapeHtml(
+              regionId
+            )}" data-quiz-ch="${escapeHtml(q.chapterId || "")}">🧠 ${escapeHtml(
+              labelShowOnBrain()
+            )}</button>`
+          : "";
+
+        return `<div class="quiz-feedback-row ${ok ? "is-correct" : "is-wrong"}">
+          <span>${i + 1}. ${ok ? "✓" : "✗"} ${escapeHtml(q.why)}</span>
+          ${brainBtn}
+        </div>`;
       });
 
       NEURO.markQuizCompleted(activeQuizChapterId, score, quizList.length);
+      renderFlashSideProgress();
 
       lastWeakItems = weakIndices.map((idx) => ({
         idx,
@@ -509,12 +643,28 @@
       quizScoreEl.classList.remove("hidden");
       quizScoreEl.innerHTML = `<strong>${escapeHtml(t("scoreLbl"))} ${score}/${
         quizList.length
-      }</strong><br>${notes.map(escapeHtml).join("<br>")}${adaptiveHtml}`;
+      }</strong><div class="quiz-feedback-list">${feedbackRows.join("")}</div>${adaptiveHtml}`;
     });
   }
 
   if (quizScoreEl) {
     quizScoreEl.addEventListener("click", (e) => {
+      const regionBtn = e.target.closest("[data-quiz-region]");
+      if (regionBtn) {
+        const regionId = regionBtn.dataset.quizRegion;
+        const chId = regionBtn.dataset.quizCh;
+        NEURO.switchView("atlas");
+        const atlasMod = NEURO.getModule("atlas");
+        if (chId && chId !== "general" && atlasMod.openChapterById) {
+          atlasMod.openChapterById(chId);
+        }
+        const brainMod = NEURO.getModule("brain3d");
+        if (brainMod.highlightRegion) {
+          setTimeout(() => brainMod.highlightRegion(regionId), 90);
+        }
+        return;
+      }
+
       const btn = e.target.closest("[data-adaptive-mode]");
       if (!btn) return;
       const mode = btn.dataset.adaptiveMode;
@@ -689,6 +839,7 @@
       } else if (diagResultEl) {
         diagResultEl.hidden = true;
       }
+      renderFlashSideProgress();
     },
     onLanguageChange: () => {
       activeQuizQuestions = null;

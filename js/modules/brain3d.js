@@ -44,13 +44,13 @@
     },
     {
       id: "temporal",
-      chId: "10",
+      chId: "06",
       color: 0x74a899,
       camPos: [3.15, 0.15, 0.45],
-      sci: "Temporal Lobe & Hippocampus",
-      en: ["Temporal Lobe & Hippocampus", "Auditory processing, language comprehension, and medial-temporal memory consolidation."],
-      fa: ["لوب گیجگاهی و هیپوکامپ", "پردازش شنوایی، درک زبان و تثبیت حافظه‌های جدید در ساختارهای گیجگاهی میانی."],
-      tr: ["Temporal Lob ve Hipokampus", "İşitsel işleme, dil anlama ve mediyal temporal bellek pekiştirme merkezi."]
+      sci: "Temporal Lobe",
+      en: ["Temporal Lobe", "Auditory processing, language comprehension, object recognition, and medial-temporal memory links."],
+      fa: ["لوب گیجگاهی", "پردازش شنوایی، درک زبان، بازشناسی اشیا و ارتباط با شبکه‌های حافظه در لوب گیجگاهی میانی."],
+      tr: ["Temporal Lob", "İşitsel işleme, dil anlama, nesne tanıma ve mediyal temporal bellek bağlantıları."]
     },
     {
       id: "occipital",
@@ -85,19 +85,175 @@
   ];
 
   const SUBPART_RULES = [
-    { key: "hippocampus", re: /hippocamp/, region: "temporal", isDeep: true, sci: "Hippocampus", fa: "هیپوکامپ", tr: "Hipokampus" },
-    { key: "amygdala", re: /amygdal/, region: "temporal", isDeep: true, sci: "Amygdala", fa: "آمیگدال", tr: "Amigdala" },
-    { key: "thalamus", re: /thalam/, region: "brainstem", isDeep: true, sci: "Thalamus", fa: "تالاموس", tr: "Talamus" },
-    { key: "hypothalamus", re: /hypothalam/, region: "brainstem", isDeep: true, sci: "Hypothalamus", fa: "هیپوتالاموس", tr: "Hipotalamus" },
-    { key: "corpus_callosum", re: /callos/, region: "frontal", isDeep: true, sci: "Corpus Callosum", fa: "جسم پینه‌ای", tr: "Korpus Kallozum" },
-    { key: "fornix", re: /fornix/, region: "temporal", isDeep: true, sci: "Fornix", fa: "فورنیکس (طاق مغزی)", tr: "Forniks" },
-    { key: "ventricles", re: /ventric|aqueduct/, region: "temporal", isDeep: true, sci: "Ventricular System", fa: "بطن‌های مغزی", tr: "Ventriküler Sistem" },
-    { key: "basal_ganglia", re: /caudate|putamen|pallid|striat/, region: "frontal", isDeep: true, sci: "Basal Ganglia", fa: "عقده‌های قاعده‌ای", tr: "Bazal Gangliyonlar" },
-    { key: "cingulate", re: /cingul/, region: "frontal", isDeep: true, sci: "Cingulate Cortex", fa: "قشر سینگولیت", tr: "Singulat Korteks" },
-    { key: "insula", re: /insula/, region: "temporal", isDeep: false, sci: "Insular Cortex", fa: "قشر اینسولا", tr: "İnsular Korteks" },
-    { key: "pons", re: /pons/, region: "brainstem", isDeep: true, sci: "Pons", fa: "پل مغزی", tr: "Pons" },
-    { key: "medulla", re: /medulla/, region: "brainstem", isDeep: true, sci: "Medulla Oblongata", fa: "بصل‌النخاع", tr: "Medulla Oblongata" },
-    { key: "midbrain", re: /midbrain|mesencephal/, region: "brainstem", isDeep: true, sci: "Midbrain", fa: "مغز میانی", tr: "Orta Beyin" }
+    {
+      key: "hippocampus",
+      chId: "10",
+      re: /hippocamp/,
+      region: "temporal",
+      isDeep: true,
+      sci: "Hippocampus",
+      fa: "هیپوکامپ",
+      tr: "Hipokampus",
+      descEn: "Medial temporal structure critical for forming and organizing declarative memories and spatial navigation.",
+      descFa: "ساختاری در لوب گیجگاهی میانی که برای شکل‌گیری و سازماندهی حافظه‌های اخباری و ناوبری فضایی حیاتی است.",
+      descTr: "Bildirimsel belleklerin oluşturulması, düzenlenmesi ve mekânsal yön bulma için kritik mediyal temporal yapı."
+    },
+    {
+      key: "amygdala",
+      chId: "10",
+      re: /amygdal/,
+      region: "temporal",
+      isDeep: true,
+      sci: "Amygdala",
+      fa: "آمیگدال",
+      tr: "Amigdala",
+      descEn: "Almond-shaped limbic nuclei processing emotional salience, fear learning, threat detection, and emotional memory modulation.",
+      descFa: "مجموعه‌ای از هسته‌های لیمبیک مسئول پردازش هیجان، پاسخ ترس، تشخیص تهدید و تعدیل حافظه هیجانی.",
+      descTr: "Duygusal belirginlik, korku öğrenmesi, tehdit algılama ve duygusal bellek düzenlemesinde görevli limbik çekirdek grubu."
+    },
+    {
+      key: "thalamus",
+      chId: "08",
+      re: /thalam/,
+      region: "brainstem",
+      isDeep: true,
+      sci: "Thalamus",
+      fa: "تالاموس",
+      tr: "Talamus",
+      descEn: "Central relay and coordination hub routing sensory and motor signals to the cerebral cortex and regulating arousal.",
+      descFa: "ایستگاه مرکزی تقویت و هماهنگی که پیام‌های حسی و حرکتی را به قشر مغز هدایت کرده و در هوشیاری نقش دارد.",
+      descTr: "Duyu ve motor sinyallerini serebral kortekse yönlendiren ve uyanıklığı düzenleyen merkezi aktarım istasyonu."
+    },
+    {
+      key: "hypothalamus",
+      chId: "08",
+      re: /hypothalam/,
+      region: "brainstem",
+      isDeep: true,
+      sci: "Hypothalamus",
+      fa: "هیپوتالاموس",
+      tr: "Hipotalamus",
+      descEn: "Homeostatic control center coordinating body temperature, hunger, thirst, circadian rhythms, stress, and pituitary hormones.",
+      descFa: "مرکز تنظیم هموستاز بدن شامل دمای بدن، گرسنگی، تشنگی، ریتم شبانه‌روزی، پاسخ استرس و هورمون‌های هیپوفیز.",
+      descTr: "Vücut ısısı, açlık, susuzluk, sirkadiyen ritimler, stres ve hipofiz hormonlarını koordine eden homeostatik merkez."
+    },
+    {
+      key: "corpus_callosum",
+      chId: "06",
+      re: /callos/,
+      region: "frontal",
+      isDeep: true,
+      sci: "Corpus Callosum",
+      fa: "جسم پینه‌ای",
+      tr: "Korpus Kallozum",
+      descEn: "Largest white-matter commissural tract connecting left and right cerebral hemispheres for interhemispheric integration.",
+      descFa: "بزرگ‌ترین دسته الیاف ماده سفید که دو نیمکره چپ و راست مغز را برای تبادل و یکپارچه‌سازی اطلاعات متصل می‌کند.",
+      descTr: "Sağ ve sol beyin yarımkürelerini birbirine bağlayarak bilgi paylaşımını sağlayan en büyük beyaz madde yolu."
+    },
+    {
+      key: "fornix",
+      chId: "10",
+      re: /fornix/,
+      region: "temporal",
+      isDeep: true,
+      sci: "Fornix",
+      fa: "فورنیکس (طاق مغزی)",
+      tr: "Forniks",
+      descEn: "C-shaped white-matter bundle carrying hippocampal output signals toward the mammillary bodies and diencephalon.",
+      descFa: "مسیر قوسی ماده سفید که خروجی‌های هیپوکامپ را به اجسام پستانی و دیانسفالون منتقل می‌کند.",
+      descTr: "Hipokampus çıktılarını mamiller cisimlere ve diensefalona taşıyan C biçimli beyaz madde demeti."
+    },
+    {
+      key: "ventricles",
+      chId: "05",
+      re: /ventric|aqueduct/,
+      region: "temporal",
+      isDeep: true,
+      sci: "Ventricular System",
+      fa: "بطن‌های مغزی",
+      tr: "Ventriküler Sistem",
+      descEn: "Interconnected cavities producing and circulating cerebrospinal fluid (CSF) to cushion and protect the CNS.",
+      descFa: "حفره‌های به هم پیوسته که مایع مغزی-نخاعی (CSF) را تولید و به گردش درمی‌آورند تا از مغز محافظت کنند.",
+      descTr: "Merkezi sinir sistemini korumak için beyin omurilik sıvısı (BOS) üreten ve dolaştıran bağlantılı boşluklar."
+    },
+    {
+      key: "basal_ganglia",
+      chId: "09",
+      re: /caudate|putamen|pallid|striat/,
+      region: "frontal",
+      isDeep: true,
+      sci: "Basal Ganglia",
+      fa: "عقده‌های قاعده‌ای",
+      tr: "Bazal Gangliyonlar",
+      descEn: "Subcortical nuclei loops involved in action selection, movement scaling, habit learning, and motivation.",
+      descFa: "حلقه‌های هسته‌ای زیرقشری درگیر در انتخاب حرکت، تنظیم دامنه حرکت، یادگیری عادت و انگیزش.",
+      descTr: "Eylem seçimi, hareket ölçekleme, alışkanlık öğrenmesi ve motivasyonda rol oynayan subkortikal çekirdek döngüleri."
+    },
+    {
+      key: "cingulate",
+      chId: "10",
+      re: /cingul/,
+      region: "frontal",
+      isDeep: true,
+      sci: "Cingulate Cortex",
+      fa: "قشر سینگولیت",
+      tr: "Singulat Korteks",
+      descEn: "Medial cortical band linking emotion, attention, conflict monitoring, pain processing, and motivation.",
+      descFa: "ناحیه قشری میانی که هیجان، توجه، پایش تعارض، پردازش درد و انگیزش را به هم پیوند می‌دهد.",
+      descTr: "Duygu, dikkat, çatışma izleme, ağrı işleme ve motivasyonu birbirine bağlayan mediyal kortikal bölge."
+    },
+    {
+      key: "insula",
+      chId: "06",
+      re: /insula/,
+      region: "temporal",
+      isDeep: false,
+      sci: "Insular Cortex",
+      fa: "قشر اینسولا",
+      tr: "İnsular Korteks",
+      descEn: "Deep cortical region integrating interoception (internal bodily states), taste, pain, empathy, and salience.",
+      descFa: "ناحیه قشری عمقی برای یکپارچه‌سازی حس درونی بدن، چشایی، درد، همدلی و برجستگی محرک‌ها.",
+      descTr: "İçsel beden duyumu (interosepsiyon), tat, ağrı, empati ve belirginliği bütünleştiren derin kortikal alan."
+    },
+    {
+      key: "pons",
+      chId: "12",
+      re: /pons/,
+      region: "brainstem",
+      isDeep: true,
+      sci: "Pons",
+      fa: "پل مغزی",
+      tr: "Pons",
+      descEn: "Brainstem bridge relaying cortex–cerebellum signals and housing cranial nerve and breathing-regulation nuclei.",
+      descFa: "بخش میانی ساقه مغز که پیام‌های قشر مغز و مخچه را منتقل کرده و در تنظیم تنفس و اعصاب جمجمه‌ای نقش دارد.",
+      descTr: "Korteks–beyincik sinyallerini aktaran, solunum ve kraniyal sinir çekirdeklerini barındıran beyin sapı bölümü."
+    },
+    {
+      key: "medulla",
+      chId: "12",
+      re: /medulla/,
+      region: "brainstem",
+      isDeep: true,
+      sci: "Medulla Oblongata",
+      fa: "بصل‌النخاع",
+      tr: "Medulla Oblongata",
+      descEn: "Lower brainstem center regulating vital autonomic rhythms including breathing, heart rate, and blood pressure.",
+      descFa: "بخش پایینی ساقه مغز که عملکردهای حیاتی خودکار مانند تنفس، ضربان قلب و فشار خون را تنظیم می‌کند.",
+      descTr: "Solunum, kalp hızı ve kan basıncı gibi hayati otonom işlevleri düzenleyen alt beyin sapı merkezi."
+    },
+    {
+      key: "midbrain",
+      chId: "12",
+      re: /midbrain|mesencephal/,
+      region: "brainstem",
+      isDeep: true,
+      sci: "Midbrain",
+      fa: "مغز میانی",
+      tr: "Orta Beyin",
+      descEn: "Upper brainstem region involved in eye movements, visual/auditory orienting, arousal, and dopamine pathways.",
+      descFa: "بخش بالایی ساقه مغز درگیر در حرکات چشم، جهت‌یابی بینایی/شنوایی، هوشیاری و مسیرهای دوپامینی.",
+      descTr: "Göz hareketleri, görsel/işitsel yönelim, uyanıklık ve dopamin yolaklarında görevli üst beyin sapı bölümü."
+    }
   ];
 
   const CAMERA_VIEWS = {
@@ -125,7 +281,6 @@
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Collapse 3D canvas by default on narrow mobile screens so chapters stay immediately accessible
   let isExpanded = window.innerWidth > 768;
   let activeRegionId = "frontal";
   let focusedRegionId = null;
@@ -147,6 +302,7 @@
   let wireOverlays = [];
   let connectome = null;
   let targetCamPos = null;
+  let pendingCamCoords = null;
   let rafId = null;
   let lastFrameTime = performance.now();
 
@@ -158,9 +314,22 @@
     return REGIONS.find((r) => r.id === id) || REGIONS[0];
   }
 
+  function getSubpartRule(key) {
+    return SUBPART_RULES.find((r) => r.key === key) || null;
+  }
+
   function getRegionText(region) {
     const lang = NEURO.getLang();
     return region[lang] || region.en;
+  }
+
+  function getSubpartDescription(subpart, lang) {
+    if (!subpart) return "";
+    const rule = getSubpartRule(subpart.key);
+    const src = rule || subpart;
+    if (lang === "fa") return src.descFa || src.descEn || "";
+    if (lang === "tr") return src.descTr || src.descEn || "";
+    return src.descEn || "";
   }
 
   function formatDisplayTitle(region, subpart) {
@@ -219,12 +388,16 @@
   }
 
   function renderPillsAndCard() {
+    const lang = NEURO.getLang();
     const region = getRegion(activeRegionId);
     const pair = getRegionText(region);
+    const subRule = selectedSubpart ? getSubpartRule(selectedSubpart.key) : null;
+    const activeChId = (subRule && subRule.chId) || region.chId;
+    const descText = selectedSubpart ? getSubpartDescription(selectedSubpart, lang) || pair[1] : pair[1];
     const titleText = formatDisplayTitle(region, selectedSubpart);
-    const chIdx = findChapterIdx(region.chId);
+    const chIdx = findChapterIdx(activeChId);
     const chObj = chIdx >= 0 ? DATA.CHAPTERS[chIdx] : null;
-    const chTitle = chObj ? `${chObj.id} · ${getChapterMeta(chObj, NEURO.getLang()).title}` : region.chId;
+    const chTitle = chObj ? `${chObj.id} · ${getChapterMeta(chObj, lang).title}` : activeChId;
 
     if (pillsEl) {
       pillsEl.innerHTML = REGIONS.map((r) => {
@@ -237,11 +410,11 @@
 
     if (cardEl) {
       cardEl.innerHTML = `<div class="tag">${escapeHtml(t("chapterWord"))} ${escapeHtml(
-        region.chId
+        activeChId
       )}</div><strong style="font-size:1.02rem;display:block">${escapeHtml(
         titleText
       )}</strong><p class="muted" style="margin:6px 0 12px">${escapeHtml(
-        pair[1]
+        descText
       )}</p><p class="muted" style="font-size:0.78rem;margin-bottom:10px">${escapeHtml(
         chTitle
       )}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-primary" data-b3d-open="${chIdx}">${escapeHtml(
@@ -353,7 +526,16 @@
         return {
           regionId: rule.region,
           isDeep: rule.isDeep,
-          subpart: { key: rule.key, sci: rule.sci, fa: rule.fa, tr: rule.tr }
+          subpart: {
+            key: rule.key,
+            chId: rule.chId,
+            sci: rule.sci,
+            fa: rule.fa,
+            tr: rule.tr,
+            descEn: rule.descEn,
+            descFa: rule.descFa,
+            descTr: rule.descTr
+          }
         };
       }
     }
@@ -504,11 +686,15 @@
     activeRegionId = region.id;
     focusedRegionId = region.id;
 
-    if (moveCamera && sceneReady && region.camPos) {
+    if (moveCamera && region.camPos) {
       autoSpin = false;
       updateSpinBtnUI();
-      if (brainRoot) brainRoot.rotation.y = 0;
-      targetCamPos = new window.THREE.Vector3(region.camPos[0], region.camPos[1], region.camPos[2]);
+      if (sceneReady) {
+        if (brainRoot) brainRoot.rotation.y = 0;
+        targetCamPos = new window.THREE.Vector3(region.camPos[0], region.camPos[1], region.camPos[2]);
+      } else {
+        pendingCamCoords = region.camPos;
+      }
     }
 
     applyVisualStyle();
@@ -523,12 +709,23 @@
       isExpanded = true;
       bodyEl.classList.remove("hidden");
       syncUI();
-      startBrain();
+      if (NEURO.getActiveView() === "atlas") {
+        startBrain();
+      }
     }
 
-    const subRule = SUBPART_RULES.find((r) => r.key === clean);
+    const subRule = getSubpartRule(clean);
     if (subRule) {
-      selectedSubpart = { key: subRule.key, sci: subRule.sci, fa: subRule.fa, tr: subRule.tr };
+      selectedSubpart = {
+        key: subRule.key,
+        chId: subRule.chId,
+        sci: subRule.sci,
+        fa: subRule.fa,
+        tr: subRule.tr,
+        descEn: subRule.descEn,
+        descFa: subRule.descFa,
+        descTr: subRule.descTr
+      };
       if (subRule.isDeep && currentMode === "atlas") {
         setModeUI("xray");
       }
@@ -649,6 +846,11 @@
         brainRoot.add(model);
         connectome = buildConnectome(THREE, brainRoot);
         sceneReady = true;
+        if (pendingCamCoords) {
+          brainRoot.rotation.y = 0;
+          targetCamPos = new THREE.Vector3(pendingCamCoords[0], pendingCamCoords[1], pendingCamCoords[2]);
+          pendingCamCoords = null;
+        }
         applyVisualStyle();
         resizeBrainRenderer();
         if (!rafId) animateBrain();
@@ -827,13 +1029,15 @@
       const aiBtn = e.target.closest("[data-b3d-ai]");
       if (aiBtn) {
         const region = getRegion(aiBtn.dataset.b3dAi);
+        const subRule = selectedSubpart ? getSubpartRule(selectedSubpart.key) : null;
         const titleText = formatDisplayTitle(region, selectedSubpart);
+        const enDesc = selectedSubpart ? getSubpartDescription(selectedSubpart, "en") : region.en[1];
         const chatMod = NEURO.getModule("chat");
         if (chatMod.askWithContext) {
           chatMod.askWithContext({
             displayText: `🧠 ${titleText}`,
             prompt: `${t("brain3dAskAiBtn")}: ${titleText}`,
-            context: `Region: ${selectedSubpart ? selectedSubpart.sci + " (" + region.sci + ")" : region.sci} — ${region.en[1]} (Related Chapter ${region.chId})`
+            context: `Region: ${selectedSubpart ? selectedSubpart.sci + " (" + region.sci + ")" : region.sci} — ${enDesc} (Related Chapter ${(subRule && subRule.chId) || region.chId})`
           });
         }
       }

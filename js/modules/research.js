@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Research Module (PubMed Presets, Question Builder, Methods & Sources)
+   NEUROATLAS — Research Module (PubMed Relevance Search, Question Builder, Methods & Sources)
    ========================================================================== */
 
 (function () {
@@ -23,6 +23,56 @@
     "sleep EEG",
     "neuroplasticity learning",
     "default mode network"
+  ];
+
+  const MULTILINGUAL_TERMS = {
+    "هیپوکامپ": "hippocampus",
+    "آمیگدالا": "amygdala",
+    "آمیگدال": "amygdala",
+    "تالاموس": "thalamus",
+    "هیپوتالاموس": "hypothalamus",
+    "مخچه": "cerebellum",
+    "ساقه مغز": "brainstem",
+    "قشر پیش‌پیشانی": "prefrontal cortex",
+    "قشر مغز": "cerebral cortex",
+    "حافظه": "memory",
+    "خواب": "sleep",
+    "نوروپلاستیسیته": "neuroplasticity",
+    "پلاستیسیته": "neuroplasticity",
+    "سیناپس": "synapse",
+    "نورون": "neuron",
+    "نوار مغزی": "EEG",
+    "امواج مغزی": "EEG",
+    "صرع": "epilepsy",
+    "دوپامین": "dopamine",
+    "سروتونین": "serotonin",
+    "هیجان": "emotion",
+    "ترس": "fear",
+    "hipokampus": "hippocampus",
+    "amigdala": "amygdala",
+    "talamus": "thalamus",
+    "hipotalamus": "hypothalamus",
+    "beyincik": "cerebellum",
+    "uyku": "sleep",
+    "bellek": "memory",
+    "nöroplastisite": "neuroplasticity"
+  };
+
+  const STOPWORDS = new Set([
+    "what", "which", "where", "when", "why", "how", "does", "did", "can", "could",
+    "would", "should", "explain", "describe", "tell", "about", "the", "and", "for",
+    "with", "from", "into", "in", "on", "of", "to", "is", "are", "was", "were",
+    "function", "role", "work", "works", "effect", "effects", "human", "humans"
+  ]);
+
+  const NON_HUMAN_NOISE = [
+    "zebrafish", "drosophila", "caenorhabditis", "c. elegans",
+    "mice", "mouse", "rat", "rats", "rodent", "rodents", "macaque", "monkey"
+  ];
+
+  const OFFTOPIC_NOISE = [
+    "rosemary", "essential oil", "extract", "apnea", "carcinoma",
+    "adenocarcinoma", "metastasis", "case report", "covid-19"
   ];
 
   const pubmedQueryEl = document.getElementById("pubmedQuery");
@@ -53,8 +103,164 @@
   let lastOutline = "";
 
   /* ========================================================================
-     1. PubMed Presets & Live NCBI Search
+     1. PubMed Query Builder, Relevance Ranking & Live NCBI Search
      ======================================================================== */
+
+  function extractQueryTerms(rawQuery) {
+    const lowered = String(rawQuery || "").toLowerCase();
+    const terms = [];
+
+    Object.keys(MULTILINGUAL_TERMS)
+      .sort((a, b) => b.length - a.length)
+      .forEach((src) => {
+        if (lowered.includes(src)) {
+          const en = MULTILINGUAL_TERMS[src];
+          if (!terms.some((x) => x.toLowerCase() === en.toLowerCase())) {
+            terms.push(en);
+          }
+        }
+      });
+
+    const asciiWords = lowered.match(/[a-z][a-z0-9-]{1,}/g) || [];
+    asciiWords.forEach((w) => {
+      if (!STOPWORDS.has(w) && !terms.some((x) => x.toLowerCase().split(/\s+/).includes(w))) {
+        terms.push(w);
+      }
+    });
+
+    return terms.slice(0, 4);
+  }
+
+  function userAskedAnimals(rawQuery) {
+    const q = String(rawQuery || "").toLowerCase();
+    return /\b(zebrafish|mouse|mice|rat|rats|rodent|animal|drosophila|monkey|macaque)\b|موش|حیوان|hayvan|fare/.test(q);
+  }
+
+  function buildPubMedQueryTiers(rawQuery) {
+    const terms = extractQueryTerms(rawQuery);
+    const fallback = String(rawQuery || "").trim();
+    if (!terms.length) return fallback ? [fallback] : [];
+
+    const tiab = terms
+      .map((term) => (term.includes(" ") ? `"${term}"[Title/Abstract]` : `${term}[Title/Abstract]`))
+      .join(" AND ");
+    const animalFilter = userAskedAnimals(rawQuery)
+      ? ""
+      : " NOT (zebrafish[Title] OR mice[Title] OR mouse[Title] OR rat[Title] OR rats[Title] OR drosophila[Title] OR rodent[Title])";
+
+    return [
+      `(${tiab}) AND review[pt]${animalFilter}`,
+      `(${tiab})${animalFilter}`,
+      `${terms.join(" ")}${animalFilter}`,
+      fallback
+    ];
+  }
+
+  function classifyArticleType(pubtypes) {
+    const list = Array.isArray(pubtypes) ? pubtypes.map((p) => String(p).toLowerCase()) : [];
+    if (list.some((p) => p.includes("systematic review"))) return "Systematic Review";
+    if (list.some((p) => p.includes("meta-analysis"))) return "Meta-Analysis";
+    if (list.some((p) => p.includes("review"))) return "Review";
+    if (list.some((p) => p.includes("book"))) return "Book";
+    if (list.some((p) => p.includes("clinical trial") || p.includes("randomized controlled trial"))) {
+      return "Clinical Trial";
+    }
+    return "Research Article";
+  }
+
+  function localizeArticleType(articleType, lang) {
+    if (lang === "fa") {
+      return (
+        {
+          "Systematic Review": "مرور نظام‌مند",
+          "Meta-Analysis": "فراتحلیل",
+          Review: "مروری",
+          Book: "کتاب",
+          "Clinical Trial": "کارآزمایی",
+          "Research Article": "پژوهشی"
+        }[articleType] || "پژوهشی"
+      );
+    }
+    if (lang === "tr") {
+      return (
+        {
+          "Systematic Review": "Sistematik Derleme",
+          "Meta-Analysis": "Meta-Analiz",
+          Review: "Derleme",
+          Book: "Kitap",
+          "Clinical Trial": "Klinik Çalışma",
+          "Research Article": "Araştırma"
+        }[articleType] || "Araştırma"
+      );
+    }
+    return articleType || "Research Article";
+  }
+
+  function formatSelectionReason(item, lang) {
+    const topic = (item.matchedInTitle && item.matchedInTitle.length
+      ? item.matchedInTitle
+      : item.queryTerms || []
+    )
+      .slice(0, 2)
+      .join(" + ");
+    const typeLabel = localizeArticleType(item.articleType, lang);
+    const hasTitleMatch = item.matchedInTitle && item.matchedInTitle.length > 0;
+
+    if (lang === "fa") {
+      return hasTitleMatch
+        ? `دلیل انتخاب: مقاله ${typeLabel} با تطابق مستقیم «${topic}» در عنوان (ترتیب ربط PubMed)`
+        : `دلیل انتخاب: مقاله ${typeLabel} مرتبط با «${topic || "موضوع"}» در PubMed`;
+    }
+    if (lang === "tr") {
+      return hasTitleMatch
+        ? `Seçim nedeni: Başlıkta "${topic}" eşleşmesi bulunan ${typeLabel.toLowerCase()} (PubMed ilgililik)`
+        : `Seçim nedeni: "${topic || "konu"}" ile ilgili ${typeLabel.toLowerCase()} (PubMed ilgililik)`;
+    }
+    return hasTitleMatch
+      ? `Why selected: ${typeLabel} matching "${topic}" in title (PubMed relevance)`
+      : `Why selected: ${typeLabel} relevant to "${topic || "query"}" (PubMed relevance)`;
+  }
+
+  function scorePubMedEntry(entry, terms, rawQuery) {
+    const titleL = String(entry.titleEn || "").toLowerCase();
+    const rawL = String(rawQuery || "").toLowerCase();
+    let score = 0;
+    const matchedInTitle = [];
+
+    terms.forEach((term) => {
+      const tL = term.toLowerCase();
+      if (titleL.includes(tL)) {
+        score += 40;
+        matchedInTitle.push(term);
+      }
+    });
+
+    if (["Review", "Systematic Review", "Meta-Analysis"].includes(entry.articleType)) {
+      score += 30;
+    } else if (entry.articleType === "Book") {
+      score += 15;
+    }
+
+    const yNum = parseInt(String(entry.year || "").slice(0, 4), 10);
+    if (!Number.isNaN(yNum)) {
+      if (yNum >= 2020) score += 12;
+      else if (yNum >= 2015) score += 8;
+      else if (yNum >= 2008) score += 3;
+      else if (yNum < 2000) score -= 12;
+    }
+
+    if (!userAskedAnimals(rawQuery) && NON_HUMAN_NOISE.some((a) => titleL.includes(a))) {
+      score -= 70;
+    }
+
+    OFFTOPIC_NOISE.forEach((noise) => {
+      if (titleL.includes(noise) && !rawL.includes(noise)) {
+        score -= 40;
+      }
+    });
+
+    return { score, matchedInTitle };
+  }
 
   function renderPubMedPresets() {
     if (!pubmedPresetsEl) return;
@@ -127,6 +333,8 @@
       .map((item, idx) => {
         const activeTitle = (lang !== "en" && item.translations[lang]) || item.titleEn;
         const activeDir = lang !== "en" && item.translations[lang] && lang === "fa" ? "rtl" : "ltr";
+        const typeLabel = localizeArticleType(item.articleType, lang);
+        const reasonText = formatSelectionReason(item, lang);
 
         let compareBox = "";
         if (item.compareLang) {
@@ -152,11 +360,12 @@
         return `<article class="callout pubmed-card">
           <div class="tag">PMID <span dir="ltr">${escapeHtml(item.id)}</span>${
             item.year ? ` · <span dir="ltr">${escapeHtml(item.year)}</span>` : ""
-          }</div>
+          } · <span class="source-type-badge">${escapeHtml(typeLabel)}</span></div>
           <strong dir="${activeDir}" style="display:block">${escapeHtml(activeTitle)}</strong>
           <p class="muted" style="margin-top:4px">${escapeHtml(item.journal || "PubMed")}${
             item.year ? " · " + escapeHtml(item.year) : ""
           }</p>
+          <p class="citation-reason muted" style="margin-top:4px;font-size:.82rem">${escapeHtml(reasonText)}</p>
           <div class="pubmed-actions">
             <a class="ext" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
               t("openPubmed")
@@ -166,7 +375,7 @@
               <button type="button" class="article-lang-btn ${
                 item.compareLang === "en" ? "active" : ""
               }" data-pm-idx="${idx}" data-pm-lang="en">EN</button>
-              <button type="button" class="article-lang-btn ${
+              <button type="button" lang="fa" class="article-lang-btn ${
                 item.compareLang === "fa" ? "active" : ""
               }" data-pm-idx="${idx}" data-pm-lang="fa">فا</button>
               <button type="button" class="article-lang-btn ${
@@ -283,16 +492,29 @@
     pubmedStatusEl.textContent = t("pubmedSearching");
     renderPubMedResults();
 
-    try {
-      const r1Resp = await fetch(
-        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=8&term=" +
-          encodeURIComponent(q)
-      );
-      if (!r1Resp.ok) throw new Error("esearch failed");
-      const r1 = await r1Resp.json();
-      if (token !== searchToken) return;
+    const terms = extractQueryTerms(q);
+    const queryTiers = buildPubMedQueryTiers(q);
 
-      const ids = ((r1.esearchresult && r1.esearchresult.idlist) || []).filter((id) => /^\d+$/.test(String(id)));
+    try {
+      let ids = [];
+      for (const tierQuery of queryTiers) {
+        const r1Resp = await fetch(
+          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=12&term=" +
+            encodeURIComponent(tierQuery)
+        );
+        if (!r1Resp.ok) throw new Error("esearch failed");
+        const r1 = await r1Resp.json();
+        if (token !== searchToken) return;
+
+        const found = ((r1.esearchresult && r1.esearchresult.idlist) || []).filter((id) =>
+          /^\d+$/.test(String(id))
+        );
+        if (found.length) {
+          ids = found;
+          break;
+        }
+      }
+
       if (!ids.length) {
         pubmedState = "empty";
         pubmedStatusEl.textContent = t("pubmedNone");
@@ -309,26 +531,38 @@
       const r2 = r2Json.result || {};
       if (token !== searchToken) return;
 
-      pubmedItems = ids.map((id) => {
+      const scored = ids.map((id) => {
         const x = r2[id] || {};
         const titleEn = x.title || "Untitled";
         const yearMatch = String(x.pubdate || "").match(/\b(19|20)\d{2}\b/);
+        const year = yearMatch ? yearMatch[0] : String(x.pubdate || "").slice(0, 4);
+        const articleType = classifyArticleType(x.pubtype);
         const translations = { en: titleEn };
         if (pubmedTrCache[`fa_${id}`]) translations.fa = pubmedTrCache[`fa_${id}`];
         if (pubmedTrCache[`tr_${id}`]) translations.tr = pubmedTrCache[`tr_${id}`];
-        return {
+
+        const entry = {
           id: String(id),
           titleEn,
           journal: x.fulljournalname || x.source || "PubMed",
-          year: yearMatch ? yearMatch[0] : String(x.pubdate || "").slice(0, 4),
+          year,
+          articleType,
+          queryTerms: terms,
+          matchedInTitle: [],
           translations,
           compareLang: null,
           loadingLang: null
         };
+        const scoredRes = scorePubMedEntry(entry, terms, q);
+        entry.matchedInTitle = scoredRes.matchedInTitle;
+        return { score: scoredRes.score, entry };
       });
 
+      scored.sort((a, b) => b.score - a.score);
+      pubmedItems = scored.slice(0, 8).map((s) => s.entry);
+
       pubmedState = "ready";
-      pubmedStatusEl.textContent = `${ids.length} ${t("pubmedDone")}`;
+      pubmedStatusEl.textContent = `${pubmedItems.length} ${t("pubmedDone")}`;
       renderPubMedResults();
       if (NEURO.getLang() !== "en") {
         autoTranslatePubMedList(NEURO.getLang(), token);

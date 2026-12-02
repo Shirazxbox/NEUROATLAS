@@ -28,7 +28,7 @@ VALID_MODES = {"chat", "quiz", "translate"}
 VALID_LANGS = {"en", "fa", "tr"}
 VALID_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
 VALID_CHAPTER_IDS = {f"{i:02d}" for i in range(1, 24)}
-VALID_SECTIONS = {"home", "atlas", "research", "learn", "about", "contact"}
+VALID_SECTIONS = {"home", "atlas", "research", "learn", "built", "about", "contact"}
 VALID_REGION_IDS = {
     "frontal",
     "parietal",
@@ -68,32 +68,57 @@ GREETING_RE = re.compile(
 
 MULTILINGUAL_NEURO_TERMS = {
     "هیپوکامپ": "hippocampus",
+    "آمیگدالا": "amygdala",
     "آمیگدال": "amygdala",
     "تالاموس": "thalamus",
     "هیپوتالاموس": "hypothalamus",
     "مخچه": "cerebellum",
     "ساقه مغز": "brainstem",
+    "پل مغزی": "pons",
+    "بصل‌النخاع": "medulla oblongata",
+    "بصل النخاع": "medulla oblongata",
+    "مغز میانی": "midbrain",
     "قشر مغز": "cerebral cortex",
+    "قشر پیش‌پیشانی": "prefrontal cortex",
+    "قشر پیش پیشانی": "prefrontal cortex",
+    "لوب پیشانی": "frontal lobe",
+    "لوب آهیانه‌ای": "parietal lobe",
+    "لوب آهیانه": "parietal lobe",
+    "لوب گیجگاهی": "temporal lobe",
+    "لوب پس‌سری": "occipital lobe",
+    "لوب پس سری": "occipital lobe",
+    "سیستم لیمبیک": "limbic system",
     "جسم پینه": "corpus callosum",
     "عقده‌های قاعده‌ای": "basal ganglia",
     "نخاع": "spinal cord",
+    "حافظه کاری": "working memory",
     "حافظه": "memory",
+    "هیجان": "emotion",
+    "ترس": "fear",
+    "اضطراب": "anxiety",
+    "خواب رم": "REM sleep",
     "خواب": "sleep",
     "رویا": "REM sleep",
     "نوروپلاستیسیته": "neuroplasticity",
     "انعطاف‌پذیری عصبی": "neuroplasticity",
+    "پلاستیسیته": "neuroplasticity",
+    "پتانسیل عمل": "action potential",
     "سیناپس": "synapse",
+    "انتقال‌دهنده عصبی": "neurotransmitter",
     "نورون": "neuron",
+    "آکسون": "axon",
+    "دندریت": "dendrite",
     "میلین": "myelin",
     "دوپامین": "dopamine",
     "سروتونین": "serotonin",
     "گلوتامات": "glutamate",
     "گابا": "GABA",
     "نوار مغزی": "EEG",
+    "امواج مغزی": "EEG",
     "تشنج": "seizure",
     "صرع": "epilepsy",
-    "آلزایمر": "alzheimer",
-    "پارکینسون": "parkinson",
+    "آلزایمر": "Alzheimer",
+    "پارکینسون": "Parkinson",
     "درد": "pain",
     "بینایی": "visual cortex",
     "شنوایی": "auditory cortex",
@@ -106,11 +131,22 @@ MULTILINGUAL_NEURO_TERMS = {
     "hipotalamus": "hypothalamus",
     "beyincik": "cerebellum",
     "beyin sapı": "brainstem",
+    "prefrontal korteks": "prefrontal cortex",
+    "frontal lob": "frontal lobe",
+    "parietal lob": "parietal lobe",
+    "temporal lob": "temporal lobe",
+    "oksipital lob": "occipital lobe",
+    "limbik sistem": "limbic system",
     "korteks": "cerebral cortex",
     "omurilik": "spinal cord",
+    "çalışma belleği": "working memory",
     "bellek": "memory",
+    "duygu": "emotion",
+    "korku": "fear",
     "uyku": "sleep",
     "nöroplastisite": "neuroplasticity",
+    "aksiyon potansiyeli": "action potential",
+    "nörotransmitter": "neurotransmitter",
     "sinaps": "synapse",
     "nöron": "neuron",
     "miyelin": "myelin",
@@ -124,7 +160,28 @@ EN_STOPWORDS = {
     "open", "chapter", "atlas", "between", "difference", "compare", "simply",
     "simple", "with", "from", "into", "that", "this", "these", "those", "have",
     "there", "their", "they", "your", "help", "learn", "study", "mean", "means",
+    "function", "functions", "role", "roles", "work", "works", "working", "effect",
+    "effects", "affect", "affects", "cause", "causes", "happen", "happens",
+    "process", "processing", "part", "parts", "area", "areas", "region", "regions",
+    "structure", "structures", "human", "humans", "people", "person", "body",
+    "main", "primary", "major", "basic", "overview", "summary",
 }
+
+AMBIGUOUS_SINGLE_TERMS = {
+    "memory", "sleep", "emotion", "fear", "anxiety", "pain", "attention",
+    "language", "vision", "hearing", "plasticity", "learning",
+}
+
+NON_HUMAN_EXCLUSION_TERMS = (
+    "zebrafish", "drosophila", "caenorhabditis", "c. elegans",
+    "mice", "mouse", "rat", "rats", "rodent", "rodents", "macaque", "monkey",
+    "piglet", "ovine", "canine", "feline", "avian", "chick",
+)
+
+OFFTOPIC_CLINICAL_NOISE = (
+    "rosemary", "extract", "essential oil", "apnea", "carcinoma",
+    "adenocarcinoma", "metastasis", "case report", "covid-19",
+)
 
 CHAT_SYSTEM_PROMPT = """You are NeuroAI, the educational neuroscience and research assistant for NEUROATLAS (built by Narges Bayat for GenHacks 2026).
 
@@ -142,7 +199,7 @@ Safety and scientific integrity rules (STRICT):
 Optional controlled UI action (set "action" to null unless the user clearly asks to open/show/highlight/quiz a part of NEUROATLAS, or asks about a specific brain region/chapter where visual highlighting helps):
 - {"type": "open_chapter", "chapterId": "01".."23"}
 - {"type": "highlight_region", "regionId": "frontal|parietal|temporal|occipital|cerebellum|brainstem|hippocampus|amygdala|thalamus|hypothalamus|corpus_callosum|basal_ganglia|cingulate|insula|pons|medulla|midbrain"}
-- {"type": "navigate_section", "section": "home|atlas|research|learn|about|contact"}
+- {"type": "navigate_section", "section": "home|atlas|research|learn|built|about|contact"}
 - {"type": "start_quiz", "chapterId": "01".."23"}
 - {"type": "set_learning_language", "lang": "en|fa|tr"}
 Return at most ONE action object (or null)."""
@@ -294,26 +351,180 @@ def _needs_pubmed_evidence(message: str) -> bool:
     return len(tokens) >= 2
 
 
-def _build_pubmed_query(message: str) -> str:
+def _extract_pubmed_terms(message: str) -> list[str]:
     lowered = message.lower()
     terms: list[str] = []
 
-    for src, en_term in MULTILINGUAL_NEURO_TERMS.items():
-        if src in lowered and en_term not in terms:
-            terms.append(en_term)
+    for src, en_term in sorted(MULTILINGUAL_NEURO_TERMS.items(), key=lambda kv: len(kv[0]), reverse=True):
+        if src in lowered:
+            norm = en_term.strip()
+            if norm and norm.lower() not in [t.lower() for t in terms]:
+                terms.append(norm)
 
     ascii_words = re.findall(r"[a-zA-Z][a-zA-Z0-9-]{2,}", lowered)
     for w in ascii_words:
-        if w not in EN_STOPWORDS and w not in terms:
-            terms.append(w)
+        if w not in EN_STOPWORDS and w.lower() not in [t.lower() for t in terms]:
+            already_covered = any(w in t.lower().split() for t in terms)
+            if not already_covered:
+                terms.append(w)
 
     if not terms:
-        return ""
+        return []
 
-    selected = terms[:4]
-    if len(selected) == 1 and selected[0] not in ("brain", "neuroscience", "eeg", "fmri", "mri"):
+    selected = terms[:3]
+    if len(selected) == 1 and selected[0].lower() in AMBIGUOUS_SINGLE_TERMS:
         selected.append("brain")
-    return " ".join(selected)
+    return selected
+
+
+def _build_pubmed_query(message: str) -> str:
+    terms = _extract_pubmed_terms(message)
+    if not terms:
+        return ""
+    tiab_clauses = [f'"{t}"[Title/Abstract]' if " " in t else f"{t}[Title/Abstract]" for t in terms]
+    return "(" + " AND ".join(tiab_clauses) + ") AND review[pt]"
+
+
+def _user_asked_about_animals(message: str) -> bool:
+    lowered = message.lower()
+    animal_hints = (
+        "zebrafish", "mouse", "mice", "rat", "rats", "rodent",
+        "animal", "drosophila", "macaque", "monkey", "موش", "حیوان", "حیوانی", "hayvan", "fare",
+    )
+    return any(h in lowered for h in animal_hints)
+
+
+def _build_pubmed_queries(message: str) -> list[tuple[str, bool]]:
+    """Return ordered fallback search queries: (query_string, is_review_priority)."""
+    terms = _extract_pubmed_terms(message)
+    if not terms:
+        return []
+
+    include_animals = _user_asked_about_animals(message)
+    tiab_clauses = [f'"{t}"[Title/Abstract]' if " " in t else f"{t}[Title/Abstract]" for t in terms]
+    core_tiab = " AND ".join(tiab_clauses)
+    animal_not = ""
+    if not include_animals:
+        animal_not = " NOT (zebrafish[Title] OR mice[Title] OR mouse[Title] OR rat[Title] OR rats[Title] OR drosophila[Title] OR rodent[Title])"
+
+    queries: list[tuple[str, bool]] = [
+        (f"({core_tiab}) AND review[pt]{animal_not}", True),
+        (f"({core_tiab}){animal_not}", False),
+    ]
+    if len(terms) > 1:
+        plain = " ".join(terms)
+        queries.append((f"{plain}{animal_not}", False))
+    return queries
+
+
+def _classify_article_type(pub_types: list[str]) -> str:
+    lowered = [p.strip().lower() for p in pub_types if p and p.strip()]
+    if any("systematic review" in p for p in lowered):
+        return "Systematic Review"
+    if any("meta-analysis" in p for p in lowered):
+        return "Meta-Analysis"
+    if any("review" in p for p in lowered):
+        return "Review"
+    if any("book" in p for p in lowered):
+        return "Book"
+    if any("clinical trial" in p or "randomized controlled trial" in p for p in lowered):
+        return "Clinical Trial"
+    return "Research Article"
+
+
+def _score_article_relevance(
+    title: str,
+    abstract: str,
+    article_type: str,
+    year: str,
+    terms: list[str],
+    user_message: str,
+) -> tuple[int, list[str]]:
+    title_l = title.lower()
+    abstract_l = abstract.lower()
+    user_l = user_message.lower()
+    score = 0
+    matched_in_title: list[str] = []
+
+    for term in terms:
+        t_l = term.lower()
+        if t_l in title_l:
+            score += 40
+            matched_in_title.append(term)
+        elif t_l in abstract_l:
+            score += 15
+
+    if article_type in ("Review", "Systematic Review", "Meta-Analysis"):
+        score += 30
+    elif article_type == "Book":
+        score += 15
+
+    try:
+        y_num = int(year[:4]) if year else 0
+        if y_num >= 2020:
+            score += 12
+        elif y_num >= 2015:
+            score += 8
+        elif y_num >= 2008:
+            score += 3
+        elif 0 < y_num < 2000:
+            score -= 12
+    except ValueError:
+        pass
+
+    if not _user_asked_about_animals(user_message):
+        if any(a in title_l for a in NON_HUMAN_EXCLUSION_TERMS):
+            score -= 70
+
+    for noise in OFFTOPIC_CLINICAL_NOISE:
+        if noise in title_l and noise not in user_l:
+            score -= 40
+
+    return score, matched_in_title
+
+
+def _build_selection_reason(
+    lang: str,
+    article_type: str,
+    matched_in_title: list[str],
+    terms: list[str],
+) -> str:
+    topic_label = ", ".join(matched_in_title or terms[:2]) or "neuroscience"
+    is_review = article_type in ("Review", "Systematic Review", "Meta-Analysis")
+
+    if lang == "fa":
+        type_fa = {
+            "Systematic Review": "مرور نظام‌مند",
+            "Meta-Analysis": "فراتحلیل",
+            "Review": "مقاله مروری",
+            "Book": "منبع کتابی",
+            "Clinical Trial": "کارآزمایی بالینی",
+            "Research Article": "مقاله پژوهشی",
+        }.get(article_type, "مقاله علمی")
+        if matched_in_title:
+            return f"{type_fa} با تطابق مستقیم «{topic_label}» در عنوان و رتبه‌بندی ربط PubMed"
+        return f"{type_fa} مرتبط با «{topic_label}» بر اساس رتبه‌بندی ربط PubMed"
+
+    if lang == "tr":
+        type_tr = {
+            "Systematic Review": "Sistematik derleme",
+            "Meta-Analysis": "Meta-analiz",
+            "Review": "Derleme makale",
+            "Book": "Kitap bölümü",
+            "Clinical Trial": "Klinik çalışma",
+            "Research Article": "Araştırma makalesi",
+        }.get(article_type, "Bilimsel makale")
+        if matched_in_title:
+            return f"Başlıkta '{topic_label}' eşleşmesi olan {type_tr.lower()} (PubMed ilgililik sırası)"
+        return f"'{topic_label}' konusuyla ilgili {type_tr.lower()} (PubMed ilgililik sırası)"
+
+    if matched_in_title:
+        if is_review:
+            return f"{article_type} matching '{topic_label}' in title (PubMed relevance)"
+        return f"{article_type} with '{topic_label}' in title (PubMed relevance)"
+    if is_review:
+        return f"{article_type} relevant to '{topic_label}' (PubMed relevance)"
+    return f"{article_type} matched to '{topic_label}' (PubMed relevance)"
 
 
 def _validate_citations(raw_list: list) -> list[dict]:
@@ -326,6 +537,8 @@ def _validate_citations(raw_list: list) -> list[dict]:
         title = str(item.get("title", "")).strip()
         year = str(item.get("year", "")).strip()
         journal = str(item.get("journal", "")).strip()
+        article_type = str(item.get("articleType", "")).strip()
+        selection_reason = str(item.get("selectionReason", "")).strip()
         if not pmid.isdigit() or not title or pmid in seen:
             continue
         seen.add(pmid)
@@ -334,35 +547,50 @@ def _validate_citations(raw_list: list) -> list[dict]:
             "title": title[:300],
             "year": year[:10] if year else "",
             "journal": journal[:140] if journal else "PubMed",
+            "articleType": article_type[:60] if article_type else "Research Article",
+            "selectionReason": selection_reason[:220] if selection_reason else "",
             "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
         })
     return valid
 
 
-def fetch_pubmed_evidence(message: str, max_results: int = 4) -> tuple[str, list[dict]]:
-    """Fetch verified real articles (title, year, journal, abstract) from NCBI PubMed."""
+def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") -> tuple[str, list[dict]]:
+    """Fetch verified, relevance-sorted articles (preferring reviews) from NCBI PubMed."""
     if not _needs_pubmed_evidence(message):
         return "not_needed", []
 
-    query = _build_pubmed_query(message)
-    if not query:
+    terms = _extract_pubmed_terms(message)
+    queries = _build_pubmed_queries(message)
+    if not queries:
         return "none", []
 
-    headers = {"User-Agent": "NEUROATLAS/2.0 (Educational; https://neuroatlas-alpha.vercel.app)"}
+    headers = {"User-Agent": "NEUROATLAS/2.1 (Educational; https://neuroatlas-alpha.vercel.app)"}
+    candidate_limit = max(max_results, 8)
+
     try:
-        search_url = (
-            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
-            + urllib.parse.urlencode({
-                "db": "pubmed",
-                "retmode": "json",
-                "sort": "relevance",
-                "retmax": str(max_results),
-                "term": query,
-            })
-        )
-        search_raw = _http_request(search_url, headers=headers, timeout=4.0)
-        search_json = json.loads(search_raw.decode("utf-8"))
-        pmids = [str(p).strip() for p in (search_json.get("esearchresult", {}).get("idlist") or []) if str(p).strip().isdigit()]
+        pmids: list[str] = []
+        for q_str, _ in queries:
+            search_url = (
+                "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
+                + urllib.parse.urlencode({
+                    "db": "pubmed",
+                    "retmode": "json",
+                    "sort": "relevance",
+                    "retmax": str(candidate_limit),
+                    "term": q_str,
+                })
+            )
+            search_raw = _http_request(search_url, headers=headers, timeout=4.5)
+            search_json = json.loads(search_raw.decode("utf-8"))
+            found = [
+                str(p).strip()
+                for p in (search_json.get("esearchresult", {}).get("idlist") or [])
+                if str(p).strip().isdigit()
+            ]
+            if found:
+                pmids = found
+                break
+
         if not pmids:
             return "none", []
 
@@ -371,38 +599,70 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4) -> tuple[str, list
             + urllib.parse.urlencode({
                 "db": "pubmed",
                 "retmode": "xml",
-                "id": ",".join(pmids[:max_results]),
+                "id": ",".join(pmids[:candidate_limit]),
             })
         )
-        xml_bytes = _http_request(fetch_url, headers=headers, timeout=4.5)
+        xml_bytes = _http_request(fetch_url, headers=headers, timeout=5.0)
         root = ET.fromstring(xml_bytes)
 
-        articles: list[dict] = []
+        scored_articles: list[tuple[int, dict]] = []
         for art in root.findall(".//PubmedArticle"):
             pmid = (art.findtext(".//MedlineCitation/PMID") or "").strip()
             title_el = art.find(".//Article/ArticleTitle")
             title = "".join(title_el.itertext()).strip() if title_el is not None else ""
-            journal = (art.findtext(".//Article/Journal/ISOAbbreviation") or art.findtext(".//Article/Journal/Title") or "").strip()
+            journal = (
+                art.findtext(".//Article/Journal/ISOAbbreviation")
+                or art.findtext(".//Article/Journal/Title")
+                or ""
+            ).strip()
             year = (
                 art.findtext(".//Article/Journal/JournalIssue/PubDate/Year")
                 or art.findtext(".//Article/Journal/JournalIssue/PubDate/MedlineDate")
                 or ""
             ).strip()[:4]
             abs_parts = ["".join(el.itertext()).strip() for el in art.findall(".//Article/Abstract/AbstractText")]
-            abstract = " ".join(p for p in abs_parts if p)[:420]
+            abstract = " ".join(p for p in abs_parts if p)[:450]
+            pub_types = [
+                "".join(pt.itertext()).strip()
+                for pt in art.findall(".//Article/PublicationTypeList/PublicationType")
+                if "".join(pt.itertext()).strip()
+            ]
+            article_type = _classify_article_type(pub_types)
 
             if pmid.isdigit() and title:
-                articles.append({
-                    "pmid": pmid,
-                    "title": title[:300],
-                    "year": year,
-                    "journal": journal[:140] or "PubMed",
-                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                    "abstract": abstract,
-                })
+                rel_score, matched_in_title = _score_article_relevance(
+                    title=title,
+                    abstract=abstract,
+                    article_type=article_type,
+                    year=year,
+                    terms=terms,
+                    user_message=message,
+                )
+                reason = _build_selection_reason(
+                    lang=lang,
+                    article_type=article_type,
+                    matched_in_title=matched_in_title,
+                    terms=terms,
+                )
+                scored_articles.append((
+                    rel_score,
+                    {
+                        "pmid": pmid,
+                        "title": title[:300],
+                        "year": year,
+                        "journal": journal[:140] or "PubMed",
+                        "articleType": article_type,
+                        "selectionReason": reason,
+                        "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                        "abstract": abstract,
+                    },
+                ))
 
-        if not articles:
+        if not scored_articles:
             return "none", []
+
+        scored_articles.sort(key=lambda pair: pair[0], reverse=True)
+        articles = [item for _, item in scored_articles[:max_results]]
         return "available", articles
     except Exception:
         return "unavailable", []
@@ -552,7 +812,7 @@ def _call_gemini(message: str, history: list, lang: str, api_key: str, system_pr
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
-        "User-Agent": "NEUROATLAS/2.0",
+        "User-Agent": "NEUROATLAS/2.1",
     }
 
     last_error = None
@@ -588,7 +848,7 @@ def _call_groq(message: str, history: list, lang: str, api_key: str, system_prom
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
-        "User-Agent": "NEUROATLAS/2.0",
+        "User-Agent": "NEUROATLAS/2.1",
     }
 
     last_error = None
@@ -678,7 +938,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
         chapter_context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
         quiz_prompt = (
-            f"Create {raw_count} {difficulty}-level multiple-choice questions for NEUROATLAS Chapter {chapter_id}.\n"
+            f"Create EXACTLY {raw_count} {difficulty}-level multiple-choice questions for NEUROATLAS Chapter {chapter_id}.\n"
             f"Target language: {lang}.\n"
             f"Chapter material:\n{chapter_context or f'Chapter {chapter_id} neuroscience concepts.'}"
         )
@@ -735,7 +995,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     ][-MAX_HISTORY_ITEMS:] if isinstance(raw_history, list) else []
 
     context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
-    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4)
+    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4, lang=lang)
 
     sys_prompt = CHAT_SYSTEM_PROMPT
     if context:
@@ -743,8 +1003,9 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
     if evidence_status == "available" and pubmed_articles:
         evidence_lines = [
-            f"[{i + 1}] PMID:{a['pmid']} ({a['year']}) {a['journal']} — {a['title']}\nAbstract: {a['abstract'] or 'N/A'}"
+            f"[{i + 1}] PMID:{a.get('pmid', '')} ({a.get('year', '')}, {a.get('articleType', 'Research Article')}) {a.get('journal', 'PubMed')} — {a.get('title', '')}\nAbstract: {a.get('abstract') or 'N/A'}"
             for i, a in enumerate(pubmed_articles)
+            if isinstance(a, dict)
         ]
         sys_prompt += "\n\nVerified PubMed Evidence (cite ONLY from this list using [1], [2], etc.):\n" + "\n\n".join(evidence_lines)
     elif evidence_status == "unavailable":
@@ -764,12 +1025,15 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
     citations = _validate_citations([
         {
-            "pmid": a["pmid"],
-            "title": a["title"],
-            "year": a["year"],
-            "journal": a["journal"],
+            "pmid": a.get("pmid", ""),
+            "title": a.get("title", ""),
+            "year": a.get("year", ""),
+            "journal": a.get("journal", "PubMed"),
+            "articleType": a.get("articleType", "Research Article"),
+            "selectionReason": a.get("selectionReason", ""),
         }
         for a in pubmed_articles
+        if isinstance(a, dict)
     ])
 
     return 200, {

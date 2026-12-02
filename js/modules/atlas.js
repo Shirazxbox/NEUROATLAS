@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Atlas Module (23 Chapters, Progress, AI Translate & Quiz Link)
+   NEUROATLAS — Atlas Module (23 Chapters, Native i18n + AI Fallback, Quiz Link)
    ========================================================================== */
 
 (function () {
@@ -36,6 +36,11 @@
   const translatingChapters = new Set();
 
   const chCacheKey = (id, lang) => `na_ch_tr_${lang}_${id}`;
+
+  function getStaticChapterBody(chapterId, lang) {
+    const tr = TRANS[lang];
+    return (tr && tr.chapterBodies && tr.chapterBodies[chapterId]) || null;
+  }
 
   function updateProgressUI() {
     if (!CHAPTERS.length) return;
@@ -133,9 +138,28 @@
       .join("")}`;
   }
 
+  function renderStaticLocalizedChapterBody(loc, labels) {
+    return `<p style="margin:14px 0">${escapeHtml(loc.intro)}</p>${(loc.sections || [])
+      .map((s) => `<h3>${escapeHtml(s[0])}</h3><p>${escapeHtml(s[1])}</p>`)
+      .join("")}<div class="callout"><strong>${escapeHtml(
+      labels.keyConceptLbl
+    )}</strong> ${escapeHtml(loc.takeaway)}</div><div class="callout"><strong>${escapeHtml(
+      labels.distinctionLbl
+    )}</strong> ${escapeHtml(loc.misconception)}</div><h3>${escapeHtml(
+      labels.reviewLbl
+    )}</h3>${(loc.qa || [])
+      .map(
+        (pair, j) =>
+          `<details class="qa"><summary>${String(j + 1).padStart(2, "0")} · ${escapeHtml(
+            pair[0]
+          )}</summary><p>${escapeHtml(pair[1])}</p></details>`
+      )
+      .join("")}`;
+  }
+
   async function ensureChapterTranslation(i, targetLang) {
     const c = CHAPTERS[i];
-    if (!c || targetLang === "en") return;
+    if (!c || targetLang === "en" || getStaticChapterBody(c.id, targetLang)) return;
     const cacheKey = chCacheKey(c.id, targetLang);
     if (NEURO.safeGet(cacheKey) || translatingChapters.has(cacheKey)) return;
 
@@ -186,17 +210,18 @@
       updateProgressUI();
     }
 
-    const siteLang = NEURO.getLang();
-    const siteDict = I18N[siteLang] || I18N.en;
     const viewLang = chapterDisplayLang;
+    const viewDict = I18N[viewLang] || I18N.en;
     const meta = getChapterMeta(c, viewLang);
+    const staticBody = viewLang !== "en" ? getStaticChapterBody(c.id, viewLang) : null;
     const cacheKey = chCacheKey(c.id, viewLang);
-    const cached = viewLang !== "en" ? NEURO.safeGet(cacheKey) : null;
-    const isTranslating = viewLang !== "en" && translatingChapters.has(cacheKey);
+    const cached = viewLang !== "en" && !staticBody ? NEURO.safeGet(cacheKey) : null;
+    const isTranslating = viewLang !== "en" && !staticBody && translatingChapters.has(cacheKey);
 
     if (
       triggerAuto &&
       viewLang !== "en" &&
+      !staticBody &&
       !cached &&
       !isTranslating &&
       NEURO.getActiveView() === "atlas"
@@ -209,7 +234,7 @@
       <span class="article-lang-label">${escapeHtml(t("articleLangLabel"))}</span>
       <div class="article-lang-pills">
         <button type="button" class="article-lang-btn ${viewLang === "en" ? "active" : ""}" data-action="set-lang" data-lang="en">EN</button>
-        <button type="button" class="article-lang-btn ${viewLang === "fa" ? "active" : ""}" data-action="set-lang" data-lang="fa">فا</button>
+        <button type="button" lang="fa" class="article-lang-btn ${viewLang === "fa" ? "active" : ""}" data-action="set-lang" data-lang="fa">فا</button>
         <button type="button" class="article-lang-btn ${viewLang === "tr" ? "active" : ""}" data-action="set-lang" data-lang="tr">TR</button>
         ${
           viewLang !== "en"
@@ -221,7 +246,7 @@
             : ""
         }
         ${
-          viewLang !== "en" && cached && !isTranslating
+          viewLang !== "en" && !staticBody && !isTranslating
             ? `<button type="button" class="article-lang-btn" data-action="retranslate">${escapeHtml(
                 t("retranslateBtn")
               )}</button>`
@@ -232,14 +257,27 @@
 
     let statusBanner = "";
     if (isTranslating) {
-      const waitMsg = (I18N[viewLang] && I18N[viewLang].translatingMsg) || t("translatingMsg");
+      const waitMsg = viewDict.translatingMsg || t("translatingMsg");
       statusBanner = `<div class="callout">${escapeHtml(waitMsg)}</div>`;
-    } else if (viewLang !== "en" && !cached && chapterAutoError) {
+    } else if (viewLang !== "en" && !staticBody && !cached && chapterAutoError) {
       statusBanner = `<div class="callout muted">${escapeHtml(chapterAutoError)}</div>`;
     }
 
     let bodyHtml = "";
-    if (viewLang !== "en" && cached) {
+    if (staticBody) {
+      bodyHtml = `<div class="translated-chapter-body" dir="${langDir}">${renderStaticLocalizedChapterBody(
+        staticBody,
+        viewDict
+      )}</div>`;
+      if (chapterCompareOriginal) {
+        bodyHtml += `<div class="article-compare-box" dir="ltr"><div class="tag">${escapeHtml(
+          t("compareOriginalTag")
+        )}</div><h3 style="margin-top:4px">${escapeHtml(c.title)}</h3>${renderEnglishChapterBody(
+          c,
+          I18N.en
+        )}</div>`;
+      }
+    } else if (viewLang !== "en" && cached) {
       bodyHtml = `<div class="translated-chapter-body" dir="${langDir}">${formatTranslatedChapter(
         cached
       )}</div>`;
@@ -254,7 +292,7 @@
     } else {
       bodyHtml = `<div dir="ltr">${renderEnglishChapterBody(
         c,
-        viewLang === "en" ? I18N.en : siteDict
+        viewLang === "en" ? I18N.en : viewDict
       )}</div>`;
     }
 
@@ -324,8 +362,11 @@
         }
       } else if (action === "save-note") {
         const meta = getChapterMeta(c, chapterDisplayLang);
+        const staticBody = chapterDisplayLang !== "en" ? getStaticChapterBody(c.id, chapterDisplayLang) : null;
         const cached = chapterDisplayLang !== "en" ? NEURO.safeGet(chCacheKey(c.id, chapterDisplayLang)) : null;
-        const body = cached
+        const body = staticBody
+          ? `${staticBody.intro}\n\n${t("keyConceptLbl")} ${staticBody.takeaway}`
+          : cached
           ? cached.slice(0, 1200)
           : `${c.intro}\n\n${t("keyConceptLbl")} ${c.takeaway}`;
         NEURO.addNote(meta.title, body);

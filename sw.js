@@ -2,7 +2,7 @@
    NEUROATLAS — Versioned Service Worker (Offline Chapters + Safe API Bypass)
    ========================================================================== */
 
-const CACHE_NAME = "neuroatlas-static-v2";
+const CACHE_NAME = "neuroatlas-static-v3";
 
 const CORE_ASSETS = [
   "/",
@@ -11,6 +11,12 @@ const CORE_ASSETS = [
   "/manifest.webmanifest",
   "/css/layout.css",
   "/css/themes/botanical.css",
+  "/assets/icon-192.png",
+  "/assets/icon-512.png",
+  "/assets/specimen-tractography.webp",
+  "/assets/specimen-hippocampus.webp",
+  "/assets/specimen-spiny.webp",
+  "/assets/specimen-cajal.webp",
   "/js/data/neuroatlas-data.js",
   "/js/data/neuroatlas-i18n-data.js",
   "/js/data/themes-registry.js",

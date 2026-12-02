@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEUROATLAS — Core UI Shell, Real API Status, Judge Demo, Search & PWA
+   NEUROATLAS — Core UI Shell, Hash Routing, Real API Status, Judge Demo & PWA
    ========================================================================== */
 
 (function () {
@@ -18,10 +18,13 @@
     showToast
   } = NEURO;
 
+  const VALID_VIEWS = new Set(["home", "atlas", "research", "learn", "built", "about", "contact"]);
+
   let lastStatusState = "checking";
   let lastFocusedBeforeDrawer = null;
   let demoRunning = false;
   let demoTimers = [];
+  let chatPanelInViewport = false;
 
   /* ========================================================================
      1. Mobile Slide-Out Drawer with Keyboard Focus Trap
@@ -82,19 +85,50 @@
   }
 
   /* ========================================================================
-     2. View & Sub-Tab Navigation
+     2. View, URL Hash Routing & Sub-Tab Navigation
      ======================================================================== */
 
-  function switchView(name) {
-    const target = document.getElementById("view-" + name);
+  const fabEl = document.getElementById("fabChat");
+  const chatInputEl = document.getElementById("chatInput");
+  const chatPanelEl = document.getElementById("chatPanel");
+
+  function syncFabVisibility() {
+    if (!fabEl) return;
+    const isHome = NEURO.getActiveView() === "home";
+    const hideForChat = isHome && chatPanelInViewport;
+    fabEl.classList.toggle("is-typing-hide", hideForChat || document.activeElement === chatInputEl);
+  }
+
+  function syncUrlHash(viewName) {
+    try {
+      const nextUrl =
+        viewName === "home"
+          ? window.location.pathname + window.location.search
+          : `#${viewName}`;
+      if ((window.location.hash || "") !== (viewName === "home" ? "" : `#${viewName}`)) {
+        history.replaceState(null, "", nextUrl);
+      }
+    } catch {
+      // Ignore restricted history errors
+    }
+  }
+
+  function switchView(name, updateHash = true) {
+    const clean = String(name || "").trim().toLowerCase();
+    if (!VALID_VIEWS.has(clean)) return;
+    const target = document.getElementById("view-" + clean);
     if (!target) return;
-    NEURO.setActiveView(name);
-    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-    document.querySelectorAll(".nav-tab").forEach((el) => el.classList.toggle("active", el.dataset.view === name));
-    document.querySelectorAll(".drawer-link").forEach((el) => el.classList.toggle("active", el.dataset.view === name));
+
+    NEURO.setActiveView(clean);
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + clean));
+    document.querySelectorAll(".nav-tab").forEach((el) => el.classList.toggle("active", el.dataset.view === clean));
+    document.querySelectorAll(".drawer-link").forEach((el) => el.classList.toggle("active", el.dataset.view === clean));
     closeDrawer();
-    if (name === "home") setTimeout(initConnectome, 30);
-    NEURO.notifyViewChange(name);
+
+    if (updateHash) syncUrlHash(clean);
+    if (clean === "home") setTimeout(initConnectome, 30);
+    syncFabVisibility();
+    NEURO.notifyViewChange(clean);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }
 
@@ -108,20 +142,26 @@
   function jumpToChat() {
     switchView("home");
     setTimeout(() => {
-      const panel = document.getElementById("chatPanel");
-      const input = document.getElementById("chatInput");
-      if (panel) {
-        panel.scrollIntoView({
+      if (chatPanelEl) {
+        chatPanelEl.scrollIntoView({
           behavior: prefersReducedMotion ? "auto" : "smooth",
           block: window.innerWidth <= 1024 ? "start" : "nearest"
         });
       }
-      if (input && window.innerWidth > 1024) input.focus({ preventScroll: true });
+      if (chatInputEl && window.innerWidth > 1024) chatInputEl.focus({ preventScroll: true });
     }, 60);
   }
 
+  window.addEventListener("hashchange", () => {
+    const h = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+    const viewName = VALID_VIEWS.has(h) ? h : "home";
+    if (viewName !== NEURO.getActiveView()) {
+      switchView(viewName, false);
+    }
+  });
+
   document.querySelectorAll(".nav-tab, .drawer-link").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+    btn.addEventListener("click", () => switchView(btn.dataset.view, true));
   });
 
   document.querySelectorAll(".sub-tabs").forEach((group) => {
@@ -146,11 +186,20 @@
     });
   }
 
-  const fabEl = document.getElementById("fabChat");
-  const chatInputEl = document.getElementById("chatInput");
   if (fabEl && chatInputEl) {
-    chatInputEl.addEventListener("focus", () => fabEl.classList.add("is-typing-hide"));
-    chatInputEl.addEventListener("blur", () => fabEl.classList.remove("is-typing-hide"));
+    chatInputEl.addEventListener("focus", syncFabVisibility);
+    chatInputEl.addEventListener("blur", syncFabVisibility);
+  }
+
+  if (chatPanelEl && "IntersectionObserver" in window) {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        chatPanelInViewport = Boolean(entries[0] && entries[0].isIntersecting);
+        syncFabVisibility();
+      },
+      { threshold: 0.25 }
+    );
+    obs.observe(chatPanelEl);
   }
 
   /* ========================================================================
@@ -323,11 +372,11 @@
   });
 
   /* ========================================================================
-     5. Specimens, Real API Status, Lazy Persian Font & Language Switching
+     5. Specimens, Real API Status, Persian Font & Language Switching
      ======================================================================== */
 
-  function ensurePersianFontLoaded(lang) {
-    if (lang !== "fa" || document.getElementById("faFontLink")) return;
+  function ensurePersianFontLoaded() {
+    if (document.getElementById("faFontLink")) return;
     const link = document.createElement("link");
     link.id = "faFontLink";
     link.rel = "stylesheet";
@@ -343,7 +392,9 @@
       const pair = s[lang] || s.en;
       return `<article class="card gallery-card">
         <div class="gallery-media">
-          <img src="${escapeHtml(s.img)}" alt="${escapeHtml(pair[0])}" width="400" height="240" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')" />
+          <img src="${escapeHtml(s.img)}" alt="${escapeHtml(pair[0])}" width="400" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.fallbackSrc && this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;}else{this.parentElement.classList.add('is-fallback');}" ${
+            s.fallbackImg ? `data-fallback-src="${escapeHtml(s.fallbackImg)}"` : ""
+          } />
           <div class="gallery-fallback" aria-hidden="true">
             <svg width="72" height="72" viewBox="0 0 80 80" fill="none">
               <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>
@@ -391,7 +442,7 @@
   function applyLanguage(lang) {
     const activeLang = NEURO.setLang(lang);
     closeDrawer();
-    ensurePersianFontLoaded(activeLang);
+    ensurePersianFontLoaded();
     document.documentElement.lang = activeLang;
     document.documentElement.dir = t("dir");
 
@@ -482,7 +533,7 @@
   }
 
   /* ========================================================================
-     7. Guided 60-Second Judge Demo (with Stop Button & Honest Fallback)
+     7. Guided 60-Second Judge Demo (Hands-Free: Atlas -> PubMed/AI -> Quiz)
      ======================================================================== */
 
   const heroDemoBtn = document.getElementById("heroDemoBtn");
@@ -542,8 +593,8 @@
       if (resMod.runPreset) resMod.runPreset("hippocampus memory");
     });
 
-    // Step 4 (26s): Ask NeuroAI on Home (or honest offline example if AI offline)
-    scheduleDemoStep(26000, () => {
+    // Step 4 (25s): Ask NeuroAI with PubMed evidence on Home
+    scheduleDemoStep(25000, () => {
       if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
       jumpToChat();
       const chatMod = NEURO.getModule("chat");
@@ -552,15 +603,22 @@
       }
     });
 
-    // Step 5 (40s): Show Learning Lab & Chapter Quiz
-    scheduleDemoStep(40000, () => {
+    // Step 5 (39s): Open Learning Lab & trigger Chapter 10 Quiz automatically
+    scheduleDemoStep(39000, () => {
       if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep5");
       switchView("learn");
       switchSubTab("learn", "flashquiz");
+      const learnMod = NEURO.getModule("learn");
+      if (
+        learnMod.startChapterQuiz &&
+        (lastStatusState === "online" || lastStatusState === "degraded")
+      ) {
+        learnMod.startChapterQuiz("10");
+      }
     });
 
-    // End cleanly (~52s) — never loops infinitely
-    scheduleDemoStep(52000, () => {
+    // End cleanly at ~54s
+    scheduleDemoStep(54000, () => {
       stopDemo(false);
     });
   }
@@ -760,4 +818,9 @@
   applyLanguage(NEURO.getLang());
   initGlobalSearch();
   checkApiStatus();
+
+  const initialHash = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+  if (VALID_VIEWS.has(initialHash) && initialHash !== "home") {
+    switchView(initialHash, false);
+  }
 })();

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Generate crisp PNG icons (192, 512, maskable) & 1200x630 Open Graph cover using pure stdlib."""
+"""Generate PNG icons (192, 512, maskable), 1200x630 Open Graph cover,
+and compact local WebP copies of public-domain microscopy archive specimens."""
+import io
 from pathlib import Path
 import struct
+import urllib.request
 import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +28,7 @@ FONT_5X7 = {
     "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
     "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
     "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
     "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
     "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
     "0": [".###.", "#..##", "#.#.#", "#.#.#", "##..#", "#...#", ".###."],
@@ -33,6 +37,25 @@ FONT_5X7 = {
     ".": [".....", ".....", ".....", ".....", ".....", "..##.", "..##."],
     " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
 }
+
+SPECIMEN_SOURCES = [
+    (
+        "specimen-tractography.webp",
+        "https://upload.wikimedia.org/wikipedia/commons/3/33/Mouse_Tractography.jpg",
+    ),
+    (
+        "specimen-hippocampus.webp",
+        "https://upload.wikimedia.org/wikipedia/commons/6/6f/Hippocampus_mossy_fiber_interneuron.jpg",
+    ),
+    (
+        "specimen-spiny.webp",
+        "https://upload.wikimedia.org/wikipedia/commons/e/e0/Confocal_image_of_spiny_neuron_-_1.jpg",
+    ),
+    (
+        "specimen-cajal.webp",
+        "https://upload.wikimedia.org/wikipedia/commons/5/5b/Cajal_cortex_drawings.png",
+    ),
+]
 
 
 def make_chunk(chunk_type: bytes, data: bytes) -> bytes:
@@ -149,7 +172,6 @@ def build_og_cover() -> bytearray:
     cream = (244, 238, 225)
     soft = (182, 206, 194)
 
-    # Subtle outer frame
     for x in range(32, w - 32):
         set_pixel(buf, w, h, x, 32, teal)
         set_pixel(buf, w, h, x, h - 33, teal)
@@ -157,7 +179,6 @@ def build_og_cover() -> bytearray:
         set_pixel(buf, w, h, 32, y, teal)
         set_pixel(buf, w, h, w - 33, y, teal)
 
-    # Decorative connectome emblem at top center
     nodes = [(500, 175), (600, 120), (700, 175), (540, 235), (660, 235), (600, 180)]
     edges = [(0, 1), (1, 2), (0, 3), (2, 4), (3, 4), (0, 5), (1, 5), (2, 5), (3, 5), (4, 5)]
     for a, b in edges:
@@ -165,15 +186,33 @@ def build_og_cover() -> bytearray:
     for i, (nx, ny) in enumerate(nodes):
         draw_circle(buf, w, h, nx, ny, 9 if i == 5 else 7, gold if i % 2 == 0 else teal)
 
-    # Main Title: NEUROATLAS (10 chars * 6 * 13 = 780px -> x0 = (1200-780)//2 = 210)
     draw_text(buf, w, h, "NEUROATLAS", 210, 285, 13, cream)
-
-    # Subtitle: EXPLORE THE BRAIN. LEARN WITH EVIDENCE. (39 chars * 6 * 4 = 936px -> x0 = 132)
     draw_text(buf, w, h, "EXPLORE THE BRAIN. LEARN WITH EVIDENCE.", 132, 425, 4, soft)
-
-    # Tagline: GENHACKS 2026 (13 chars * 6 * 4 = 312px -> x0 = 444)
     draw_text(buf, w, h, "GENHACKS 2026", 444, 500, 4, gold)
     return buf
+
+
+def generate_specimen_webp():
+    try:
+        from PIL import Image
+    except ImportError:
+        print("Note: Pillow not installed; skipping WebP specimen download (run `pip install pillow` locally to generate local WebP specimens).")
+        return
+
+    headers = {"User-Agent": "NEUROATLAS-AssetGen/2.1 (https://neuroatlas-alpha.vercel.app)"}
+    for filename, url in SPECIMEN_SOURCES:
+        out_path = ASSETS_DIR / filename
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read()
+            with Image.open(io.BytesIO(raw)) as img:
+                rgb = img.convert("RGB")
+                rgb.thumbnail((480, 360))
+                rgb.save(out_path, format="WEBP", quality=80, method=6)
+            print(f"Saved WebP specimen: {out_path.name} ({out_path.stat().st_size} bytes)")
+        except Exception as exc:
+            print(f"Warning: could not fetch/convert {filename}: {exc}")
 
 
 def main():
@@ -182,6 +221,7 @@ def main():
     write_rgb_png(ASSETS_DIR / "icon-512.png", 512, 512, build_icon(512, 0.24))
     write_rgb_png(ASSETS_DIR / "icon-maskable-512.png", 512, 512, build_icon(512, 0.30))
     write_rgb_png(ASSETS_DIR / "og-cover.png", 1200, 630, build_og_cover())
+    generate_specimen_webp()
     print("Generated assets in:", ASSETS_DIR)
 
 
