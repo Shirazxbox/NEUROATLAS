@@ -1,32 +1,31 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="botanical">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>NEUROATLAS · Explore the Brain & Learn with Evidence</title>
-  <meta name="description" content="NEUROATLAS is an educational neuroscience platform with an interactive 3D brain explorer, 23 evidence-led chapters, live NCBI PubMed citations, EEG spectral lab, and multilingual Python AI assistant." />
-  <meta name="theme-color" content="#1d6f5f" />
+  <meta name="color-scheme" content="dark" />
+  <title>NEUROATLAS · Unlock the Brain</title>
+  <meta name="description" content="NEUROATLAS is an educational neuroscience gateway with an interactive 3D brain explorer, 23 structured chapters, EEG spectral lab, and PubMed-cited AI guide." />
+  <meta name="theme-color" content="#050711" />
   <link rel="canonical" href="https://neuroatlas-alpha.vercel.app/" />
   <link rel="manifest" href="/manifest.webmanifest" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="NEUROATLAS · Explore the Brain & Learn with Evidence" />
-  <meta property="og:description" content="Interactive 3D anatomical brain, 23 neuroscience chapters, live PubMed evidence-led AI, EEG spectrum lab, and chapter quizzes in English, Persian, and Turkish." />
+  <meta property="og:title" content="NEUROATLAS · Unlock the Brain" />
+  <meta property="og:description" content="Explore an interactive 3D brain, 23 neural mysteries, EEG lab, and live PubMed-grounded AI in English, Persian, and Turkish." />
   <meta property="og:url" content="https://neuroatlas-alpha.vercel.app/" />
   <meta property="og:image" content="https://neuroatlas-alpha.vercel.app/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="NEUROATLAS · Explore the Brain & Learn with Evidence" />
+  <meta name="twitter:title" content="NEUROATLAS · Unlock the Brain" />
   <meta name="twitter:description" content="Educational 3D brain atlas, live NCBI PubMed evidence, EEG frequency lab, and multilingual NeuroAI assistant." />
   <meta name="twitter:image" content="https://neuroatlas-alpha.vercel.app/assets/og-cover.png" />
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%230c1713'/><stop offset='1' stop-color='%2313231c'/></linearGradient><linearGradient id='n' x1='12' y1='12' x2='52' y2='52' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%23d49b63'/><stop offset='1' stop-color='%2368b08a'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><rect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23n)' stroke-width='2.5' opacity='0.82'/><path d='M20 44V20L44 44V20' fill='none' stroke='url(%23n)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='20' cy='20' r='4.2' fill='%23d49b63'/><circle cx='20' cy='44' r='4.2' fill='%23d49b63'/><circle cx='44' cy='20' r='4.2' fill='%2368b08a'/><circle cx='44' cy='44' r='4.2' fill='%2368b08a'/><circle cx='32' cy='32' r='3.5' fill='%23f4eee1'/></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%23050711'/><stop offset='1' stop-color='%230d1936'/></linearGradient><linearGradient id='n' x1='12' y1='12' x2='52' y2='52' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%2300f5d4'/><stop offset='0.5' stop-color='%2300bbf9'/><stop offset='1' stop-color='%236366f1'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><rect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23n)' stroke-width='2.5' opacity='0.88'/><path d='M20 44V20L44 44V20' fill='none' stroke='url(%23n)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='20' cy='20' r='4.2' fill='%2300f5d4'/><circle cx='20' cy='44' r='4.2' fill='%2300f5d4'/><circle cx='44' cy='20' r='4.2' fill='%2338bdf8'/><circle cx='44' cy='44' r='4.2' fill='%2310b981'/><circle cx='32' cy='32' r='3.5' fill='%23e0f2fe'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link id="themeStylesheet" rel="stylesheet" href="/css/themes/botanical.css" />
-  <link rel="stylesheet" href="/css/layout.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script type="application/ld+json">
   {
@@ -44,734 +43,1695 @@
     "isAccessibleForFree": true
   }
   </script>
+
+  <style>
+    :root {
+      --bg-void: #050711;
+      --glass-bg: rgba(6, 10, 24, 0.24);
+      --glass-strong: rgba(8, 12, 28, 0.50);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --text: #f8fafc;
+      --muted: #d4e0f0;
+      --cyan: #00f5d4;
+      --emerald: #10b981;
+      --blue: #00bbf9;
+      --indigo: #6366f1;
+      --violet: #7c6cf6;
+      --amber: #fbbf24;
+      --warn: #ff8a8a;
+      --sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    }
+
+    html[lang="fa"] {
+      --sans: "Vazirmatn", "Plus Jakarta Sans", Tahoma, system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.22), transparent 42%),
+        radial-gradient(circle at 86% 20%, rgba(0, 245, 212, 0.18), transparent 45%),
+        radial-gradient(circle at 52% 84%, rgba(16, 185, 129, 0.16), transparent 48%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      padding-top: env(safe-area-inset-top, 0);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      position: relative;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Full-Viewport Neural Network Layer */
+    .neural-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .brain-aura {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.16;
+    }
+
+    #neuralNet {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .edge-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 48%, transparent 55%, rgba(4, 6, 15, 0.56) 100%);
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 18px 28px;
+      pointer-events: none;
+    }
+
+    .shell a,
+    .shell button,
+    .shell input,
+    .shell form,
+    .glass-card,
+    .chat-card,
+    .neural-dock {
+      pointer-events: auto;
+    }
+
+    /* Glass Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(8, 12, 28, 0.52);
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.98rem;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      background: rgba(0, 245, 212, 0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+
+    html[lang="fa"] .status-chip {
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ok {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .status-dot.err {
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.79rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .lang-switch button[lang="fa"] {
+      font-family: "Vazirmatn", Tahoma, sans-serif;
+    }
+
+    .lang-switch button[aria-pressed="true"] {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #050711;
+    }
+
+    /* Translucent Clear-Glass Hero */
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 4px 16px;
+    }
+
+    .glass-card {
+      width: 100%;
+      max-width: 730px;
+      text-align: center;
+      padding: clamp(20px, 3.2vw, 30px) clamp(18px, 3.6vw, 36px);
+      border-radius: 26px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(7px) saturate(135%);
+      -webkit-backdrop-filter: blur(7px) saturate(135%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      position: relative;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .glass-card.surging {
+      border-color: rgba(0, 245, 212, 0.78);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 0 46px rgba(0, 245, 212, 0.36);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+      padding: 3px 13px;
+      border-radius: 999px;
+      background: rgba(5, 8, 22, 0.48);
+      border: 1px solid rgba(0, 245, 212, 0.32);
+    }
+
+    html[lang="fa"] .eyebrow {
+      font-family: "Vazirmatn", sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 4.8vw, 3.15rem);
+      font-weight: 800;
+      line-height: 1.18;
+      margin-bottom: 10px;
+      background: linear-gradient(115deg, #ffffff 14%, var(--cyan) 50%, var(--blue) 76%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.65));
+    }
+
+    .hero-sub {
+      max-width: 560px;
+      margin: 0 auto 20px;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 1.9vw, 1.06rem);
+      text-shadow: 0 1px 10px rgba(3, 6, 16, 0.9);
+    }
+
+    .cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: clamp(1rem, 2.1vw, 1.15rem);
+      font-weight: 800;
+      color: #050711;
+      background: linear-gradient(105deg, var(--cyan), #34d399 48%, var(--blue) 100%);
+      background-size: 180% 180%;
+      box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.55), 0 12px 34px rgba(0, 245, 212, 0.34);
+      animation: pulseGlow 2.4s infinite;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background-position 0.35s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      background-position: 100% 50%;
+      box-shadow: 0 0 0 6px rgba(0, 245, 212, 0.16), 0 16px 42px rgba(0, 187, 249, 0.44);
+    }
+
+    @keyframes pulseGlow {
+      70% {
+        box-shadow: 0 0 0 16px rgba(0, 245, 212, 0), 0 12px 34px rgba(0, 245, 212, 0.32);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 245, 212, 0), 0 12px 34px rgba(0, 245, 212, 0.32);
+      }
+    }
+
+    .cta-note {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-shadow: 0 1px 8px rgba(3, 6, 16, 0.9);
+    }
+
+    html[lang="fa"] .cta-note {
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    /* 3 Compact Curiosity Clues */
+    .mystery-strip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .clue-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .clue-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--glass-border);
+      background: rgba(5, 8, 22, 0.46);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .clue-pill:hover,
+    .clue-pill[aria-expanded="true"] {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 212, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .clue-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 9px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .clue-drawer {
+      width: 100%;
+      max-width: 600px;
+      border: 1px solid rgba(0, 245, 212, 0.48);
+      background: rgba(6, 10, 24, 0.78);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 11px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      text-align: start;
+    }
+
+    .clue-drawer[hidden] {
+      display: none;
+    }
+
+    .clue-drawer p {
+      flex: 1;
+      min-width: 210px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .clue-unlock {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: #050711;
+      background: linear-gradient(105deg, var(--cyan), var(--blue));
+      white-space: nowrap;
+    }
+
+    /* Corner Neural Fire Dock */
+    .neural-dock {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      inset-inline-end: 18px;
+      z-index: 15;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px 7px 11px;
+      border-radius: 999px;
+      background: rgba(8, 12, 28, 0.68);
+      backdrop-filter: blur(14px) saturate(145%);
+      -webkit-backdrop-filter: blur(14px) saturate(145%);
+      border: 1px solid rgba(0, 245, 212, 0.38);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .fire-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #050711;
+      background: linear-gradient(135deg, var(--cyan), #34d399);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .fire-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(0, 245, 212, 0.35);
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-inline-end: 4px;
+    }
+
+    .swatch {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .swatch:hover,
+    .swatch[aria-pressed="true"] {
+      transform: scale(1.18);
+      border-color: #ffffff;
+    }
+
+    /* Raised Glass NeuroAI Chatbot */
+    .chat-section {
+      max-width: 760px;
+      margin: 2px auto 18px;
+    }
+
+    .chat-card {
+      border: 1px solid var(--glass-border);
+      background: var(--glass-strong);
+      backdrop-filter: blur(11px) saturate(140%);
+      -webkit-backdrop-filter: blur(11px) saturate(140%);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45);
+    }
+
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--glass-border);
+      background: rgba(5, 8, 22, 0.42);
+    }
+
+    .chat-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #050711;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      flex-shrink: 0;
+    }
+
+    .chat-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .chat-sub {
+      font-size: 0.73rem;
+      color: var(--cyan);
+      font-family: var(--mono);
+    }
+
+    html[lang="fa"] .chat-sub {
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    .chat-clear {
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chat-clear:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    .chat-log {
+      height: 225px;
+      overflow-y: auto;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 9px 13px;
+      border-radius: 13px;
+      font-size: 0.91rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #050711;
+      font-weight: 700;
+      border-end-end-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: rgba(6, 10, 24, 0.56);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      border-end-start-radius: 4px;
+    }
+
+    .msg.err {
+      align-self: center;
+      max-width: 100%;
+      background: rgba(255, 110, 110, 0.14);
+      border: 1px solid rgba(255, 138, 138, 0.45);
+      color: var(--warn);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    .sample-badge {
+      display: inline-block;
+      margin-bottom: 5px;
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      background: rgba(0, 245, 212, 0.1);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    html[lang="fa"] .sample-badge {
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    .msg-sources {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .msg-sources a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-family: var(--mono);
+      border: 1px solid rgba(0, 245, 212, 0.32);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .msg-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #050711;
+      background: var(--cyan);
+    }
+
+    .chat-hints {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 0 15px 10px;
+    }
+
+    .chat-hints button {
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.77rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chat-hints button:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    .chat-form {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--glass-border);
+      background: rgba(5, 8, 22, 0.52);
+    }
+
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      padding: 9px 13px;
+    }
+
+    .chat-input::placeholder {
+      color: var(--muted);
+    }
+
+    .send-btn,
+    .stop-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 17px;
+      font-family: var(--sans);
+      font-size: 0.89rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #050711;
+    }
+
+    .stop-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.77rem;
+      padding: 4px 12px 10px;
+    }
+
+    @media (max-width: 1140px) {
+      .neural-dock {
+        position: static;
+        margin: 0 auto 12px;
+        display: flex;
+        width: fit-content;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        padding: 10px 12px 22px;
+      }
+      .topbar {
+        border-radius: 18px;
+        padding: 9px 12px;
+      }
+      .hero {
+        padding: 14px 0 12px;
+      }
+      .chat-log {
+        height: 215px;
+        padding: 11px;
+      }
+      .msg {
+        max-width: 94%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cta-btn {
+        animation: none;
+      }
+      .cta-btn:hover {
+        transform: none;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header class="navbar">
-    <div class="container">
-      <div class="nav-inner">
-        <button type="button" class="brand" onclick="switchView('home')" aria-label="NEUROATLAS Home">
-          <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="na-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#0891b2"/>
-                <stop offset="1" stop-color="#10b981"/>
-              </linearGradient>
-            </defs>
-            <rect width="64" height="64" rx="16" fill="url(#na-grad)" />
-            <path d="M20 44V20L44 44V20" stroke="#fff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="20" cy="20" r="4.2" fill="#fff" />
-            <circle cx="20" cy="44" r="4.2" fill="#fff" />
-            <circle cx="44" cy="20" r="4.2" fill="#fff" />
-            <circle cx="44" cy="44" r="4.2" fill="#fff" />
-            <circle cx="32" cy="32" r="3.4" fill="#fff" />
-          </svg>
-          <span class="brand-name">NEUROATLAS</span>
-          <span class="brand-badge">GenHacks 2026</span>
-        </button>
+  <!-- Full-Viewport Animated Neural Web Backdrop -->
+  <div class="neural-stage" aria-hidden="true">
+    <svg class="brain-aura" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
+      <defs>
+        <radialGradient id="aura1" cx="30%" cy="28%" r="48%">
+          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#050711" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="aura2" cx="72%" cy="62%" r="50%">
+          <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#050711" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="sulcusGrad" x1="200" y1="80" x2="1000" y2="720" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.52" />
+          <stop offset="50%" stop-color="#6366f1" stop-opacity="0.42" />
+          <stop offset="100%" stop-color="#00bbf9" stop-opacity="0.48" />
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="800" fill="url(#aura1)" />
+      <rect width="1200" height="800" fill="url(#aura2)" />
+      <path d="M210 430 C165 360, 185 230, 290 165 C375 112, 495 102, 585 138 C660 95, 800 105, 895 170 C995 238, 1025 365, 960 458 C910 528, 825 548, 745 530 C715 590, 682 645, 685 715 L615 715 C610 645, 622 585, 636 538 C565 548, 492 528, 445 496 C365 542, 260 510, 210 430 Z"
+            stroke="url(#sulcusGrad)" stroke-width="2" fill="rgba(0, 245, 212, 0.015)" />
+      <path d="M295 315 C365 250, 480 235, 585 268 C685 232, 815 255, 885 335" stroke="#00f5d4" stroke-opacity="0.25" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M365 405 C445 348, 610 340, 725 405" stroke="#10b981" stroke-opacity="0.28" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
 
-        <nav class="nav-tabs" aria-label="Main Navigation">
-          <button type="button" class="nav-tab active" data-view="home" data-i18n="tabHome">Overview & AI</button>
-          <button type="button" class="nav-tab" data-view="atlas" data-i18n="tabAtlas">Atlas (23)</button>
-          <button type="button" class="nav-tab" data-view="research" data-i18n="tabResearch">Research & EEG</button>
-          <button type="button" class="nav-tab" data-view="learn" data-i18n="tabLearn">Learn & Quiz</button>
-          <button type="button" class="nav-tab" data-view="built" data-i18n="tabBuilt">How It's Built</button>
-          <button type="button" class="nav-tab" data-view="about" data-i18n="tabAbout">About</button>
-          <button type="button" class="nav-tab" data-view="contact" data-i18n="tabContact">Contact</button>
-        </nav>
+    <canvas id="neuralNet"></canvas>
+    <div class="edge-vignette"></div>
+  </div>
 
-        <div class="controls">
-          <label for="themeSelect" class="sr-only" data-i18n="themeLabel">Color Theme</label>
-          <select id="themeSelect" class="control-select" aria-label="Theme selector"></select>
-          <div class="lang-group" role="group" aria-label="Language selector">
-            <button type="button" class="lang-btn active" data-lang="en" aria-label="English">EN</button>
-            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فارسی">فا</button>
-            <button type="button" class="lang-btn" data-lang="tr" aria-label="Türkçe">TR</button>
-          </div>
-        </div>
-
-        <div class="mobile-inline-controls">
-          <div class="lang-group" role="group" aria-label="Language selector">
-            <button type="button" class="lang-btn active" data-lang="en" aria-label="English">EN</button>
-            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فارسی">فا</button>
-            <button type="button" class="lang-btn" data-lang="tr" aria-label="Türkçe">TR</button>
-          </div>
-          <button id="mobileSearchBtn" type="button" class="icon-btn" aria-label="Search">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
-              <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-            </svg>
-          </button>
-          <button id="hamburgerBtn" type="button" class="menu-trigger-btn" aria-label="Menu" aria-expanded="false" aria-controls="mobileDrawer">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h12" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
-            </svg>
-            <span data-i18n="menuBtnLabel">Menu</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <div id="drawerBackdrop" class="drawer-backdrop"></div>
-  <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true" aria-label="Mobile Navigation">
-    <div class="drawer-head">
-      <span class="drawer-title" data-i18n="menuLabel">Navigation</span>
-      <button id="drawerCloseBtn" type="button" class="icon-btn" aria-label="Close navigation">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="NEUROATLAS Home">
+        <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00f5d4" />
+              <stop offset="1" stop-color="#00bbf9" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#brandGrad)" />
+          <path d="M20 44V20L44 44V20" stroke="#050711" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="20" cy="20" r="4" fill="#050711" />
+          <circle cx="20" cy="44" r="4" fill="#050711" />
+          <circle cx="44" cy="20" r="4" fill="#050711" />
+          <circle cx="44" cy="44" r="4" fill="#050711" />
         </svg>
-      </button>
-    </div>
+        <span>NEUROATLAS</span>
+        <span class="brand-tag">GenHacks 2026</span>
+      </a>
 
-    <div class="drawer-controls">
-      <label class="tag" for="drawerThemeSelect" data-i18n="themeLabel" style="display:block;margin-bottom:0">Color Theme</label>
-      <select id="drawerThemeSelect" class="control-select" aria-label="Theme selector"></select>
-    </div>
+      <div class="top-controls">
+        <div class="status-chip" aria-live="polite">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Checking API…</span>
+        </div>
 
-    <nav class="drawer-nav" aria-label="Mobile Sections">
-      <button type="button" class="drawer-link active" data-view="home" data-i18n="tabHome">Overview & AI</button>
-      <button type="button" class="drawer-link" data-view="atlas" data-i18n="tabAtlas">Atlas (23)</button>
-      <button type="button" class="drawer-link" data-view="research" data-i18n="tabResearch">Research & EEG</button>
-      <button type="button" class="drawer-link" data-view="learn" data-i18n="tabLearn">Learn & Quiz</button>
-      <button type="button" class="drawer-link" data-view="built" data-i18n="tabBuilt">How It's Built</button>
-      <button type="button" class="drawer-link" data-view="about" data-i18n="tabAbout">About</button>
-      <button type="button" class="drawer-link" data-view="contact" data-i18n="tabContact">Contact</button>
-    </nav>
-  </aside>
-
-  <div class="container">
-    <div id="demoBanner" class="demo-banner" hidden role="region" aria-live="polite">
-      <div class="demo-banner-info">
-        <strong data-i18n="demoTitle">Guided 60-Second Judge Demo</strong>
-        <span id="demoBannerText">Step 1/5</span>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" lang="fa" data-lang="fa" aria-pressed="false">فارسی</button>
+          <button type="button" data-lang="tr" aria-pressed="false">TR</button>
+        </div>
       </div>
-      <button id="demoStopBtn" type="button" class="btn-ghost" data-i18n="heroDemoStopBtn">Stop Demo</button>
-    </div>
-
-    <div class="search-wrap" id="globalSearchWrap">
-      <div class="search-bar">
-        <span class="search-icon" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
-            <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-        </span>
-        <label for="globalSearchInput" class="sr-only">Search NEUROATLAS</label>
-        <input id="globalSearchInput" type="search" autocomplete="off" aria-label="Search platform" data-i18n-placeholder="globalSearchPh" placeholder="Search 23 chapters, glossary, methods, or NIH sources…" />
-        <kbd>Ctrl K</kbd>
-      </div>
-      <div id="globalSearchResults" class="search-results" hidden></div>
-    </div>
+    </header>
 
     <main>
-      <section id="view-home" class="view active">
-        <div class="hero-grid">
-          <div class="card hero-info">
-            <div>
-              <div class="hero-top-row">
-                <div class="status-pill" aria-live="polite">
-                  <span id="statusDot" class="status-dot"></span>
-                  <span id="statusText" data-i18n="statusChecking">Checking Python API...</span>
-                </div>
-                <span class="telemetry-tag" data-i18n="heroEyebrow">EDUCATIONAL NEUROSCIENCE · GENHACKS 2026</span>
-              </div>
+      <section class="hero">
+        <div class="glass-card" id="heroGlass">
+          <div class="eyebrow" data-i="eyebrow">INTERACTIVE NEUROSCIENCE GATEWAY</div>
+          <h1 data-i="headline">What’s Firing Inside Your Mind?</h1>
+          <p class="hero-sub" data-i="subhead">Behind this glass lies a 3D interactive brain, 23 hidden circuits, and real PubMed science. Ready to explore?</p>
 
-              <h1 class="hero-title" data-i18n="heroTitle">Explore the brain. Learn with evidence.</h1>
-              <p class="hero-sub-credit" data-i18n="heroSubCredit">Created by Narges Bayat · Educational resource only (not medical advice)</p>
-              <p class="hero-desc" data-i18n="heroDesc">An interactive 3D brain atlas, 23 structured chapters, live NCBI PubMed evidence, EEG spectral lab, and multilingual NeuroAI assistant—built for students and curious minds.</p>
-
-              <div class="hero-actions">
-                <button type="button" class="btn-primary" onclick="switchView('atlas')" data-i18n="heroExploreBtn">Explore the Atlas</button>
-                <button type="button" class="btn-ghost" onclick="jumpToChat()" data-i18n="heroChatBtn">Ask the AI</button>
-                <button id="heroResumeBtn" type="button" class="btn-ghost" hidden data-i18n="heroResumeBtn">Resume Learning</button>
-                <button id="heroDemoBtn" type="button" class="btn-ghost" data-i18n="heroDemoBtn">Start 60s Demo</button>
-              </div>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <div class="stat-strip">
-                <div class="stat-box"><strong id="statChapters">23</strong><span data-i18n="statCh">Atlas Chapters</span></div>
-                <div class="stat-box"><strong id="statSources">24</strong><span data-i18n="statSrc">NIH/NCBI Sources</span></div>
-                <div class="stat-box"><strong>3</strong><span data-i18n="statLang">Languages (EN·FA·TR)</span></div>
-                <div class="stat-box"><strong id="statThemes">8</strong><span data-i18n="statThemes">Studio Themes</span></div>
-              </div>
-
-              <div class="connectome-box" aria-hidden="true">
-                <canvas id="neuralCanvas"></canvas>
-                <span class="connectome-badge" data-i18n="connectomeLabel">Interactive Neural Connectome</span>
-              </div>
-            </div>
+          <div class="cta-wrap">
+            <a id="enterBtn" class="cta-btn" href="/app.html#atlas" data-i="cta">Let’s Go — Enter the Atlas →</a>
+            <span class="cta-note" data-i="ctaNote">Educational exploration only · Not medical advice</span>
           </div>
 
-          <div id="chatPanel" class="card chat-panel" aria-label="NeuroAI Evidence Assistant">
-            <div class="chat-header">
-              <div class="chat-title-wrap">
-                <div class="chat-avatar">NA</div>
-                <div>
-                  <div class="chat-name" data-i18n="chatTitle">NeuroAI Evidence Assistant</div>
-                  <div class="chat-sub" data-i18n="chatSub">Python Serverless · Grounded in Atlas & PubMed</div>
-                </div>
-              </div>
-              <button id="clearChatBtn" type="button" class="btn-ghost" data-i18n="clearBtn">Clear</button>
+          <div class="mystery-strip" aria-label="Curiosity clues">
+            <div class="clue-pills" id="cluePills"></div>
+            <div id="clueDrawer" class="clue-drawer" hidden>
+              <p id="clueText"></p>
+              <a id="clueLink" class="clue-unlock" href="/app.html#atlas" data-i="unlock">Unlock inside →</a>
             </div>
-
-            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
-
-            <div class="chat-prompts">
-              <div class="prompts-label" data-i18n="tryAsking">Try asking with evidence</div>
-              <div class="prompt-chips" id="promptChips"></div>
-            </div>
-
-            <form id="chatForm" class="chat-input-bar">
-              <label for="chatInput" class="sr-only">Ask NeuroAI</label>
-              <textarea id="chatInput" class="chat-input" rows="1" maxlength="2000" aria-label="Ask NeuroAI" data-i18n-placeholder="inputPlaceholder" placeholder="Ask about brain circuits, chapters, EEG/MRI, or PubMed studies..."></textarea>
-              <button id="voiceMicBtn" type="button" class="voice-btn" hidden aria-label="Voice input" data-i18n-title="voiceStartBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-              </button>
-              <button id="sendBtn" type="submit" class="btn-primary" data-i18n="sendBtn">Send</button>
-            </form>
-          </div>
-        </div>
-
-        <div id="homeResumeCard" class="card resume-banner" hidden>
-          <div>
-            <div class="tag" style="margin-bottom:2px" data-i18n="resumeBannerTag">CONTINUE LEARNING</div>
-            <strong id="homeResumeText"></strong>
-          </div>
-          <div class="resume-banner-actions">
-            <button id="homeResumeOpenBtn" type="button" class="btn-primary" data-i18n="resumeOpenBtn">Resume →</button>
-            <button id="resetProgressBtn" type="button" class="btn-ghost" data-i18n="resetProgressBtn">Reset Progress</button>
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <article class="card pad feature-card">
-            <div class="tag" data-i18n="hm1Tag">01 / 3D ATLAS & CHAPTERS</div>
-            <h3 data-i18n="hm1Title">23 Chapters & 3D Brain</h3>
-            <p class="muted" style="margin-top:6px" data-i18n="hm1Desc">Explore an anatomical 3D brain mesh alongside 23 structured neuroscience chapters and review Q&As.</p>
-            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('atlas')" data-i18n="openBtn">Open →</button></div>
-          </article>
-          <article class="card pad feature-card">
-            <div class="tag" data-i18n="hm2Tag">02 / LIVE PUBMED & EEG</div>
-            <h3 data-i18n="hm2Title">PubMed Evidence & EEG Lab</h3>
-            <p class="muted" style="margin-top:6px" data-i18n="hm2Desc">Query live NCBI PubMed records, explore educational EEG spectral simulations, and review 24 NIH sources.</p>
-            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('research')" data-i18n="openBtn">Open →</button></div>
-          </article>
-          <article class="card pad feature-card">
-            <div class="tag" data-i18n="hm3Tag">03 / ADAPTIVE QUIZ & PATH</div>
-            <h3 data-i18n="hm3Title">Personalized Path & Quiz</h3>
-            <p class="muted" style="margin-top:6px" data-i18n="hm3Desc">Take a 5-question diagnostic, generate AI chapter quizzes, practice flashcards, and export a study certificate.</p>
-            <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('learn')" data-i18n="openBtn">Open →</button></div>
-          </article>
-        </div>
-
-        <div class="section-head">
-          <h2 data-i18n="galHeading">Public Domain Neuroimaging & Microscopy Archive</h2>
-          <p data-i18n="galSub">Verified open-science specimens from NIH, NIAAA, NINDS, and historical neuroanatomy archives.</p>
-        </div>
-        <div class="grid-4" id="specimenGallery"></div>
-      </section>
-
-      <section id="view-atlas" class="view">
-        <div class="section-head">
-          <h2 data-i18n="atlasHeading">Neuroanatomy & Systems Atlas</h2>
-          <p data-i18n="atlasSub">Evidence-led educational chapters. Not for medical diagnosis or treatment.</p>
-        </div>
-
-        <div class="atlas-stack">
-          <div id="brain3dPanel" class="card brain3d-panel">
-            <div class="brain3d-head">
-              <div>
-                <div class="tag" data-i18n="brain3dTag">INTERACTIVE 3D NEUROANATOMY</div>
-                <h3 data-i18n="brain3dTitle">3D Brain Explorer</h3>
-                <p class="muted" style="font-size:0.83rem" data-i18n="brain3dHint">Drag to rotate · Scroll to zoom · Click any structure or lobe button to inspect</p>
-              </div>
-              <div class="brain3d-head-actions">
-                <button id="brain3dSpinBtn" type="button" class="btn-ghost brain3d-spin-btn active" aria-pressed="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  <span data-i18n="brain3dAutoSpin">Auto-Spin</span>
-                </button>
-                <button id="brain3dToggleBtn" type="button" class="btn-ghost" aria-expanded="true" data-i18n="brain3dToggleHide">Hide 3D Brain ▴</button>
-              </div>
-            </div>
-
-            <div id="brain3dBody" class="brain3d-body">
-              <div class="brain3d-toolbar">
-                <div id="brain3dModes" class="brain3d-seg" role="group" aria-label="Render Mode">
-                  <button type="button" class="brain3d-tool-btn active" data-b3d-mode="atlas">
-                    <span data-i18n="brain3dModeAtlas">Anatomical</span>
-                  </button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-mode="xray">
-                    <span data-i18n="brain3dModeXray">X-Ray + Tracts</span>
-                  </button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-mode="cajal">
-                    <span data-i18n="brain3dModeCajal">Cajal Ink</span>
-                  </button>
-                </div>
-
-                <div id="brain3dViews" class="brain3d-cam-group" role="group" aria-label="Camera Views">
-                  <button type="button" class="brain3d-tool-btn" data-b3d-view="front" data-i18n="brain3dViewFront">Front</button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-view="top" data-i18n="brain3dViewTop">Top</button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-view="bottom" data-i18n="brain3dViewBottom">Bottom</button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-view="side" data-i18n="brain3dViewSide">Side</button>
-                  <button type="button" class="brain3d-tool-btn" data-b3d-view="back" data-i18n="brain3dViewBack">Back</button>
-                  <button id="brain3dResetBtn" type="button" class="brain3d-tool-btn" data-b3d-view="reset" data-i18n="brain3dResetBtn">Reset</button>
-                </div>
-              </div>
-
-              <div class="brain3d-grid">
-                <div id="brain3dStage" class="brain3d-stage">
-                  <canvas id="brain3dCanvas" role="img" aria-label="Interactive 3D Brain Explorer"></canvas>
-                  <div id="brain3dLoading" class="brain3d-loading" hidden>
-                    <span data-i18n="brain3dLoading">Loading 3D anatomical brain…</span>
-                    <strong id="brain3dLoadPct"></strong>
-                  </div>
-                  <div id="brain3dStageBadge" class="brain3d-stage-badge" aria-live="polite"></div>
-                </div>
-                <div class="brain3d-info">
-                  <div id="brain3dPills" class="brain3d-pills"></div>
-                  <div id="brain3dCard" class="callout brain3d-card"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="atlas-toolbar">
-            <label for="chapterFilter" class="sr-only">Filter chapters</label>
-            <input id="chapterFilter" class="field" style="max-width:340px" type="search" aria-label="Filter chapters" data-i18n-placeholder="filterChaptersPh" placeholder="Filter 23 chapters…" />
-            <span id="chapterFilterCount" class="muted" style="color:var(--on-bg-muted)"></span>
-            <div class="atlas-progress-wrap">
-              <span id="atlasProgressText" class="atlas-progress-text">0/23</span>
-              <div class="atlas-progress-bar" aria-hidden="true"><div id="atlasProgressFill" class="atlas-progress-fill"></div></div>
-            </div>
-            <button id="toggleChaptersBtn" type="button" class="btn-ghost chapters-toggle-btn" aria-expanded="false" data-i18n="chaptersToggleShow">Show 23 Chapters ▾</button>
-          </div>
-
-          <div class="atlas-layout">
-            <aside id="chapterNav" class="card chapter-side collapsed-mobile" aria-label="Chapter List"></aside>
-            <article id="chapterContent" class="card chapter-body"></article>
           </div>
         </div>
       </section>
 
-      <section id="view-research" class="view">
-        <div class="section-head">
-          <h2 data-i18n="resHeading">Literature Search, EEG Lab & Sources</h2>
-          <p data-i18n="resSub">Explore live NCBI PubMed studies, analyze EEG waveforms, design research questions, and inspect 24 NIH/NCBI sources.</p>
+      <!-- Neural Surge Corner Control -->
+      <div class="neural-dock" role="region" aria-label="Neural Network Controls">
+        <button type="button" id="firePulseBtn" class="fire-btn" data-i="fireBtn">⚡ Fire Neural Wave</button>
+        <div class="swatches" role="group" aria-label="Neural Palette">
+          <button type="button" class="swatch" data-pal="prism" aria-pressed="true" title="Neuro Prism" style="background:linear-gradient(135deg,#00f5d4,#10b981,#6366f1)"></button>
+          <button type="button" class="swatch" data-pal="aurora" aria-pressed="false" title="Emerald Cortex" style="background:linear-gradient(135deg,#10b981,#00f5d4,#38bdf8)"></button>
+          <button type="button" class="swatch" data-pal="ocean" aria-pressed="false" title="Electric Ocean" style="background:linear-gradient(135deg,#00bbf9,#3a86ff,#6366f1)"></button>
         </div>
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab active" data-sub="pubmed" data-i18n="subPubmed">PubMed Search</button>
-          <button type="button" class="sub-tab" data-sub="eeg" data-i18n="subEeg">EEG Signal Lab</button>
-          <button type="button" class="sub-tab" data-sub="discover" data-i18n="subDiscover">Research Question Builder</button>
-          <button type="button" class="sub-tab" data-sub="methods" data-i18n="subMethods">Research Methods</button>
-          <button type="button" class="sub-tab" data-sub="sources" data-i18n="subSources">24 Curated Sources</button>
-        </div>
+      </div>
 
-        <div id="sub-pubmed" class="sub-panel active card pad">
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <label for="pubmedQuery" class="sr-only">PubMed query</label>
-            <input id="pubmedQuery" class="field" style="flex:1;min-width:220px" aria-label="PubMed query" data-i18n-placeholder="pubmedPh" placeholder="e.g. hippocampal plasticity, EEG sleep" />
-            <button id="pubmedBtn" type="button" class="btn-primary" data-i18n="pubmedBtn">Search PubMed</button>
-          </div>
-          <div id="pubmedPresets" class="pubmed-presets"></div>
-          <p id="pubmedStatus" class="muted" style="margin-top:10px" aria-live="polite" data-i18n="pubmedNote">Queries live NCBI E-utilities (relevance-sorted, prioritizing reviews; requires internet).</p>
-          <div id="pubmedResults" style="margin-top:14px"></div>
-        </div>
-
-        <div id="sub-eeg" class="sub-panel card pad">
-          <div class="tag" data-i18n="eegTag">EDUCATIONAL EEG SPECTRAL SANDBOX</div>
-          <h3 data-i18n="eegTitle">EEG Waveform & Frequency Band Lab</h3>
-          <p class="muted" style="margin-top:4px" data-i18n="eegSub">Load educational reference simulations or upload a single-channel CSV/TXT voltage file (max 512 KB) to compute Delta, Theta, Alpha & Beta band power.</p>
-
-          <div class="eeg-controls">
-            <div class="eeg-control-group">
-              <label for="eegPresetSelect" data-i18n="eegPresetLbl">Reference EEG sample:</label>
-              <select id="eegPresetSelect" class="field">
-                <option value="alpha" data-i18n="eegOptAlpha">Resting Eyes-Closed (Alpha 8–13 Hz · Educational Sim)</option>
-                <option value="beta" data-i18n="eegOptBeta">Focused Mental Task (Beta 13–30 Hz · Educational Sim)</option>
-                <option value="theta" data-i18n="eegOptTheta">Drowsy Transition (Theta 4–8 Hz · Educational Sim)</option>
-                <option value="delta" data-i18n="eegOptDelta">Slow-Wave N3 Sleep (Delta 0.5–4 Hz · Educational Sim)</option>
-              </select>
-            </div>
-            <button id="eegLoadSampleBtn" type="button" class="btn-ghost" data-i18n="eegLoadSampleBtn">Load Sample</button>
-            <div class="eeg-control-group eeg-control-group--sm">
-              <label for="eegSampleRate" data-i18n="eegSampleRateLbl">Sample Rate (Hz):</label>
-              <input id="eegSampleRate" class="field" type="number" min="32" max="1024" value="128" />
-            </div>
-            <label for="eegFileInput" class="btn-ghost eeg-file-label">
-              <span data-i18n="eegUploadBtn">Upload CSV / TXT</span>
-              <input id="eegFileInput" class="eeg-file-input" type="file" accept=".csv,.txt" aria-label="Upload EEG CSV or TXT file" />
-            </label>
-            <button id="eegAskAiBtn" type="button" class="btn-primary" data-i18n="eegAskAiBtn">Explain this spectrum</button>
-          </div>
-
-          <div class="eeg-stats-row">
-            <div class="stat-box"><strong id="eegDominantVal">ALPHA</strong><span data-i18n="eegDominantLbl">Dominant Band:</span></div>
-            <div class="stat-box"><strong id="eegPeakVal">10.2 Hz</strong><span data-i18n="eegPeakLbl">Peak Freq:</span></div>
-            <div class="stat-box"><strong id="eegRmsVal">25.0 µV</strong><span>RMS (µV)</span></div>
-            <div class="stat-box"><strong id="eegCountVal">512</strong><span>Samples</span></div>
-          </div>
-
-          <div class="eeg-grid">
-            <div class="eeg-canvas-box"><canvas id="eegWaveCanvas" role="img" aria-label="EEG waveform display"></canvas></div>
-            <div id="eegBandsList" class="eeg-bands-box"></div>
-          </div>
-
-          <div class="callout" style="margin-top:14px">
-            <div class="tag" data-i18n="eegAttributionTag">ATTRIBUTION & PROCESSING ASSUMPTIONS</div>
-            <p class="muted" style="font-size:0.82rem" data-i18n="eegAttributionText"></p>
-          </div>
-        </div>
-
-        <div id="sub-discover" class="sub-panel card pad">
-          <div class="grid-2">
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <label for="rdTopic" class="sr-only">Research topic</label>
-              <input id="rdTopic" class="field" aria-label="Research topic" data-i18n-placeholder="rdTopicPh" placeholder="Topic" />
-              <label for="rdPopulation" class="sr-only">Population or model</label>
-              <input id="rdPopulation" class="field" aria-label="Population or model" data-i18n-placeholder="rdPopPh" placeholder="Population / model" />
-              <label for="rdExposure" class="sr-only">Comparison factor</label>
-              <input id="rdExposure" class="field" aria-label="Comparison factor" data-i18n-placeholder="rdExpPh" placeholder="Comparison / factor" />
-              <label for="rdOutcome" class="sr-only">Measurement outcome</label>
-              <input id="rdOutcome" class="field" aria-label="Measurement outcome" data-i18n-placeholder="rdOutPh" placeholder="Measurement" />
-              <label for="rdMethod" class="sr-only">Research method</label>
-              <select id="rdMethod" class="field" aria-label="Research method">
-                <option value="Literature review" data-i18n="mOpt1">Literature review</option>
-                <option value="Behavioral experiment" data-i18n="mOpt2">Behavioral experiment</option>
-                <option value="EEG / electrophysiology" data-i18n="mOpt3">EEG / electrophysiology</option>
-                <option value="MRI / neuroimaging" data-i18n="mOpt4">MRI / neuroimaging</option>
-                <option value="Computational analysis" data-i18n="mOpt5">Computational analysis</option>
-              </select>
-              <div style="display:flex;gap:10px;flex-wrap:wrap">
-                <button id="buildQuestion" type="button" class="btn-primary" data-i18n="buildBtn">Build Outline</button>
-                <button id="saveQuestion" type="button" class="btn-ghost" data-i18n="saveWorkBtn">Save to Workspace</button>
-              </div>
-            </div>
-            <div><div class="tag" data-i18n="outlineTag">Structured Outline</div><pre id="researchOutline" class="callout" style="white-space:pre-wrap;font-family:inherit" data-i18n="outlineEmpty">Fill in a topic to generate a structured research outline.</pre></div>
-          </div>
-        </div>
-        <div id="sub-methods" class="sub-panel card pad"><div id="methodsContent"></div></div>
-        <div id="sub-sources" class="sub-panel card pad">
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-            <label for="sourceFilter" class="sr-only">Filter NIH / NCBI sources</label>
-            <input id="sourceFilter" class="field" style="max-width:340px" aria-label="Filter sources" data-i18n-placeholder="filterSourcesPh" placeholder="Filter NIH / NCBI sources…" />
-            <span id="sourceCountLabel" class="muted"></span>
-          </div>
-          <div id="sourceList" class="grid-2"></div>
-        </div>
-      </section>
-
-      <section id="view-learn" class="view">
-        <div class="section-head">
-          <h2 data-i18n="learnHeading">Personalized Learning Lab & Workspace</h2>
-          <p data-i18n="learnSub">Diagnostic path recommender, AI chapter quizzes, flashcards, concept map, glossary, notes, and browser certificate.</p>
-        </div>
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab active" data-sub="flashquiz" data-i18n="subFlashQuiz">Path & Chapter Quiz</button>
-          <button type="button" class="sub-tab" data-sub="map" data-i18n="subMap">Concept Map</button>
-          <button type="button" class="sub-tab" data-sub="glossary" data-i18n="subGlossary">Glossary</button>
-          <button type="button" class="sub-tab" data-sub="workspace" data-i18n="subWorkspace">Notes & Certificate</button>
-        </div>
-
-        <div id="sub-flashquiz" class="sub-panel active">
-          <div class="card pad" style="margin-bottom:16px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <section class="chat-section" aria-label="NeuroAI Guide">
+        <div class="chat-card">
+          <div class="chat-head">
+            <div class="chat-id">
+              <div class="chat-avatar">NA</div>
               <div>
-                <div class="tag" data-i18n="diagTag">5-QUESTION DIAGNOSTIC PATH</div>
-                <h3 data-i18n="diagTitle">Personalized Learning Path</h3>
-              </div>
-              <button id="diagStartBtn" type="button" class="btn-ghost" data-i18n="diagStartBtn">Take 5-Question Check</button>
-            </div>
-            <div id="diagBody" hidden style="margin-top:12px"></div>
-            <div id="diagResult" class="callout" hidden style="margin-top:12px"></div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card pad">
-              <div class="tag" data-i18n="flashTag">Flashcards</div>
-              <div class="flashcard callout"><div><h3 id="flashQ">Loading...</h3><p id="flashA" class="muted hidden" style="margin-top:10px"></p></div></div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-                <button id="flipCard" type="button" class="btn-primary" data-i18n="revealAnsBtn">Reveal Answer</button>
-                <button id="nextCard" type="button" class="btn-ghost" data-i18n="nextCardBtn">Next Card</button>
-                <button id="explainCardBtn" type="button" class="btn-ghost" data-i18n="adaptiveExplainCardBtn">Explain with NeuroAI</button>
+                <div class="chat-title" data-i="chatTitle">NeuroAI Website Guide</div>
+                <div class="chat-sub" data-i="chatSub">Ask what awaits inside · Live PubMed-cited AI</div>
               </div>
             </div>
-
-            <div class="card pad">
-              <div class="tag" data-i18n="quizTag">Chapter & Adaptive Quiz</div>
-              <div class="quiz-controls-bar">
-                <div>
-                  <label class="field-label" for="quizChapterSelect" data-i18n="quizChapterLbl">Chapter:</label>
-                  <select id="quizChapterSelect" class="field"></select>
-                </div>
-                <div>
-                  <label class="field-label" for="quizDifficultySelect" data-i18n="quizDiffLbl">Difficulty:</label>
-                  <select id="quizDifficultySelect" class="field">
-                    <option value="beginner" data-i18n="quizDiffBeg">Beginner</option>
-                    <option value="intermediate" selected data-i18n="quizDiffInt">Intermediate</option>
-                    <option value="advanced" data-i18n="quizDiffAdv">Advanced</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="quizCountSelect" data-i18n="quizCountLbl">Questions:</label>
-                  <select id="quizCountSelect" class="field">
-                    <option value="3">3</option>
-                    <option value="5" selected>5</option>
-                    <option value="8">8</option>
-                    <option value="10">10</option>
-                  </select>
-                </div>
-                <button id="generateQuizBtn" type="button" class="btn-primary" data-i18n="quizGenerateBtn">Generate AI Quiz</button>
-              </div>
-              <p id="quizStatusNote" class="muted" style="font-size:0.8rem;margin-bottom:10px" aria-live="polite"></p>
-              <div id="quizArea"></div>
-              <button id="gradeQuiz" type="button" class="btn-primary" data-i18n="checkAnsBtn">Check Answers</button>
-              <div id="quizScore" class="callout hidden" aria-live="polite"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="sub-map" class="sub-panel card pad"><div id="mapGrid" class="grid-3"></div><div id="mapDetail" class="callout" style="margin-top:16px" data-i18n="mapHint">Select a concept above to inspect related chapters.</div></div>
-        <div id="sub-glossary" class="sub-panel card pad">
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-            <label for="glossaryFilter" class="sr-only">Filter glossary terms</label>
-            <input id="glossaryFilter" class="field" style="max-width:340px" aria-label="Filter glossary" data-i18n-placeholder="filterGlossaryPh" placeholder="Filter glossary terms…" />
-            <span id="glossaryCount" class="muted"></span>
-          </div>
-          <div id="glossaryList" class="grid-2"></div>
-        </div>
-        <div id="sub-workspace" class="sub-panel card pad">
-          <div class="grid-2">
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <label for="noteTitle" class="sr-only">Note title</label>
-              <input id="noteTitle" class="field" aria-label="Note title" data-i18n-placeholder="noteTitlePh" placeholder="Note title" />
-              <label for="noteBody" class="sr-only">Note content</label>
-              <textarea id="noteBody" rows="6" aria-label="Note content" data-i18n-placeholder="noteBodyPh" placeholder="Write study notes…"></textarea>
-              <div style="display:flex;gap:10px;flex-wrap:wrap">
-                <button id="saveNote" type="button" class="btn-primary" data-i18n="saveNoteBtn">Save Note</button>
-                <button id="exportNotes" type="button" class="btn-ghost" data-i18n="exportBtn">Export JSON</button>
-              </div>
-            </div>
-            <div><div class="tag" data-i18n="savedNotesTag">Saved Notes</div><div id="notesList"></div></div>
+            <button type="button" id="clearChatBtn" class="chat-clear" data-i="clear">Clear</button>
           </div>
 
-          <div class="callout" style="margin-top:18px">
-            <div class="tag" data-i18n="certTag">BROWSER STUDY CERTIFICATE</div>
-            <h3 data-i18n="certTitle">Educational Completion Summary</h3>
-            <p class="muted" style="margin-top:4px" data-i18n="certDesc">Generate a printable PDF summary of your studied chapters and completed quizzes locally in your browser.</p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-              <label for="certNameInput" class="sr-only">Learner name</label>
-              <input id="certNameInput" class="field" style="max-width:300px" aria-label="Learner name" data-i18n-placeholder="certNamePh" placeholder="Your name for the certificate" />
-              <button id="certGenerateBtn" type="button" class="btn-primary" data-i18n="certGenerateBtn">Print / Save PDF Certificate</button>
-            </div>
-            <p class="muted" style="font-size:0.78rem;margin-top:8px" data-i18n="certDisclaimer">Unofficial educational completion certificate from NEUROATLAS — not an accredited degree or clinical credential.</p>
-          </div>
-        </div>
-      </section>
+          <div id="chatLog" class="chat-log" aria-live="polite"></div>
+          <div id="chatHints" class="chat-hints"></div>
 
-      <section id="view-built" class="view">
-        <div class="section-head">
-          <h2 data-i18n="builtHeading">How NEUROATLAS Is Built</h2>
-          <p data-i18n="builtSub">Transparent system architecture, open-science attributions, privacy practices, and realistic boundaries.</p>
-        </div>
-
-        <div class="card pad">
-          <div class="tag">01 / SYSTEM ARCHITECTURE</div>
-          <h3>Lightweight Zero-Database Full-Stack Design</h3>
-          <p class="muted" style="margin-top:6px">Built with modular vanilla HTML/CSS/JavaScript on the client and stateless Python Serverless Functions on Vercel. All private AI keys stay exclusively on the server.</p>
-
-          <div style="margin-top:14px">
-            <div class="tag" data-i18n="builtFlowTag">REQUEST PIPELINE</div>
-            <strong style="font-size:0.95rem" data-i18n="builtFlowTitle">How One Question Flows Through NEUROATLAS</strong>
-            <div class="pipeline-strip" role="list" aria-label="Evidence-led question pipeline">
-              <span class="pipeline-step" role="listitem" data-i18n="builtFlowStep1">1. Student Question</span>
-              <span class="pipeline-arrow" aria-hidden="true">→</span>
-              <span class="pipeline-step" role="listitem" data-i18n="builtFlowStep2">2. Python API (/api/chat)</span>
-              <span class="pipeline-arrow" aria-hidden="true">→</span>
-              <span class="pipeline-step" role="listitem" data-i18n="builtFlowStep3">3. PubMed (Relevance + Review)</span>
-              <span class="pipeline-arrow" aria-hidden="true">→</span>
-              <span class="pipeline-step" role="listitem" data-i18n="builtFlowStep4">4. Gemini / Groq Fallback</span>
-              <span class="pipeline-arrow" aria-hidden="true">→</span>
-              <span class="pipeline-step" role="listitem" data-i18n="builtFlowStep5">5. Cited Answer + 3D Action</span>
-            </div>
-          </div>
-
-          <div class="arch-flow">
-            <div class="arch-card">
-              <div class="tag">Browser Client</div>
-              <strong>Static UI & Local Signals</strong>
-              <ul>
-                <li>23 Chapters + 3D Brain (Three.js + GLB)</li>
-                <li>Client-side Hann-windowed EEG DFT</li>
-                <li>Versioned <code>localStorage</code> progress & notes</li>
-                <li>PWA Service Worker offline chapter cache</li>
-              </ul>
-            </div>
-            <div class="arch-card">
-              <div class="tag">Vercel Python Serverless</div>
-              <strong>/api/chat & /api/status</strong>
-              <ul>
-                <li>CORS allowlist & 2,000-char validation</li>
-                <li>Per-IP rate limiting (Upstash / memory)</li>
-                <li>Live NCBI PubMed XML/JSON grounding</li>
-                <li>Whitelisted UI actions & Quiz validator</li>
-              </ul>
-            </div>
-            <div class="arch-card">
-              <div class="tag">External Open-Science APIs</div>
-              <strong>Providers & Evidence</strong>
-              <ul>
-                <li>Gemini primary + Groq fallback</li>
-                <li>NCBI PubMed E-utilities (PMID links)</li>
-                <li>Web3Forms spam-protected delivery</li>
-                <li>No runtime DB or user accounts</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card pad">
-            <div class="tag">02 / OPEN-SCIENCE ATTRIBUTIONS</div>
-            <h3>Verified Sources & Licenses</h3>
-            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
-              <li><strong>Chapters & References:</strong> 24 curated NIH, NINDS, NIAAA & NCBI Bookshelf sources.</li>
-              <li><strong>3D Anatomical Mesh:</strong> BodyParts3D / DBCLS via <code>organui/brain-3d</code> (CC BY 4.0).</li>
-              <li><strong>Microscopy & Archive:</strong> Public-domain NIH & Santiago Ramón y Cajal (1899) drawings.</li>
-              <li><strong>EEG Reference Traces:</strong> PhysioNet-style physiological distributions (educational simulation).</li>
-            </ul>
-          </div>
-          <div class="card pad">
-            <div class="tag">03 / PRIVACY, LIMITS & EDUCATIONAL SCOPE</div>
-            <h3>Honest Boundaries & AI Transparency</h3>
-            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
-              <li><strong>Educational Only:</strong> Never intended for medical diagnosis, clinical interpretation, or treatment.</li>
-              <li><strong>Privacy:</strong> No tracking analytics, no user accounts, and no server storage of notes or chat messages.</li>
-              <li><strong>AI Transparency:</strong> Built iteratively by Narges Bayat using Python, Web APIs, and AI coding/review assistance.</li>
-              <li><strong>Future Roadmap:</strong> Native EDF EEG file parser, spaced-repetition scheduling, and expanded interactive tracts.</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-about" class="view">
-        <div class="card about-hero">
-          <div class="avatar-ring">
-            <svg width="136" height="136" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-              <circle cx="80" cy="80" r="70" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 5" opacity="0.48" />
-              <circle cx="80" cy="80" r="56" stroke="currentColor" stroke-width="1.2" opacity="0.22" />
-              <path d="M76 38 C52 38, 38 54, 38 74 C38 91, 47 103, 58 108 C64 111, 71 110, 76 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
-              <path d="M84 38 C108 38, 122 54, 122 74 C122 91, 113 103, 102 108 C96 111, 89 110, 84 106" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.92" />
-              <path d="M60 62 L80 74 L100 62 M58 86 L80 74 L102 86 M80 46 L80 100" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" opacity="0.85" />
-              <circle cx="80" cy="74" r="5" fill="var(--accent)" />
-              <path d="M52 125 L65 125 L70 118 L76 132 L83 120 L88 125 L108 125" stroke="var(--accent-2)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-          <div>
-            <div class="tag" data-i18n="aboutTag">CREATOR PROFILE · GENHACKS 2026</div>
-            <h2 style="font-family:var(--heading-font);font-size:1.85rem;font-weight:800" data-i18n="aboutName">Narges Bayat</h2>
-            <p class="muted" style="margin-top:8px" data-i18n="aboutBio">Student developer exploring Python, web engineering, AI, and neuroscience.</p>
-            <div class="skill-tags">
-              <span class="skill-pill">Python</span>
-              <span class="skill-pill">HTML / CSS / JS</span>
-              <span class="skill-pill">AI APIs (Gemini & Groq)</span>
-              <span class="skill-pill" data-i18n="skillNeuro">Neuroscience Research</span>
-              <span class="skill-pill">English · <span lang="fa">فارسی</span> · Türkçe</span>
-            </div>
-            <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-              <a id="githubProfileBtn" class="btn-primary" href="https://github.com/Shirazxbox/NEUROATLAS" target="_blank" rel="noopener noreferrer" data-i18n="githubBtn">View GitHub Project</a>
-              <button type="button" class="btn-ghost" onclick="switchView('contact')" data-i18n="contactMeBtn">Send a Message</button>
-            </div>
-          </div>
-        </div>
-        <div class="grid-3">
-          <article class="card pad feature-card"><div class="tag" data-i18n="ab1Tag">LEARNING JOURNEY</div><h3 data-i18n="ab1Title">Building While Learning</h3><p class="muted" style="margin-top:6px" data-i18n="ab1Desc">Evolved from a prototype atlas into a modular serverless web application.</p></article>
-          <article class="card pad feature-card"><div class="tag" data-i18n="ab2Tag">HACKATHON GOAL</div><h3 data-i18n="ab2Title">GenHacks 2026</h3><p class="muted" style="margin-top:6px" data-i18n="ab2Desc">Combines neuroscience education and evidence-led AI research assistance in one lightweight interface.</p></article>
-          <article class="card pad feature-card"><div class="tag" data-i18n="ab3Tag">PRIVACY & ACCESSIBILITY</div><h3 data-i18n="ab3Title">Inclusive by Design</h3><p class="muted" style="margin-top:6px" data-i18n="ab3Desc">Supports English, Persian (RTL), Turkish, pluggable studio themes, offline PWA caching, and anti-spam protection.</p></article>
-        </div>
-      </section>
-
-      <section id="view-contact" class="view">
-        <div class="section-head"><h2 data-i18n="contactHeading">Secure Contact</h2><p data-i18n="contactSub">Send feedback or questions safely without exposing any personal email address to spam bots.</p></div>
-        <div class="grid-2">
-          <div class="card pad">
-            <div class="tag" data-i18n="formTag">SECURE & SPAM-PROTECTED FORM</div>
-            <h3 style="margin-bottom:12px" data-i18n="formTitle">Send a Message to Narges Bayat</h3>
-            <form id="contactForm" style="display:flex;flex-direction:column;gap:10px">
-              <input type="checkbox" name="botcheck" id="botcheck" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true" />
-              <div>
-                <label class="field-label" for="contactCategory" data-i18n="cCatLbl">Topic category</label>
-                <select id="contactCategory" class="field" required>
-                  <option value="General / Hackathon Feedback" data-i18n="cOpt1">General / Hackathon Feedback</option>
-                  <option value="Science / Atlas Question" data-i18n="cOpt2">Science / Atlas Question</option>
-                  <option value="Bug Report / Suggestion" data-i18n="cOpt3">Bug Report / Suggestion</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="contactName" data-i18n="cNameLbl">Your name</label>
-                <input id="contactName" class="field" type="text" required maxlength="120" data-i18n-placeholder="cNamePh" placeholder="Your name" />
-              </div>
-              <div>
-                <label class="field-label" for="contactEmail" data-i18n="cEmailLbl">Your email (optional)</label>
-                <input id="contactEmail" class="field" type="email" data-i18n-placeholder="cEmailPh" placeholder="Your email (optional, for a reply)" />
-              </div>
-              <div>
-                <label class="field-label" for="contactMsg" data-i18n="cMsgLbl">Your message</label>
-                <textarea id="contactMsg" rows="5" required maxlength="3000" data-i18n-placeholder="cMsgPh" placeholder="Write your message here (min 10 characters)..."></textarea>
-              </div>
-              <button id="contactSubmitBtn" type="submit" class="btn-primary" data-i18n="cSendBtn">Send Securely</button>
-              <p id="contactStatus" class="muted" aria-live="polite"></p>
-              <p class="muted" style="font-size:0.78rem" data-i18n="cPrivacyNote"></p>
-            </form>
-          </div>
-          <div class="card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
-            <div>
-              <div class="tag" data-i18n="shieldTag">ANTI-SPAM EMAIL SHIELD</div>
-              <h3 style="margin-bottom:8px" data-i18n="shieldTitle">Human-Only Email Protection</h3>
-              <p class="muted" data-i18n="shieldDesc">To protect against automated spam scrapers, the owner's email is never written inside raw HTML. Humans can click below to reveal a protected version.</p>
-              <div id="emailRevealBox" class="callout hidden" style="direction:ltr;font-family:'JetBrains Mono',monospace;font-size:.9rem"></div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-                <button id="revealEmailBtn" type="button" class="btn-primary" data-i18n="revealBtn">Reveal Human-Only Email</button>
-                <button id="copyEmailBtn" type="button" class="btn-ghost hidden" data-i18n="copyEmailBtn">Copy Email</button>
-              </div>
-            </div>
-            <div class="callout muted" style="font-size:.84rem" data-i18n="disclaimerNote">NEUROATLAS is an independent educational platform and is not intended for medical diagnosis or treatment.</div>
-          </div>
+          <form id="chatForm" class="chat-form" autocomplete="off">
+            <label for="chatInput" class="sr-only">Ask NeuroAI about NEUROATLAS</label>
+            <input id="chatInput" class="chat-input" maxlength="1000" type="text" placeholder="Ask about this website or any brain question…" />
+            <button type="button" id="stopBtn" class="stop-btn" data-i="stop">Stop</button>
+            <button type="submit" id="sendBtn" class="send-btn" data-i="send">Send</button>
+          </form>
         </div>
       </section>
     </main>
+
+    <footer data-i="footer">NEUROATLAS · Built by Narges Bayat for GenHacks 2026 · Educational Resource Only</footer>
   </div>
 
-  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <script>
+    (function () {
+      "use strict";
 
-  <button id="fabChat" type="button" class="btn-primary fab-chat" onclick="jumpToChat()" aria-label="Ask NeuroAI">
-    <span class="fab-pulse" aria-hidden="true"></span>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.34 1.05 4.46 2.76 6.02-.17 1.37-.78 2.66-1.41 3.48a.5.5 0 0 0 .45.8c1.73-.18 3.55-.83 4.75-1.58 1.09.32 2.25.53 3.45.53 5.52 0 10-3.92 10-8.75S17.52 3 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-    </svg>
-    <span class="fab-label" data-i18n="fabBtn">Ask AI</span>
-  </button>
+      var APP_BASE = "/app.html";
+      var API_CHAT = "/api/chat";
+      var API_STATUS = "/api/status";
+      var TIMEOUT_MS = 30000;
+      var MAX_HISTORY = 6;
+      var AUTO_SURGE_MS = 75000;
 
-  <footer><div class="container" data-i18n="footerText">NEUROATLAS · Built with Python by Narges Bayat for GenHacks 2026 · Educational Resource Only</div></footer>
+      var COPY = {
+        en: {
+          title: "NEUROATLAS · Unlock the Brain",
+          eyebrow: "INTERACTIVE NEUROSCIENCE GATEWAY",
+          headline: "What’s Firing Inside Your Mind?",
+          subhead: "Behind this glass lies a 3D interactive brain, 23 hidden circuits, and real PubMed science. Ready to explore?",
+          cta: "Let’s Go — Enter the Atlas →",
+          ctaNote: "Educational exploration only · Not medical advice",
+          unlock: "Unlock inside →",
+          fireBtn: "⚡ Fire Neural Wave",
+          chatTitle: "NeuroAI Website Guide",
+          chatSub: "Your guide to NEUROATLAS · Live PubMed-cited AI",
+          clear: "Clear",
+          sampleTag: "Sample Guide · Intro",
+          greeting: "Welcome to NEUROATLAS! Behind the main button awaits an interactive 3D brain atlas, 23 structured chapters, an EEG frequency lab, live PubMed search, and adaptive quizzes. Ask me how the platform works—or ask any neuroscience question.",
+          hints: [
+            "What can I explore inside this site?",
+            "How does the 3D brain & EEG lab work?",
+            "Where do your scientific sources come from?"
+          ],
+          ph: "Ask about NEUROATLAS or any brain circuit…",
+          send: "Send",
+          stop: "Stop",
+          sources: "PubMed Sources:",
+          openAction: "Open in Atlas →",
+          apiOnline: "Python AI Online",
+          apiOffline: "Gateway Ready (Offline/Local)",
+          apiChecking: "Checking API…",
+          e429: "Too many requests right now. Please wait a moment and try again.",
+          e5: "The AI service is temporarily unavailable.",
+          enet: "No internet connection detected.",
+          eparse: "Received an invalid response from the server.",
+          eto: "The request timed out. Please try again.",
+          clues: [
+            {
+              label: "01 · The 70ms Alarm",
+              text: "Which almond-shaped structure triggers a threat signal milliseconds before conscious thought?",
+              target: "#atlas"
+            },
+            {
+              label: "02 · Midnight Memory Vault",
+              text: "How does your brain replay today’s experiences during sleep to lock them into long-term memory?",
+              target: "#atlas"
+            },
+            {
+              label: "03 · The 10 Hz Wave",
+              text: "Close your eyes and one specific brain rhythm surges behind your skull. Want to test it in the signal lab?",
+              target: "#research"
+            }
+          ],
+          footer: "NEUROATLAS · Built by Narges Bayat for GenHacks 2026 · Educational Resource Only"
+        },
+        fa: {
+          title: "NEUROATLAS · دروازه کشف مغز",
+          eyebrow: "دروازه تعاملی علوم اعصاب",
+          headline: "درست همین الان، در مغز تو چه می‌گذرد؟",
+          subhead: "پشت این لایه شیشه‌ای، یک مغز سه‌بعدی تعاملی، ۲۳ مدار پنهان عصبی و علم واقعی PubMed منتظر توست. آماده‌ای وارد شوی؟",
+          cta: "بزن بریم — ورود به اطلس مغز ←",
+          ctaNote: "فقط برای آموزش و کاوش علمی · جایگزین توصیه پزشکی نیست",
+          unlock: "کشف در صفحه بعد ←",
+          fireBtn: "⚡ شلیک موج عصبی",
+          chatTitle: "راهنمای هوشمند NeuroAI",
+          chatSub: "معرفی وب‌سایت و پاسخ‌گویی با استناد PubMed",
+          clear: "پاک کردن",
+          sampleTag: "نمونه راهنما · معرفی سایت",
+          greeting: "به NEUROATLAS خوش آمدی! با زدن دکمه اصلی وارد اطلس سه‌بعدی مغز، ۲۳ فصل آموزشی، آزمایشگاه فرکانس EEG، جست‌وجوی زنده مقالات PubMed و آزمون هوشمند می‌شوی. هر سؤالی درباره سایت یا مغز داری از من بپرس.",
+          hints: [
+            "در این وب‌سایت چه بخش‌هایی منتظر من است؟",
+            "اطلس سه‌بعدی و آزمایشگاه EEG چطور کار می‌کنند؟",
+            "منابع علمی پاسخ‌ها از کجا می‌آیند؟"
+          ],
+          ph: "درباره وب‌سایت یا عملکرد مغز بپرس…",
+          send: "ارسال",
+          stop: "توقف",
+          sources: "منابع PubMed:",
+          openAction: "نمایش در اطلس ←",
+          apiOnline: "سرویس پایتون فعال است",
+          apiOffline: "حالت آماده (بدون اتصال)",
+          apiChecking: "بررسی اتصال…",
+          e429: "تعداد درخواست‌ها زیاد است؛ لطفاً چند لحظه صبر کنید.",
+          e5: "سرویس هوش مصنوعی موقتاً در دسترس نیست.",
+          enet: "اتصال اینترنت برقرار نیست.",
+          eparse: "پاسخ نامعتبری از سرور دریافت شد.",
+          eto: "زمان پاسخ‌گویی به پایان رسید. دوباره تلاش کنید.",
+          clues: [
+            {
+              label: "۰۱ · زنگ خطر ۷۰ میلی‌ثانیه‌ای",
+              text: "کدام ساختار بادامی‌شکل، پیش از آنکه آگاهانه فکر کنی، خطر را تشخیص می‌دهد؟",
+              target: "#atlas"
+            },
+            {
+              label: "۰۲ · بایگانی شبانه خاطره",
+              text: "مغز چطور خاطره‌های امروز را هنگام خواب از حافظه موقت به حافظه بلندمدت منتقل می‌کند؟",
+              target: "#atlas"
+            },
+            {
+              label: "۰۳ · راز موج ۱۰ هرتز",
+              text: "وقتی چشم‌هایت را می‌بندی، کدام ریتم الکتریکی در پشت سر اوج می‌گیرد؟ در آزمایشگاه سیگنال ببین.",
+              target: "#research"
+            }
+          ],
+          footer: "NEUROATLAS · ساخته نرگس بیات برای GenHacks 2026 · فقط آموزشی"
+        },
+        tr: {
+          title: "NEUROATLAS · Beyni Keşfet",
+          eyebrow: "ETKİLEŞİMLİ SİNİRBİLİM KAPISI",
+          headline: "Zihninin İçinde Şu An Neler Ateşleniyor?",
+          subhead: "Bu cam katmanın ardında etkileşimli 3B beyin, 23 gizli sinir devresi ve canlı PubMed bilimi seni bekliyor.",
+          cta: "Hadi Başlayalım — Atlasa Gir →",
+          ctaNote: "Yalnızca eğitim amaçlıdır · Tıbbi tavsiye değildir",
+          unlock: "İçeride keşfet →",
+          fireBtn: "⚡ Sinir Dalgası Ateşle",
+          chatTitle: "NeuroAI Site Rehberi",
+          chatSub: "Platform rehberi · Canlı PubMed atıflı yapay zekâ",
+          clear: "Temizle",
+          sampleTag: "Örnek Rehber · Tanıtım",
+          greeting: "NEUROATLAS’a hoş geldin! Ana düğmenin ardında etkileşimli 3B beyin atlası, 23 bölüm, EEG frekans laboratuvarı, canlı PubMed araması ve uyarlanabilir sınavlar var. Siteyi ya da beyinle ilgili merak ettiğin her şeyi sorabilirsin.",
+          hints: [
+            "Bu sitede neleri keşfedebilirim?",
+            "3B beyin ve EEG laboratuvarı nasıl çalışır?",
+            "Bilimsel kaynaklar nereden geliyor?"
+          ],
+          ph: "Site veya beyin devreleri hakkında sor…",
+          send: "Gönder",
+          stop: "Durdur",
+          sources: "PubMed Kaynakları:",
+          openAction: "Atlasta Aç →",
+          apiOnline: "Python AI Çevrimiçi",
+          apiOffline: "Hazır (Çevrimdışı)",
+          apiChecking: "API kontrol ediliyor…",
+          e429: "Çok fazla istek gönderildi; lütfen biraz bekleyin.",
+          e5: "Yapay zekâ hizmeti geçici olarak kullanılamıyor.",
+          enet: "İnternet bağlantısı yok gibi görünüyor.",
+          eparse: "Sunucudan geçersiz bir yanıt alındı.",
+          eto: "İstek zaman aşımına uğradı. Lütfen tekrar deneyin.",
+          clues: [
+            {
+              label: "01 · 70 ms Tehlike Alarmı",
+              text: "Bilinçli düşünceden milisaniyeler önce tehlikeyi algılayan badem şeklindeki yapı hangisidir?",
+              target: "#atlas"
+            },
+            {
+              label: "02 · Gece Hafıza Kasası",
+              text: "Beynin bugünkü anıları uyku sırasında nasıl uzun süreli belleğe aktarır?",
+              target: "#atlas"
+            },
+            {
+              label: "03 · 10 Hz Sinyali",
+              text: "Gözlerini kapattığında kafatasının arkasında hangi elektriksel ritim yükselir? Sinyal laboratuvarında incele.",
+              target: "#research"
+            }
+          ],
+          footer: "NEUROATLAS · GenHacks 2026 için Narges Bayat tarafından geliştirildi · Yalnızca Eğitim"
+        }
+      };
 
-  <script defer src="/js/data/neuroatlas-data.js"></script>
-  <script defer src="/js/data/neuroatlas-i18n-data.js"></script>
-  <script defer src="/js/data/themes-registry.js"></script>
-  <script defer src="/js/data/ui-i18n.js"></script>
-  <script defer src="/js/core/state.js"></script>
-  <script defer src="/js/core/ui.js"></script>
-  <script defer src="/js/modules/chat.js"></script>
-  <script defer src="/js/modules/atlas.js"></script>
-  <script defer src="/js/modules/brain3d.js"></script>
-  <script defer src="/js/modules/research.js"></script>
-  <script defer src="/js/modules/eeglab.js"></script>
-  <script defer src="/js/modules/learn.js"></script>
-  <script defer src="/js/modules/contact.js"></script>
+      var PALETTES = {
+        prism: ["#00f5d4", "#00bbf9", "#10b981", "#818cf8", "#38bdf8"],
+        aurora: ["#10b981", "#34d399", "#00f5d4", "#38bdf8", "#a7f3d0"],
+        ocean: ["#00bbf9", "#00f5d4", "#3a86ff", "#6366f1", "#90e0ef"]
+      };
+
+      var $ = function (sel) { return document.querySelector(sel); };
+      var lang = "en";
+      var history = [];
+      var activeCtrl = null;
+      var activeClueIdx = -1;
+      var lastStatusState = "checking";
+      var currentPaletteKey = "prism";
+
+      function detectInitialLang() {
+        try {
+          var q = new URLSearchParams(window.location.search).get("lang");
+          if (q && COPY[q]) return q;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("na_lang") || localStorage.getItem("neuroatlas_lang");
+          if (saved && COPY[saved]) return saved;
+        } catch (e) {}
+        return "en";
+      }
+
+      function saveLang(code) {
+        try {
+          localStorage.setItem("na_lang", code);
+          localStorage.setItem("neuroatlas_lang", code);
+        } catch (e) {}
+      }
+
+      function buildAppUrl(hash) {
+        return APP_BASE + "?lang=" + encodeURIComponent(lang) + (hash || "#atlas");
+      }
+
+      function setApiStatus(state) {
+        var dot = $("#statusDot");
+        var txt = $("#statusText");
+        var t = COPY[lang];
+        dot.classList.remove("ok", "err");
+        if (state === "ok") {
+          dot.classList.add("ok");
+          txt.textContent = t.apiOnline;
+        } else if (state === "err") {
+          dot.classList.add("err");
+          txt.textContent = t.apiOffline;
+        } else {
+          txt.textContent = t.apiChecking;
+        }
+      }
+
+      function checkStatus() {
+        var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+        fetch(API_STATUS, ctrl ? { signal: ctrl.signal } : {})
+          .then(function (r) {
+            lastStatusState = r.ok ? "ok" : "err";
+            setApiStatus(lastStatusState);
+          })
+          .catch(function () {
+            lastStatusState = "err";
+            setApiStatus(lastStatusState);
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      function renderClues() {
+        var t = COPY[lang];
+        var host = $("#cluePills");
+        var drawer = $("#clueDrawer");
+        host.textContent = "";
+        drawer.hidden = true;
+        activeClueIdx = -1;
+
+        t.clues.forEach(function (clue, idx) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "clue-pill";
+          btn.setAttribute("aria-expanded", "false");
+
+          var dot = document.createElement("span");
+          dot.className = "clue-dot";
+          dot.setAttribute("aria-hidden", "true");
+          btn.appendChild(dot);
+          btn.appendChild(document.createTextNode(clue.label));
+
+          btn.addEventListener("click", function () {
+            var all = host.querySelectorAll(".clue-pill");
+            if (activeClueIdx === idx) {
+              activeClueIdx = -1;
+              btn.setAttribute("aria-expanded", "false");
+              drawer.hidden = true;
+              return;
+            }
+            all.forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+            activeClueIdx = idx;
+            btn.setAttribute("aria-expanded", "true");
+            $("#clueText").textContent = clue.text;
+            $("#clueLink").href = buildAppUrl(clue.target);
+            drawer.hidden = false;
+          });
+
+          host.appendChild(btn);
+        });
+      }
+
+      function stripOrphanCitations(text) {
+        return String(text || "").replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "").replace(/\s{2,}/g, " ").trim();
+      }
+
+      function appendMsg(role, text, opts) {
+        opts = opts || {};
+        var t = COPY[lang];
+        var box = document.createElement("div");
+        box.className = "msg " + role;
+
+        if (opts.isSample) {
+          var badge = document.createElement("div");
+          badge.className = "sample-badge";
+          badge.textContent = t.sampleTag;
+          box.appendChild(badge);
+          box.appendChild(document.createElement("br"));
+        }
+
+        var cites = Array.isArray(opts.citations) ? opts.citations.filter(function (c) {
+          var id = String((c && (c.pmid || c.PMID || c.id)) || "").replace(/\D/g, "");
+          return Boolean(id);
+        }) : [];
+
+        var cleanText = (role === "bot" && !cites.length) ? stripOrphanCitations(text) : String(text || "");
+        box.appendChild(document.createTextNode(cleanText));
+
+        if (role === "bot" && cites.length) {
+          var srcRow = document.createElement("div");
+          srcRow.className = "msg-sources";
+          var lbl = document.createElement("span");
+          lbl.textContent = t.sources;
+          srcRow.appendChild(lbl);
+
+          cites.slice(0, 5).forEach(function (c) {
+            var pmid = String(c.pmid || c.PMID || c.id).replace(/\D/g, "");
+            var a = document.createElement("a");
+            a.href = "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/";
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = "PMID " + pmid;
+            if (c.title) a.title = String(c.title).slice(0, 140);
+            srcRow.appendChild(a);
+          });
+          box.appendChild(srcRow);
+        }
+
+        if (role === "bot" && opts.action && (opts.action.type === "open_chapter" || opts.action.type === "highlight_region" || opts.action.type === "switch_view")) {
+          var actLink = document.createElement("a");
+          actLink.className = "msg-action";
+          actLink.href = buildAppUrl("#atlas");
+          actLink.textContent = t.openAction;
+          box.appendChild(actLink);
+        }
+
+        var log = $("#chatLog");
+        log.appendChild(box);
+        log.scrollTop = log.scrollHeight;
+        return box;
+      }
+
+      function renderHints() {
+        var t = COPY[lang];
+        var host = $("#chatHints");
+        host.textContent = "";
+        t.hints.forEach(function (q) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = q;
+          b.addEventListener("click", function () { sendQuestion(q); });
+          host.appendChild(b);
+        });
+      }
+
+      function applyLang() {
+        var t = COPY[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+        document.title = t.title;
+
+        document.querySelectorAll("[data-i]").forEach(function (el) {
+          var key = el.getAttribute("data-i");
+          if (t[key] !== undefined) el.textContent = t[key];
+        });
+
+        $("#chatInput").placeholder = t.ph;
+        $("#enterBtn").href = buildAppUrl("#atlas");
+        setApiStatus(lastStatusState);
+
+        document.querySelectorAll("[data-lang]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === lang));
+        });
+
+        renderClues();
+        renderHints();
+
+        if (!$("#chatLog").children.length) {
+          appendMsg("bot", t.greeting, { isSample: true });
+        }
+      }
+
+      function setBusy(on) {
+        $("#sendBtn").style.display = on ? "none" : "inline-block";
+        $("#stopBtn").style.display = on ? "inline-block" : "none";
+        $("#chatInput").disabled = on;
+      }
+
+      async function sendQuestion(rawText) {
+        var msg = String(rawText || "").trim();
+        if (!msg || activeCtrl) return;
+
+        var t = COPY[lang];
+        appendMsg("user", msg);
+        $("#chatInput").value = "";
+        var pending = appendMsg("bot", "…");
+        setBusy(true);
+
+        var ctrl = new AbortController();
+        activeCtrl = ctrl;
+        var abortReason = "";
+        var timer = setTimeout(function () {
+          abortReason = "timeout";
+          ctrl.abort();
+        }, TIMEOUT_MS);
+
+        try {
+          var res = await fetch(API_CHAT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: msg,
+              lang: lang,
+              mode: "chat",
+              history: history.slice(-MAX_HISTORY)
+            }),
+            signal: ctrl.signal
+          });
+
+          if (res.status === 429) throw new Error("e429");
+          if (res.status >= 500) throw new Error("e5");
+          if (!res.ok) throw new Error("eparse");
+
+          var data;
+          try {
+            data = await res.json();
+          } catch (e) {
+            throw new Error("eparse");
+          }
+
+          var reply = String(data.reply || data.answer || data.response || data.text || "").trim();
+          if (!reply) throw new Error("eparse");
+
+          pending.remove();
+          appendMsg("bot", reply, {
+            citations: Array.isArray(data.citations) ? data.citations : [],
+            action: data.action || null
+          });
+
+          history.push({ role: "user", content: msg }, { role: "assistant", content: reply });
+        } catch (err) {
+          pending.remove();
+          if (ctrl.signal.aborted || (err && err.name === "AbortError")) {
+            if (abortReason === "timeout" || ctrl.signal.reason === "timeout") {
+              appendMsg("err", t.eto);
+            }
+            return;
+          }
+          var key = err && err.message;
+          if (!t[key]) {
+            key = (navigator.onLine === false || err instanceof TypeError) ? "enet" : "eparse";
+          }
+          appendMsg("err", t[key]);
+        } finally {
+          clearTimeout(timer);
+          activeCtrl = null;
+          setBusy(false);
+          $("#chatInput").focus();
+        }
+      }
+
+      $("#chatForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        sendQuestion($("#chatInput").value);
+      });
+
+      $("#stopBtn").addEventListener("click", function () {
+        if (activeCtrl) activeCtrl.abort();
+      });
+
+      $("#clearChatBtn").addEventListener("click", function () {
+        $("#chatLog").textContent = "";
+        history = [];
+        appendMsg("bot", COPY[lang].greeting, { isSample: true });
+      });
+
+      document.querySelectorAll("[data-lang]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var next = btn.getAttribute("data-lang");
+          if (!COPY[next] || next === lang) return;
+          lang = next;
+          saveLang(lang);
+          $("#chatLog").textContent = "";
+          history = [];
+          applyLang();
+        });
+      });
+
+      lang = detectInitialLang();
+      applyLang();
+      checkStatus();
+
+      /* ==============================================================
+         Full-Viewport Rich 3D Neural Network (Tall Vertical Strands)
+         ============================================================== */
+      var canvas = $("#neuralNet");
+      var ctx = canvas.getContext("2d");
+      var W = 0, H = 0;
+      var nodes = [], edges = [], pulses = [], waves = [];
+      var yaw = 0.25, pitch = 0.14;
+      var pointerNDC = { x: -9, y: -9, shiftX: 0, shiftY: 0 };
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function buildNetwork() {
+        nodes = [];
+        edges = [];
+        pulses = [];
+
+        var targetCount = W < 640 ? 120 : 225;
+        var pal = PALETTES[currentPaletteKey];
+
+        for (var i = 0; i < targetCount; i++) {
+          var side = (i % 2 === 0 ? 1 : -1);
+          var u = Math.random() * Math.PI * 2;
+          var v = Math.acos(2 * Math.random() - 1);
+          var r = 0.38 + Math.random() * 0.74;
+
+          var nx = side * 0.23 + Math.sin(v) * Math.cos(u) * r * 0.90;
+          var ny = Math.sin(v) * Math.sin(u) * r * 1.22;
+          var nz = Math.cos(v) * r * 0.85;
+
+          nodes.push({
+            bx: nx,
+            by: ny,
+            bz: nz,
+            phase: Math.random() * Math.PI * 2,
+            colorIdx: i % pal.length,
+            boost: 1,
+            sx: 0,
+            sy: 0,
+            sz: 0,
+            scale: 1
+          });
+        }
+
+        for (var a = 0; a < nodes.length; a++) {
+          var linksForNode = 0;
+          for (var b = a + 1; b < nodes.length; b++) {
+            var dx = nodes[a].bx - nodes[b].bx;
+            var dy = (nodes[a].by - nodes[b].by) * 0.78;
+            var dz = nodes[a].bz - nodes[b].bz;
+            var dist2 = dx * dx + dy * dy + dz * dz;
+            if (dist2 < 0.22 && linksForNode < 8) {
+              edges.push([a, b]);
+              linksForNode++;
+              if (pulses.length < 78 && Math.random() < 0.22) {
+                pulses.push({
+                  a: a,
+                  b: b,
+                  t: Math.random(),
+                  v: 0.008 + Math.random() * 0.015,
+                  colorIdx: (a + b) % pal.length
+                });
+              }
+            }
+          }
+        }
+      }
+
+      function resizeCanvas() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var prevW = W;
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!nodes.length || Math.abs(W - prevW) > 180) {
+          buildNetwork();
+        }
+      }
+
+      function projectNode(n, t) {
+        var ay = yaw + pointerNDC.shiftX;
+        var ax = pitch + pointerNDC.shiftY;
+        var cy = Math.cos(ay), sy = Math.sin(ay);
+        var cx = Math.cos(ax), sx = Math.sin(ax);
+
+        var yDrift = n.by + Math.sin(t * 0.8 + n.phase) * 0.025;
+        var x1 = n.bx * cy + n.bz * sy;
+        var z1 = -n.bx * sy + n.bz * cy;
+        var y2 = yDrift * cx - z1 * sx;
+        var z2 = yDrift * sx + z1 * cx;
+
+        var persp = 2.15 / (2.75 - z2);
+        var spreadX = Math.max(W * 0.56, 360);
+        var spreadY = Math.max(H * 0.76, 480);
+
+        n.sx = W * 0.5 + x1 * spreadX * persp;
+        n.sy = H * 0.5 + y2 * spreadY * persp;
+        n.sz = z2;
+        n.scale = persp;
+      }
+
+      function triggerNeuralSurge() {
+        if (!nodes.length) return;
+        var origin = nodes[(Math.random() * nodes.length) | 0];
+        waves.push({
+          ox: origin.bx,
+          oy: origin.by,
+          oz: origin.bz,
+          radius: 0,
+          maxRadius: 3.4,
+          speed: 0.048,
+          hit: {}
+        });
+
+        var heroGlass = $("#heroGlass");
+        heroGlass.classList.add("surging");
+        setTimeout(function () {
+          heroGlass.classList.remove("surging");
+        }, 1400);
+
+        var pal = PALETTES[currentPaletteKey];
+        for (var i = 0; i < Math.min(32, edges.length); i++) {
+          var e = edges[(Math.random() * edges.length) | 0];
+          pulses.push({
+            a: e[0],
+            b: e[1],
+            t: 0,
+            v: 0.024 + Math.random() * 0.02,
+            colorIdx: i % pal.length,
+            temp: true
+          });
+        }
+      }
+
+      var tick = 0;
+      function drawScene() {
+        tick += 0.022;
+        if (!reducedMotion) {
+          yaw += 0.0022;
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        var pal = PALETTES[currentPaletteKey];
+
+        waves = waves.filter(function (w) {
+          w.radius += w.speed;
+          for (var i = 0; i < nodes.length; i++) {
+            if (w.hit[i]) continue;
+            var dx = nodes[i].bx - w.ox;
+            var dy = nodes[i].by - w.oy;
+            var dz = nodes[i].bz - w.oz;
+            var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d <= w.radius) {
+              w.hit[i] = true;
+              nodes[i].boost = 2.6;
+            }
+          }
+          return w.radius < w.maxRadius;
+        });
+
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          projectNode(n, tick);
+          if (pointerNDC.x > 0) {
+            var pdx = n.sx - pointerNDC.x;
+            var pdy = n.sy - pointerNDC.y;
+            if (pdx * pdx + pdy * pdy < 5200) {
+              n.boost = Math.max(n.boost, 2.05);
+            }
+          }
+          if (n.boost > 1.01) {
+            n.boost += (1 - n.boost) * 0.06;
+          }
+        }
+
+        ctx.lineWidth = 1.1;
+        for (var eIdx = 0; eIdx < edges.length; eIdx++) {
+          var na = nodes[edges[eIdx][0]];
+          var nb = nodes[edges[eIdx][1]];
+          var depth = (na.sz + nb.sz) * 0.5;
+          var activeBoost = Math.max(na.boost, nb.boost);
+          var alpha = (0.12 + 0.26 * ((depth + 1) * 0.5)) * (activeBoost > 1.3 ? 1.9 : 1);
+          ctx.strokeStyle = activeBoost > 1.65 ? "#a7f3d0" : pal[eIdx % pal.length];
+          ctx.globalAlpha = Math.min(0.72, Math.max(0.08, alpha));
+          ctx.beginPath();
+          ctx.moveTo(na.sx, na.sy);
+          ctx.lineTo(nb.sx, nb.sy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        for (var k = 0; k < nodes.length; k++) {
+          var nd = nodes[k];
+          var baseR = (2.1 + 2.3 * nd.scale) * nd.boost;
+          var col = nd.boost > 1.55 ? "#ffffff" : pal[nd.colorIdx];
+
+          ctx.fillStyle = nd.boost > 1.4 ? "#7dd3fc" : pal[nd.colorIdx];
+          ctx.globalAlpha = nd.boost > 1.3 ? 0.36 : 0.18;
+          ctx.beginPath();
+          ctx.arc(nd.sx, nd.sy, baseR * 2.35, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = col;
+          ctx.globalAlpha = Math.min(1, 0.58 + 0.4 * ((nd.sz + 1) * 0.5));
+          ctx.beginPath();
+          ctx.arc(nd.sx, nd.sy, baseR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        pulses = pulses.filter(function (p) {
+          p.t += p.v;
+          if (p.t >= 1) {
+            if (p.temp) return false;
+            p.t = 0;
+          }
+          var s = nodes[p.a];
+          var d = nodes[p.b];
+          var px = s.sx + (d.sx - s.sx) * p.t;
+          var py = s.sy + (d.sy - s.sy) * p.t;
+          var col = pal[p.colorIdx % pal.length];
+
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.42;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.96;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          return true;
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function loop() {
+        drawScene();
+        requestAnimationFrame(loop);
+      }
+
+      $("#firePulseBtn").addEventListener("click", triggerNeuralSurge);
+
+      document.querySelectorAll(".swatch").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = btn.getAttribute("data-pal");
+          if (!PALETTES[p]) return;
+          currentPaletteKey = p;
+          document.querySelectorAll(".swatch").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          triggerNeuralSurge();
+        });
+      });
+
+      window.addEventListener("pointermove", function (e) {
+        pointerNDC.x = e.clientX;
+        pointerNDC.y = e.clientY;
+        pointerNDC.shiftX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.42;
+        pointerNDC.shiftY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.24;
+        if (reducedMotion) drawScene();
+      }, { passive: true });
+
+      resizeCanvas();
+      window.addEventListener("resize", function () {
+        resizeCanvas();
+        if (reducedMotion) drawScene();
+      });
+
+      if (reducedMotion) {
+        drawScene();
+      } else {
+        loop();
+        setTimeout(triggerNeuralSurge, 1500);
+        setInterval(triggerNeuralSurge, AUTO_SURGE_MS);
+      }
+    })();
+  </script>
 </body>
 </html>

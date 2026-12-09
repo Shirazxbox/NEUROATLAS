@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Core UI Shell, Hash Routing, Real API Status, Judge Demo & PWA
+   NEUROATLAS — Core UI Shell, PushState Routing & Deep Links, Real API Status,
+   Guided Demo Guard & PWA Registration
    ========================================================================== */
 
 (function () {
@@ -19,12 +20,17 @@
   } = NEURO;
 
   const VALID_VIEWS = new Set(["home", "atlas", "research", "learn", "built", "about", "contact"]);
+  const VALID_SUBS = {
+    research: new Set(["pubmed", "eeg", "discover", "methods", "sources"]),
+    learn: new Set(["flashquiz", "map", "glossary", "workspace"])
+  };
 
   let lastStatusState = "checking";
   let lastFocusedBeforeDrawer = null;
   let demoRunning = false;
-  let demoTimers = [];
+  let demoAbortCtrl = null;
   let chatPanelInViewport = false;
+  let currentSubByView = { research: "pubmed", learn: "flashquiz" };
 
   /* ========================================================================
      1. Mobile Slide-Out Drawer with Keyboard Focus Trap
@@ -85,7 +91,7 @@
   }
 
   /* ========================================================================
-     2. View, URL Hash Routing & Sub-Tab Navigation
+     2. View, PushState History & Deep-Link Hash Routing
      ======================================================================== */
 
   const fabEl = document.getElementById("fabChat");
@@ -99,21 +105,84 @@
     fabEl.classList.toggle("is-typing-hide", hideForChat || document.activeElement === chatInputEl);
   }
 
-  function syncUrlHash(viewName) {
+  function parseRouteHash(rawHash) {
+    const clean = String(rawHash || "").replace(/^#/, "").trim().toLowerCase();
+    if (!clean) return { view: "home", sub: null, chapterId: null };
+
+    const parts = clean.split("/").filter(Boolean);
+    if (parts[0] === "chapter" && parts[1]) {
+      const chId = parts[1].padStart(2, "0");
+      return {
+        view: "atlas",
+        sub: null,
+        chapterId: NEURO.isValidChapterId && NEURO.isValidChapterId(chId) ? chId : null
+      };
+    }
+
+    const view = VALID_VIEWS.has(parts[0]) ? parts[0] : "home";
+    if (view === "atlas" && parts[1]) {
+      const rawCh = parts[1] === "chapter" ? parts[2] : parts[1];
+      const chId = rawCh ? String(rawCh).padStart(2, "0") : null;
+      return {
+        view: "atlas",
+        sub: null,
+        chapterId: chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId) ? chId : null
+      };
+    }
+
+    if (VALID_SUBS[view] && parts[1] && VALID_SUBS[view].has(parts[1])) {
+      return { view, sub: parts[1], chapterId: null };
+    }
+
+    return { view, sub: null, chapterId: null };
+  }
+
+  function formatRouteHash(viewName, extra = {}) {
+    if (viewName === "home") return "";
+    if (viewName === "atlas") {
+      const chId = extra.chapterId || (NEURO.getModule("atlas").getActiveChapterId ? NEURO.getModule("atlas").getActiveChapterId() : null);
+      if (chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId)) {
+        return `#atlas/chapter/${chId}`;
+      }
+      return "#atlas";
+    }
+    if (VALID_SUBS[viewName]) {
+      const sub = extra.sub || currentSubByView[viewName];
+      if (sub && VALID_SUBS[viewName].has(sub)) {
+        return `#${viewName}/${sub}`;
+      }
+    }
+    return `#${viewName}`;
+  }
+
+  function pushUrlHash(targetHash) {
+    if (demoRunning) return;
     try {
-      const nextUrl =
-        viewName === "home"
-          ? window.location.pathname + window.location.search
-          : `#${viewName}`;
-      if ((window.location.hash || "") !== (viewName === "home" ? "" : `#${viewName}`)) {
-        history.replaceState(null, "", nextUrl);
+      const base = window.location.pathname + window.location.search;
+      const nextUrl = targetHash ? base + targetHash : base;
+      const curHash = window.location.hash || "";
+      if (curHash !== targetHash) {
+        history.pushState(null, "", nextUrl);
       }
     } catch {
       // Ignore restricted history errors
     }
   }
 
-  function switchView(name, updateHash = true) {
+  function switchSubTab(viewName, subName, updateHash = false) {
+    const viewEl = document.getElementById("view-" + viewName);
+    if (!viewEl) return;
+    if (VALID_SUBS[viewName] && VALID_SUBS[viewName].has(subName)) {
+      currentSubByView[viewName] = subName;
+    }
+    viewEl.querySelectorAll(".sub-tab").forEach((b) => b.classList.toggle("active", b.dataset.sub === subName));
+    viewEl.querySelectorAll(".sub-panel").forEach((p) => p.classList.toggle("active", p.id === "sub-" + subName));
+    if (updateHash && NEURO.getActiveView() === viewName) {
+      pushUrlHash(formatRouteHash(viewName, { sub: subName }));
+    }
+  }
+
+  function switchView(name, updateHash = true, routeOpts = {}) {
     const clean = String(name || "").trim().toLowerCase();
     if (!VALID_VIEWS.has(clean)) return;
     const target = document.getElementById("view-" + clean);
@@ -125,18 +194,30 @@
     document.querySelectorAll(".drawer-link").forEach((el) => el.classList.toggle("active", el.dataset.view === clean));
     closeDrawer();
 
-    if (updateHash) syncUrlHash(clean);
+    if (routeOpts.sub && VALID_SUBS[clean] && VALID_SUBS[clean].has(routeOpts.sub)) {
+      switchSubTab(clean, routeOpts.sub, false);
+    }
+
+    if (clean === "atlas" && routeOpts.chapterId) {
+      const atlasMod = NEURO.getModule("atlas");
+      if (atlasMod.openChapterById) {
+        atlasMod.openChapterById(routeOpts.chapterId, false);
+      }
+    }
+
+    if (updateHash) {
+      pushUrlHash(formatRouteHash(clean, routeOpts));
+    }
+
     if (clean === "home") setTimeout(initConnectome, 30);
     syncFabVisibility();
     NEURO.notifyViewChange(clean);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }
 
-  function switchSubTab(viewName, subName) {
-    const viewEl = document.getElementById("view-" + viewName);
-    if (!viewEl) return;
-    viewEl.querySelectorAll(".sub-tab").forEach((b) => b.classList.toggle("active", b.dataset.sub === subName));
-    viewEl.querySelectorAll(".sub-panel").forEach((p) => p.classList.toggle("active", p.id === "sub-" + subName));
+  function applyRouteFromLocation() {
+    const route = parseRouteHash(window.location.hash);
+    switchView(route.view, false, route);
   }
 
   function jumpToChat() {
@@ -152,13 +233,8 @@
     }, 60);
   }
 
-  window.addEventListener("hashchange", () => {
-    const h = window.location.hash.replace(/^#/, "").trim().toLowerCase();
-    const viewName = VALID_VIEWS.has(h) ? h : "home";
-    if (viewName !== NEURO.getActiveView()) {
-      switchView(viewName, false);
-    }
-  });
+  window.addEventListener("hashchange", applyRouteFromLocation);
+  window.addEventListener("popstate", applyRouteFromLocation);
 
   document.querySelectorAll(".nav-tab, .drawer-link").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.view, true));
@@ -166,10 +242,10 @@
 
   document.querySelectorAll(".sub-tabs").forEach((group) => {
     const pv = group.closest(".view");
+    const viewName = pv ? pv.id.replace(/^view-/, "") : "";
     group.querySelectorAll(".sub-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
-        group.querySelectorAll(".sub-tab").forEach((b) => b.classList.toggle("active", b === btn));
-        pv.querySelectorAll(".sub-panel").forEach((p) => p.classList.toggle("active", p.id === "sub-" + btn.dataset.sub));
+        switchSubTab(viewName, btn.dataset.sub, true);
       });
     });
   });
@@ -201,6 +277,11 @@
     );
     obs.observe(chatPanelEl);
   }
+
+  NEURO.onChapterHashSync = (chapterId) => {
+    if (NEURO.getActiveView() !== "atlas" || demoRunning) return;
+    pushUrlHash(formatRouteHash("atlas", { chapterId }));
+  };
 
   /* ========================================================================
      3. Interactive Neural Connectome Canvas
@@ -485,7 +566,8 @@
 
   function getResumeTargetChapterId() {
     const st = NEURO.getLearningState();
-    return st.lastChapterId || st.recommendedChapterId || (st.readChapters[0] || null);
+    const studied = st.studiedChapters || st.readChapters || [];
+    return st.lastChapterId || st.recommendedChapterId || (studied[0] || null);
   }
 
   function renderResumeBar() {
@@ -499,6 +581,7 @@
     if (!hasProg) return;
 
     const st = NEURO.getLearningState();
+    const studied = st.studiedChapters || st.readChapters || [];
     const targetId = getResumeTargetChapterId() || "01";
     const chapters = DATA.CHAPTERS || [];
     const chObj = chapters.find((c) => c.id === targetId);
@@ -506,20 +589,14 @@
     const quizCount = Object.keys(st.completedQuizzes || {}).length;
     if (resumeTextEl) {
       const chLabel = meta ? `${targetId} · ${meta.title}` : `Chapter ${targetId}`;
-      resumeTextEl.textContent = `${chLabel} · ${st.readChapters.length}/${chapters.length} ${t("chaptersReadUnit")} · ${quizCount} quiz`;
+      resumeTextEl.textContent = `${chLabel} · ${studied.length}/${chapters.length} ${t("chaptersReadUnit")} · ${quizCount} quiz`;
     }
   }
 
   function openResumeTarget() {
     const targetId = getResumeTargetChapterId();
     if (!targetId) return;
-    const chapters = DATA.CHAPTERS || [];
-    const idx = chapters.findIndex((c) => c.id === targetId);
-    switchView("atlas");
-    const atlasMod = NEURO.getModule("atlas");
-    if (atlasMod.openChapter && idx >= 0) {
-      atlasMod.openChapter(idx);
-    }
+    switchView("atlas", true, { chapterId: targetId });
   }
 
   if (resumeOpenBtn) resumeOpenBtn.addEventListener("click", openResumeTarget);
@@ -533,7 +610,7 @@
   }
 
   /* ========================================================================
-     7. Guided 60-Second Judge Demo (Hands-Free: Atlas -> PubMed/AI -> Quiz)
+     7. Guided Judge Demo (Demo-Guarded + Controlled Async Await/Timeout)
      ======================================================================== */
 
   const heroDemoBtn = document.getElementById("heroDemoBtn");
@@ -541,86 +618,97 @@
   const demoBannerTextEl = document.getElementById("demoBannerText");
   const demoStopBtn = document.getElementById("demoStopBtn");
 
-  function clearDemoTimers() {
-    demoTimers.forEach((id) => clearTimeout(id));
-    demoTimers = [];
+  function delayWithAbort(ms, signal) {
+    return new Promise((resolve) => {
+      if (signal && signal.aborted) return resolve(false);
+      const id = setTimeout(() => resolve(true), ms);
+      if (signal) {
+        signal.addEventListener("abort", () => {
+          clearTimeout(id);
+          resolve(false);
+        }, { once: true });
+      }
+    });
+  }
+
+  async function awaitBounded(maybePromise, maxMs, signal) {
+    if (!maybePromise || typeof maybePromise.then !== "function") {
+      return delayWithAbort(Math.min(maxMs, 3500), signal);
+    }
+    await Promise.race([
+      Promise.resolve(maybePromise).catch(() => null),
+      delayWithAbort(maxMs, signal)
+    ]);
+    return !(signal && signal.aborted);
   }
 
   function stopDemo(silent = false) {
-    clearDemoTimers();
+    if (demoAbortCtrl) {
+      demoAbortCtrl.abort();
+      demoAbortCtrl = null;
+    }
     demoRunning = false;
+    if (NEURO.setDemoActive) NEURO.setDemoActive(false);
+    const chatMod = NEURO.getModule("chat");
+    if (chatMod.cancelActiveRequest) chatMod.cancelActiveRequest();
     if (demoBannerEl) demoBannerEl.hidden = true;
     if (heroDemoBtn) heroDemoBtn.textContent = t("heroDemoBtn");
     if (!silent) showToast(t("demoCompleted"));
   }
 
-  function scheduleDemoStep(delayMs, fn) {
-    const id = setTimeout(() => {
-      if (!demoRunning) return;
-      fn();
-    }, delayMs);
-    demoTimers.push(id);
-  }
-
-  function startDemo() {
+  async function startDemo() {
     if (demoRunning) {
       stopDemo(true);
       return;
     }
     demoRunning = true;
+    if (NEURO.setDemoActive) NEURO.setDemoActive(true);
+    demoAbortCtrl = new AbortController();
+    const { signal } = demoAbortCtrl;
+
     if (heroDemoBtn) heroDemoBtn.textContent = t("heroDemoStopBtn");
     if (demoBannerEl) demoBannerEl.hidden = false;
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep1");
 
-    // Step 1 (0s): Open Atlas Chapter 10 (Hippocampus & Memory)
-    switchView("atlas");
-    const atlasMod = NEURO.getModule("atlas");
-    if (atlasMod.openChapterById) atlasMod.openChapterById("10");
+    // Step 1: Open Atlas Chapter 10 (without recording fake study)
+    switchView("atlas", false, { chapterId: "10" });
+    if (!(await delayWithAbort(5000, signal))) return;
 
-    // Step 2 (6s): Highlight Hippocampus in 3D Brain Explorer
-    scheduleDemoStep(6000, () => {
-      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep2");
-      const brainMod = NEURO.getModule("brain3d");
-      if (brainMod.highlightRegion) brainMod.highlightRegion("hippocampus");
-    });
+    // Step 2: Highlight Hippocampus in 3D Brain Explorer
+    if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep2");
+    const brainMod = NEURO.getModule("brain3d");
+    if (brainMod.highlightRegion) brainMod.highlightRegion("hippocampus");
+    if (!(await delayWithAbort(6500, signal))) return;
 
-    // Step 3 (15s): Query live NCBI PubMed in Research tab
-    scheduleDemoStep(15000, () => {
-      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep3");
-      switchView("research");
-      switchSubTab("research", "pubmed");
-      const resMod = NEURO.getModule("research");
-      if (resMod.runPreset) resMod.runPreset("hippocampus memory");
-    });
+    // Step 3: Query live NCBI PubMed in Research tab and wait up to 9s for results
+    if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep3");
+    switchView("research", false, { sub: "pubmed" });
+    const resMod = NEURO.getModule("research");
+    if (resMod.runPreset) {
+      await awaitBounded(resMod.runPreset("hippocampus memory"), 9000, signal);
+    }
+    if (signal.aborted || !(await delayWithAbort(3500, signal))) return;
 
-    // Step 4 (25s): Ask NeuroAI with PubMed evidence on Home
-    scheduleDemoStep(25000, () => {
-      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
-      jumpToChat();
-      const chatMod = NEURO.getModule("chat");
-      if (chatMod.runDemoSample) {
-        chatMod.runDemoSample(lastStatusState === "online" || lastStatusState === "degraded");
-      }
-    });
+    // Step 4: Ask NeuroAI (labeled sample fallback if offline/error)
+    if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
+    jumpToChat();
+    const chatMod = NEURO.getModule("chat");
+    const apiAlive = lastStatusState === "online" || lastStatusState === "degraded";
+    if (chatMod.runDemoSample) {
+      await awaitBounded(chatMod.runDemoSample(apiAlive, { signal }), 12000, signal);
+    }
+    if (signal.aborted || !(await delayWithAbort(3500, signal))) return;
 
-    // Step 5 (39s): Open Learning Lab & trigger Chapter 10 Quiz automatically
-    scheduleDemoStep(39000, () => {
-      if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep5");
-      switchView("learn");
-      switchSubTab("learn", "flashquiz");
-      const learnMod = NEURO.getModule("learn");
-      if (
-        learnMod.startChapterQuiz &&
-        (lastStatusState === "online" || lastStatusState === "degraded")
-      ) {
-        learnMod.startChapterQuiz("10");
-      }
-    });
+    // Step 5: Open Learning Lab & show Chapter 10 quiz
+    if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep5");
+    switchView("learn", false, { sub: "flashquiz" });
+    const learnMod = NEURO.getModule("learn");
+    if (learnMod.startChapterQuiz && apiAlive) {
+      await awaitBounded(learnMod.startChapterQuiz("10"), 10000, signal);
+    }
+    if (signal.aborted || !(await delayWithAbort(4500, signal))) return;
 
-    // End cleanly at ~54s
-    scheduleDemoStep(54000, () => {
-      stopDemo(false);
-    });
+    stopDemo(false);
   }
 
   if (heroDemoBtn) heroDemoBtn.addEventListener("click", startDemo);
@@ -660,7 +748,8 @@
           desc: m.subtitle + " · " + c.intro,
           raw: c.title + " " + c.intro + " " + (c.key || []).join(" "),
           view: "atlas",
-          ch: i
+          ch: i,
+          chapterId: c.id
         });
       });
 
@@ -723,13 +812,9 @@
         btn.addEventListener("click", () => {
           const item = hits[k];
           box.hidden = true;
-          switchView(item.view);
-          if (item.sub) switchSubTab(item.view, item.sub);
+          switchView(item.view, true, { sub: item.sub, chapterId: item.chapterId });
 
-          if (item.view === "atlas" && Number.isInteger(item.ch)) {
-            const atlasMod = NEURO.getModule("atlas");
-            if (atlasMod.openChapter) atlasMod.openChapter(item.ch);
-          } else if (item.sub === "glossary" && item.term) {
+          if (item.sub === "glossary" && item.term) {
             const learnMod = NEURO.getModule("learn");
             if (learnMod.focusGlossary) learnMod.focusGlossary(item.term);
           } else if (item.sub === "methods" && Number.isInteger(item.methodIdx)) {
@@ -819,8 +904,5 @@
   initGlobalSearch();
   checkApiStatus();
 
-  const initialHash = window.location.hash.replace(/^#/, "").trim().toLowerCase();
-  if (VALID_VIEWS.has(initialHash) && initialHash !== "home") {
-    switchView(initialHash, false);
-  }
+  applyRouteFromLocation();
 })();

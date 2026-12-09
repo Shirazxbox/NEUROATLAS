@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Chat Module (Evidence-Led NeuroAI + Whitelisted Actions + Voice)
+   NEUROATLAS — Chat Module (Evidence-Led NeuroAI + Whitelisted Actions +
+   Citation Guard + Abortable Requests + Voice)
    ========================================================================== */
 
 (function () {
@@ -26,11 +27,24 @@
   let chatHistory = [];
   let recognition = null;
   let isListening = false;
+  let activeChatCtrl = null;
 
   function autoResizeInput() {
     if (!chatInput) return;
     chatInput.style.height = "auto";
     chatInput.style.height = Math.min(chatInput.scrollHeight, 132) + "px";
+  }
+
+  function sampleBadgeText(isOfflineDemo = false) {
+    const lang = NEURO.getLang();
+    if (isOfflineDemo) {
+      if (lang === "fa") return "نمونه دمو (آفلاین · غیرزنده)";
+      if (lang === "tr") return "Çevrimdışı Demo Örneği";
+      return "Sample Demo Output (Offline Fallback)";
+    }
+    if (lang === "fa") return "نمونه پاسخ آموزشی";
+    if (lang === "tr") return "Örnek Eğitim Yanıtı";
+    return "Sample Educational Example";
   }
 
   function localizeArticleType(articleType, lang) {
@@ -60,6 +74,25 @@
       );
     }
     return clean;
+  }
+
+  function sanitizeAnswerCitations(raw, citations = []) {
+    const maxN = Array.isArray(citations) ? citations.length : 0;
+    return String(raw || "")
+      .replace(/\[(\s*\d+(?:\s*[-,]\s*\d+)*\s*)\]/g, (full, inner) => {
+        if (maxN === 0) return "";
+        const kept = [];
+        inner.split(",").forEach((part) => {
+          const n = Number(part.trim());
+          if (Number.isInteger(n) && n >= 1 && n <= maxN && !kept.includes(n)) {
+            kept.push(n);
+          }
+        });
+        return kept.length ? `[${kept.join(", ")}]` : "";
+      })
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\s+([.,;:!?،؛])/g, "$1")
+      .trim();
   }
 
   function formatInlineMarkdown(escapedLine, citations = []) {
@@ -224,9 +257,7 @@
     if (type === "open_chapter") {
       const chId = String(action.chapterId || "").trim().padStart(2, "0");
       if (!NEURO.isValidChapterId(chId)) return "";
-      NEURO.switchView("atlas");
-      const atlasMod = NEURO.getModule("atlas");
-      if (atlasMod.openChapterById) atlasMod.openChapterById(chId);
+      NEURO.switchView("atlas", true, { chapterId: chId });
       return `${t("actionExecuted")} ${t("chapterWord")} ${chId}`;
     }
 
@@ -247,8 +278,7 @@
     }
 
     if (type === "start_quiz") {
-      NEURO.switchView("learn");
-      NEURO.switchSubTab("learn", "flashquiz");
+      NEURO.switchView("learn", true, { sub: "flashquiz" });
       const chId = action.chapterId ? String(action.chapterId).trim().padStart(2, "0") : null;
       const learnMod = NEURO.getModule("learn");
       if (learnMod.startChapterQuiz && chId && NEURO.isValidChapterId(chId)) {
@@ -270,7 +300,14 @@
 
   function appendMessage(role, content, options = {}) {
     if (!chatMessages) return null;
-    const { meta = "", citations = [], evidenceStatus = "", actionLabel = "", allowSpeak = false } = options;
+    const {
+      meta = "",
+      citations = [],
+      evidenceStatus = "",
+      actionLabel = "",
+      allowSpeak = false,
+      sampleLabel = ""
+    } = options;
     const box = document.createElement("div");
     box.className = `msg ${role === "user" ? "user" : "bot"}`;
 
@@ -278,14 +315,18 @@
       box.textContent = content;
     } else {
       const cleanCites = sanitizeCitations(citations);
-      let html = formatBotMarkdown(content, cleanCites);
+      const safeContent = sanitizeAnswerCitations(content, cleanCites);
+      let html = sampleLabel
+        ? `<div class="tag" style="margin-bottom:6px">${escapeHtml(sampleLabel)}</div>`
+        : "";
+      html += formatBotMarkdown(safeContent, cleanCites);
       html += buildCitationsHtml(cleanCites, evidenceStatus);
       if (actionLabel) {
         html += `<div class="action-pill">${escapeHtml(actionLabel)}</div>`;
       }
       box.innerHTML = html;
 
-      if (allowSpeak && "speechSynthesis" in window && content) {
+      if (allowSpeak && "speechSynthesis" in window && safeContent) {
         const speakBtn = document.createElement("button");
         speakBtn.type = "button";
         speakBtn.className = "speak-msg-btn";
@@ -296,7 +337,7 @@
             window.speechSynthesis.cancel();
             return;
           }
-          const utter = new SpeechSynthesisUtterance(String(content).replace(/[#*`]/g, ""));
+          const utter = new SpeechSynthesisUtterance(String(safeContent).replace(/[#*`]/g, ""));
           const langMap = { en: "en-US", fa: "fa-IR", tr: "tr-TR" };
           utter.lang = langMap[NEURO.getLang()] || "en-US";
           window.speechSynthesis.speak(utter);
@@ -317,7 +358,7 @@
     return box;
   }
 
-  function renderStarterExample() {
+  function renderStarterExample(isOfflineDemo = false) {
     if (!chatMessages) return;
     appendMessage("bot", t("welcomeMsg"));
     appendMessage("user", t("starterUserQ"));
@@ -326,6 +367,7 @@
     const box = document.createElement("div");
     box.className = "msg bot";
     box.innerHTML =
+      `<div class="tag" style="margin-bottom:6px">${escapeHtml(sampleBadgeText(isOfflineDemo))}</div>` +
       formatBotMarkdown(t("starterBotA").replace("[1]", ""), []) +
       `<div class="cite-list"><a class="cite-item" href="https://www.ncbi.nlm.nih.gov/books/NBK482171/" target="_blank" rel="noopener noreferrer"><span class="cite-num">[1]</span><span class="cite-body"><strong>${escapeHtml(
         t("starterCitationTitle")
@@ -339,7 +381,7 @@
     if (!chatMessages) return;
     chatMessages.innerHTML = "";
     if (chatHistory.length === 0) {
-      renderStarterExample();
+      renderStarterExample(false);
       return;
     }
     chatHistory.forEach((m) =>
@@ -368,9 +410,16 @@
     });
   }
 
+  function cancelActiveRequest() {
+    if (activeChatCtrl) {
+      activeChatCtrl.abort();
+      activeChatCtrl = null;
+    }
+  }
+
   async function sendMessage(rawText, options = {}) {
     const text = String(rawText || "").trim().slice(0, 2000);
-    if (!text || !sendBtn || sendBtn.disabled) return;
+    if (!text || !sendBtn || sendBtn.disabled) return false;
 
     if (chatHistory.length === 0 && chatMessages) {
       chatMessages.innerHTML = "";
@@ -391,6 +440,14 @@
     sendBtn.disabled = true;
     const typingEl = appendMessage("bot", t("thinking"));
 
+    const ctrl = new AbortController();
+    activeChatCtrl = ctrl;
+    const timeoutId = setTimeout(() => ctrl.abort(), 30000);
+    if (options.signal) {
+      if (options.signal.aborted) ctrl.abort();
+      else options.signal.addEventListener("abort", () => ctrl.abort(), { once: true });
+    }
+
     try {
       const payload = {
         message: text,
@@ -405,51 +462,56 @@
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: ctrl.signal
       });
       const data = await res.json();
       if (typingEl) typingEl.remove();
 
       if (!res.ok) {
         appendMessage("bot", data.error || t("chatErrorFallback"));
-      } else {
-        const reply = data.answer || data.reply || "";
-        const citations = sanitizeCitations(data.citations);
-        const evidenceStatus = data.evidenceStatus || "";
-        const actionLabel = data.action ? executeWhitelistedAction(data.action) : "";
-        const meta = data.provider ? `NeuroAI · ${data.provider}` : "";
-
-        chatHistory.push({ role: "user", content: text });
-        chatHistory.push({
-          role: "assistant",
-          content: reply,
-          meta,
-          citations,
-          evidenceStatus,
-          actionLabel
-        });
-        appendMessage("bot", reply, {
-          meta,
-          citations,
-          evidenceStatus,
-          actionLabel,
-          allowSpeak: true
-        });
+        return false;
       }
-    } catch {
+
+      const citations = sanitizeCitations(data.citations);
+      const reply = sanitizeAnswerCitations(data.answer || data.reply || "", citations);
+      const evidenceStatus = data.evidenceStatus || "";
+      const actionLabel = data.action ? executeWhitelistedAction(data.action) : "";
+      const meta = data.provider ? `NeuroAI · ${data.provider}` : "";
+
+      chatHistory.push({ role: "user", content: text });
+      chatHistory.push({
+        role: "assistant",
+        content: reply,
+        meta,
+        citations,
+        evidenceStatus,
+        actionLabel
+      });
+      appendMessage("bot", reply, {
+        meta,
+        citations,
+        evidenceStatus,
+        actionLabel,
+        allowSpeak: true
+      });
+      return true;
+    } catch (err) {
       if (typingEl) typingEl.remove();
+      if (ctrl.signal.aborted && options.isDemo) {
+        return false;
+      }
       appendMessage("bot", t("chatErrorFallback"));
+      return false;
     } finally {
+      clearTimeout(timeoutId);
+      if (activeChatCtrl === ctrl) activeChatCtrl = null;
       sendBtn.disabled = false;
-      if (chatInput && window.innerWidth > 1024) {
+      if (chatInput && window.innerWidth > 1024 && !options.isDemo) {
         chatInput.focus();
       }
     }
   }
-
-  /* ========================================================================
-     Web Speech API Voice Input (Optional, Explicit Click Only)
-     ======================================================================== */
 
   function initVoiceInput() {
     if (!voiceMicBtn) return;
@@ -540,6 +602,7 @@
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
+      cancelActiveRequest();
       chatHistory = [];
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       renderMessages();
@@ -569,22 +632,28 @@
     });
   }
 
-  function runDemoSample(isAiAvailable) {
+  async function runDemoSample(isAiAvailable, opts = {}) {
     if (isAiAvailable) {
-      sendMessage(t("starterUserQ"), { keepInput: true });
-      return;
+      const ok = await sendMessage(t("starterUserQ"), {
+        keepInput: true,
+        isDemo: true,
+        signal: opts.signal
+      });
+      if (ok || (opts.signal && opts.signal.aborted)) return ok;
     }
     if (chatHistory.length === 0 && chatMessages) {
       chatMessages.innerHTML = "";
     }
     appendMessage("bot", `**${t("demoOfflineNotice")}**`);
-    renderStarterExample();
+    renderStarterExample(true);
+    return false;
   }
 
   NEURO.registerModule("chat", {
     askWithContext,
     askAboutChapter,
     runDemoSample,
+    cancelActiveRequest,
     onLanguageChange: () => {
       renderPromptChips();
       if (chatHistory.length === 0) renderMessages();

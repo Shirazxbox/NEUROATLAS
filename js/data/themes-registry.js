@@ -22,6 +22,16 @@
 
   window.NEURO_THEMES = [
     {
+      id: "neuroglass",
+      group: "classic",
+      css: "/css/themes/neuroglass.css",
+      names: {
+        en: "NeuroGlass Prism",
+        fa: "نئو-شیشه‌ای علمی",
+        tr: "NöroCam Prizma"
+      }
+    },
+    {
       id: "cyber",
       group: "classic",
       css: "/css/themes/cyber.css",

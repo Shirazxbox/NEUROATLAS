@@ -292,6 +292,7 @@
   let isBooting = false;
   let sceneReady = false;
   let fallbackMode = false;
+  let bootTimeoutId = null;
 
   let renderer = null;
   let scene = null;
@@ -308,6 +309,13 @@
 
   if (bodyEl && !isExpanded) {
     bodyEl.classList.add("hidden");
+  }
+
+  function clearBootTimeout() {
+    if (bootTimeoutId) {
+      clearTimeout(bootTimeoutId);
+      bootTimeoutId = null;
+    }
   }
 
   function getRegion(id) {
@@ -349,8 +357,8 @@
   }
 
   function isDarkThemeActive() {
-    const themeId = NEURO.getTheme ? NEURO.getTheme() : document.documentElement.dataset.theme || "botanical";
-    if (["cyber", "obsidian", "ocean", "oscilloscope"].includes(themeId)) return true;
+    const themeId = NEURO.getTheme ? NEURO.getTheme() : document.documentElement.dataset.theme || "neuroglass";
+    if (["neuroglass", "cyber", "obsidian", "ocean", "oscilloscope"].includes(themeId)) return true;
     if (["botanical", "paper", "light", "bauhaus"].includes(themeId)) return false;
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     const m = bg.match(/^#([0-9a-f]{6})$/i);
@@ -445,6 +453,7 @@
   }
 
   function renderFallbackSvg() {
+    clearBootTimeout();
     if (!stageEl) return;
     fallbackMode = true;
     if (loadingEl) loadingEl.hidden = true;
@@ -750,12 +759,18 @@
   }
 
   function initAndLoadBrain(THREE) {
-    if (!canvasEl || !stageEl || sceneReady) return;
+    if (!canvasEl || !stageEl || sceneReady || fallbackMode) return;
 
     const w = stageEl.clientWidth || 440;
     const h = stageEl.clientHeight || 330;
 
-    renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true });
+    } catch {
+      renderFallbackSvg();
+      return;
+    }
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -793,6 +808,8 @@
     loader.load(
       BRAIN_GLB_URL,
       (gltf) => {
+        clearBootTimeout();
+        if (fallbackMode) return;
         if (loadingEl) loadingEl.hidden = true;
         const model = gltf.scene;
 
@@ -848,7 +865,7 @@
         sceneReady = true;
         if (pendingCamCoords) {
           brainRoot.rotation.y = 0;
-          targetCamPos = new THREE.Vector3(pendingCamCoords[0], pendingCamCoords[1], pendingCamCoords[2]);
+          targetCamPos = new window.THREE.Vector3(pendingCamCoords[0], pendingCamCoords[1], pendingCamCoords[2]);
           pendingCamCoords = null;
         }
         applyVisualStyle();
@@ -965,6 +982,13 @@
     isBooting = true;
     if (loadingEl) loadingEl.hidden = false;
     if (loadPctEl) loadPctEl.textContent = "";
+
+    clearBootTimeout();
+    bootTimeoutId = setTimeout(() => {
+      if (!sceneReady && !fallbackMode) {
+        renderFallbackSvg();
+      }
+    }, 12000);
 
     loadThreeDependencies()
       .then((THREE) => initAndLoadBrain(THREE))
@@ -1084,4 +1108,7 @@
   });
 
   syncUI();
+  if (NEURO.getActiveView() === "atlas" && isExpanded && panelEl) {
+    setTimeout(startBrain, 40);
+  }
 })();

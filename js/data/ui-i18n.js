@@ -48,6 +48,7 @@
   window.NEURO_I18N = {
     en: {
       dir: "ltr",
+      gatewayBtn: "← Gateway",
       tabHome: "Overview & AI",
       tabAtlas: "Atlas (23)",
       tabResearch: "Research & EEG",
@@ -342,6 +343,7 @@
     },
     fa: {
       dir: "rtl",
+      gatewayBtn: "دروازه ←",
       tabHome: "خانه و دستیار",
       tabAtlas: "اطلس (۲۳ فصل)",
       tabResearch: "پژوهش و EEG",
@@ -636,6 +638,7 @@
     },
     tr: {
       dir: "ltr",
+      gatewayBtn: "← Giriş",
       tabHome: "Ana Sayfa & AI",
       tabAtlas: "Atlas (23)",
       tabResearch: "Araştırma & EEG",

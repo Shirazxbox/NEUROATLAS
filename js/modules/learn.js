@@ -58,7 +58,6 @@
     "19": "hypothalamus"
   };
 
-  // 5-question multilingual diagnostic mapping to starter chapters
   const DIAGNOSTIC_BANK = {
     en: [
       { q: "Which two organs form the central nervous system (CNS)?", opts: ["Brain and spinal cord", "Heart and lungs", "Cranial nerves only", "Skeletal muscles"], ans: 0, ch: "01" },
@@ -121,7 +120,7 @@
   let flashIdx = 0;
   let flashShown = false;
   let lastWeakItems = [];
-  let activeQuizQuestions = null; // null => local bank fallback; array => AI generated
+  let activeQuizQuestions = null;
   let activeQuizChapterId = "general";
   let diagOpen = false;
 
@@ -338,7 +337,7 @@
   }
 
   /* ========================================================================
-     3. Flashcards & Study Progress Snapshot
+     3. Flashcards & Verified Study Progress Snapshot
      ======================================================================== */
 
   function getActiveFlashList() {
@@ -364,19 +363,22 @@
     const flashList = getActiveFlashList();
     const nextIdx = flashList.length ? (flashIdx + 1) % flashList.length : 0;
     const nextPreview = flashList[nextIdx] ? flashList[nextIdx][0] : "";
-    const readCount = (st.readChapters || []).length;
-    const quizCount = Object.keys(st.completedQuizzes || {}).length;
-    const pct = CHAPTERS.length ? Math.round((readCount / CHAPTERS.length) * 100) : 0;
+    const studiedCount = (st.studiedChapters || []).length;
+    const visitedCount = (st.visitedChapters || []).length;
+    const completedVals = Object.values(st.completedQuizzes || {});
+    const quizCount = completedVals.length;
+    const passedCount = completedVals.filter((q) => q && q.passed).length;
+    const pct = CHAPTERS.length ? Math.round((studiedCount / CHAPTERS.length) * 100) : 0;
 
-    const lblProgress = lang === "fa" ? "پیشرفت مطالعه" : lang === "tr" ? "Çalışma İlerlemesi" : "Study Progress";
+    const lblProgress = lang === "fa" ? "پیشرفت مطالعه تأییدشده" : lang === "tr" ? "Onaylı Çalışma İlerlemesi" : "Verified Study Progress";
     const lblCard = lang === "fa" ? "کارت" : lang === "tr" ? "Kart" : "Card";
     const lblNext = lang === "fa" ? "کارت بعدی:" : lang === "tr" ? "Sonraki kart:" : "Up next:";
     const lblStats =
       lang === "fa"
-        ? `${readCount} از ${CHAPTERS.length} فصل (${pct}٪) · ${quizCount} آزمون تکمیل‌شده`
+        ? `${studiedCount} از ${CHAPTERS.length} فصل مطالعه‌شده (${pct}٪) · ${visitedCount} بازدید · ${quizCount} آزمون تکمیل‌شده (${passedCount} قبول)`
         : lang === "tr"
-        ? `${readCount} / ${CHAPTERS.length} bölüm (%${pct}) · ${quizCount} test tamamlandı`
-        : `${readCount} / ${CHAPTERS.length} chapters (${pct}%) · ${quizCount} quizzes completed`;
+        ? `${studiedCount} / ${CHAPTERS.length} onaylı bölüm (%${pct}) · ${visitedCount} ziyaret · ${quizCount} tamamlanan test (${passedCount} başarılı)`
+        : `${studiedCount} / ${CHAPTERS.length} studied (${pct}%) · ${visitedCount} visited · ${quizCount} quizzes (${passedCount} passed)`;
 
     sideBox.innerHTML = `<div class="tag" style="margin-bottom:6px">${escapeHtml(lblProgress)} · ${escapeHtml(
       lblCard
@@ -437,7 +439,7 @@
   }
 
   /* ========================================================================
-     4. Chapter AI Quiz Generator + Built-In Fallback Quiz
+     4. Chapter AI Quiz Generator + Strict Completeness & Mastery Grading
      ======================================================================== */
 
   function populateChapterSelect() {
@@ -490,7 +492,7 @@
     quizAreaEl.innerHTML = quizList
       .map(
         (q, i) =>
-          `<div class="quiz-q"><strong>${i + 1}. ${escapeHtml(q.q)}</strong>${q.a
+          `<div class="quiz-q" data-q-index="${i}"><strong>${i + 1}. ${escapeHtml(q.q)}</strong>${q.a
             .map(
               (opt, j) =>
                 `<label class="quiz-option"><input type="radio" name="qz${i}" value="${j}"> <span>${escapeHtml(
@@ -501,6 +503,20 @@
       )
       .join("");
     quizScoreEl.classList.add("hidden");
+  }
+
+  if (quizAreaEl) {
+    quizAreaEl.addEventListener("change", (e) => {
+      const input = e.target;
+      if (!input || input.type !== "radio") return;
+      const box = input.closest(".quiz-q");
+      if (box) {
+        box.classList.remove("is-unanswered");
+        box.style.borderColor = "";
+        const hint = box.querySelector(".quiz-unanswered-note");
+        if (hint) hint.remove();
+      }
+    });
   }
 
   if (quizCountSel) {
@@ -588,8 +604,71 @@
 
   if (gradeQuizBtn) {
     gradeQuizBtn.addEventListener("click", () => {
-      if (!quizScoreEl) return;
+      if (!quizScoreEl || !quizAreaEl) return;
+      const lang = NEURO.getLang();
       const quizList = getActiveQuizItems();
+      const unansweredIndices = [];
+      let partialScore = 0;
+
+      quizList.forEach((q, i) => {
+        const box = quizAreaEl.querySelector(`.quiz-q[data-q-index="${i}"]`);
+        const chosen = document.querySelector(`input[name="qz${i}"]:checked`);
+        if (!chosen) {
+          unansweredIndices.push(i);
+          if (box) {
+            box.classList.add("is-unanswered");
+            box.style.borderColor = "#e05a5a";
+            if (!box.querySelector(".quiz-unanswered-note")) {
+              const note = document.createElement("div");
+              note.className = "quiz-unanswered-note";
+              note.style.cssText = "color:#e05a5a;font-size:0.8rem;margin-top:6px;font-weight:600";
+              note.textContent =
+                lang === "fa"
+                  ? "لطفاً به این سؤال پاسخ دهید."
+                  : lang === "tr"
+                  ? "Lütfen bu soruyu yanıtlayın."
+                  : "Please answer this question before submitting.";
+              box.appendChild(note);
+            }
+          }
+        } else {
+          if (box) {
+            box.classList.remove("is-unanswered");
+            box.style.borderColor = "";
+            const oldNote = box.querySelector(".quiz-unanswered-note");
+            if (oldNote) oldNote.remove();
+          }
+          if (+chosen.value === q.c) partialScore++;
+        }
+      });
+
+      // P0-03: Never mark incomplete or 0-answer quiz as completed
+      if (unansweredIndices.length > 0) {
+        const answeredCount = quizList.length - unansweredIndices.length;
+        NEURO.markQuizAttempt(activeQuizChapterId, partialScore, answeredCount, quizList.length);
+        renderFlashSideProgress();
+
+        const msg =
+          lang === "fa"
+            ? `تلاش ناقص: ${unansweredIndices.length} سؤال هنوز بی‌پاسخ است. برای ثبت تکمیل آزمون، لطفاً به همه سؤال‌ها پاسخ دهید.`
+            : lang === "tr"
+            ? `Eksik deneme: ${unansweredIndices.length} soru henüz yanıtlanmadı. Testin tamamlanması için tüm soruları yanıtlayın.`
+            : `Incomplete attempt: ${unansweredIndices.length} question(s) still unanswered. Answer all questions to complete the quiz.`;
+
+        quizScoreEl.classList.remove("hidden");
+        quizScoreEl.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(msg)}</strong>`;
+        showToast(msg, "error");
+
+        const firstBox = quizAreaEl.querySelector(`.quiz-q[data-q-index="${unansweredIndices[0]}"]`);
+        if (firstBox) {
+          firstBox.scrollIntoView({ behavior: "smooth", block: "center" });
+          const firstRadio = firstBox.querySelector("input[type='radio']");
+          if (firstRadio) firstRadio.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      // All questions answered -> grade and separate Completed, Passed (>=60%), Mastered (>=80%)
       let score = 0;
       const weakIndices = [];
 
@@ -614,8 +693,28 @@
         </div>`;
       });
 
-      NEURO.markQuizCompleted(activeQuizChapterId, score, quizList.length);
+      NEURO.markQuizCompleted(activeQuizChapterId, score, quizList.length, quizList.length);
       renderFlashSideProgress();
+
+      const ratio = quizList.length ? score / quizList.length : 0;
+      const statusBadge =
+        ratio >= 0.8
+          ? lang === "fa"
+            ? "تکمیل‌شده · تسلط عالی (≥۸۰٪)"
+            : lang === "tr"
+            ? "Tamamlandı · Üst Düzey Hakimiyet (≥%80)"
+            : "Completed · Mastery (≥80%)"
+          : ratio >= 0.6
+          ? lang === "fa"
+            ? "تکمیل‌شده · قبول (≥۶۰٪)"
+            : lang === "tr"
+            ? "Tamamlandı · Başarılı (≥%60)"
+            : "Completed · Passed (≥60%)"
+          : lang === "fa"
+          ? "تکمیل‌شده · نیازمند مرور مجدد (<۶۰٪)"
+          : lang === "tr"
+          ? "Tamamlandı · Tekrar Önerilir (<%60)"
+          : "Completed · Needs Review (<60%)";
 
       lastWeakItems = weakIndices.map((idx) => ({
         idx,
@@ -643,7 +742,9 @@
       quizScoreEl.classList.remove("hidden");
       quizScoreEl.innerHTML = `<strong>${escapeHtml(t("scoreLbl"))} ${score}/${
         quizList.length
-      }</strong><div class="quiz-feedback-list">${feedbackRows.join("")}</div>${adaptiveHtml}`;
+      }</strong> <span class="tag" style="margin-inline-start:8px">${escapeHtml(
+        statusBadge
+      )}</span><div class="quiz-feedback-list">${feedbackRows.join("")}</div>${adaptiveHtml}`;
     });
   }
 
@@ -691,7 +792,7 @@
   }
 
   /* ========================================================================
-     5. Local Workspace Notes & Browser-Only Printable PDF Certificate
+     5. Local Workspace Notes & Multilingual A4 Browser Study Summary
      ======================================================================== */
 
   function renderNotes() {
@@ -754,47 +855,170 @@
   }
 
   function generateStudyCertificate() {
-    const learnerName = (certNameInput && certNameInput.value.trim()) || "Neuroscience Learner";
+    const lang = NEURO.getLang();
+    const isFa = lang === "fa";
+    const isTr = lang === "tr";
+    const defaultLearner = isFa ? "فراگیر علوم اعصاب" : isTr ? "Sinirbilim Öğrencisi" : "Neuroscience Learner";
+    const learnerName = (certNameInput && certNameInput.value.trim()) || defaultLearner;
+
     const st = NEURO.getLearningState();
-    const readCount = st.readChapters.length;
-    const quizEntries = Object.entries(st.completedQuizzes || {});
-    const dateStr = new Date().toLocaleDateString();
+    const studiedCount = (st.studiedChapters || []).length;
+    const visitedCount = (st.visitedChapters || []).length;
+    const quizEntries = Object.values(st.completedQuizzes || {});
+    const completedQuizzes = quizEntries.length;
+    const passedQuizzes = quizEntries.filter((q) => q && q.passed).length;
+
+    const locale = isFa ? "fa-IR" : isTr ? "tr-TR" : "en-US";
+    const dateStr = new Date().toLocaleDateString(locale);
+
+    const copy = isFa
+      ? {
+          title: "گزارش مطالعه آموزشی NEUROATLAS",
+          tag: "NEUROATLAS · گزارش خودارزیابی مطالعه آموزشی",
+          heading: "گزارش تکمیل مطالعه آموزشی",
+          sub: "این گزارش محلی در مرورگر، پیشرفت مطالعه داوطلبانه این کاربر را ثبت می‌کند:",
+          studiedLbl: "فصل مطالعه‌شده (تأییدشده)",
+          visitedLbl: "فصل بازدیدشده",
+          quizzesLbl: "آزمون تکمیل‌شده",
+          passedLbl: "آزمون قبول‌شده (≥۶۰٪)",
+          dateLbl: "تاریخ صدور محلی",
+          disc: "گزارش غیررسمی خودارزیابی از پلتفرم آموزشی NEUROATLAS — این برگه مدرک دانشگاهی، حرفه‌ای یا گواهی پزشکی/بالینی نیست.",
+          printBtn: "چاپ / ذخیره PDF"
+        }
+      : isTr
+      ? {
+          title: "NEUROATLAS Eğitim Çalışma Özeti",
+          tag: "NEUROATLAS · EĞİTİM ÇALIŞMA KAYDI",
+          heading: "Eğitim Çalışma Tamamlama Özeti",
+          sub: "Bu tarayıcı tabanlı özet, aşağıdaki öğrencinin bireysel çalışma ilerlemesini gösterir:",
+          studiedLbl: "Onaylı Çalışılan Bölüm",
+          visitedLbl: "Ziyaret Edilen Bölüm",
+          quizzesLbl: "Tamamlanan Test",
+          passedLbl: "Başarılı Test (≥%60)",
+          dateLbl: "Yerel Tarih",
+          disc: "NEUROATLAS platformundan resmî olmayan eğitim çalışma özeti — akredite diploma veya klinik/tıbbi belge değildir.",
+          printBtn: "Yazdır / PDF Kaydet"
+        }
+      : {
+          title: "NEUROATLAS Educational Study Summary",
+          tag: "NEUROATLAS · EDUCATIONAL STUDY RECORD",
+          heading: "Educational Study Summary",
+          sub: "This browser-generated record summarizes the self-directed educational progress of:",
+          studiedLbl: "Verified Studied Chapters",
+          visitedLbl: "Visited Chapters",
+          quizzesLbl: "Completed Quizzes",
+          passedLbl: "Passed Quizzes (≥60%)",
+          dateLbl: "Issued Locally",
+          disc: t("certDisclaimer"),
+          printBtn: "Print / Save as PDF"
+        };
 
     const htmlDoc = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(lang)}" dir="${isFa ? "rtl" : "ltr"}">
 <head>
 <meta charset="UTF-8">
-<title>NEUROATLAS Educational Certificate</title>
+<title>${escapeHtml(copy.title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body { font-family: Georgia, serif; background: #f8f5ee; color: #1b2a24; padding: 36px; }
-  .cert { max-width: 780px; margin: 0 auto; background: #fffdf8; border: 6px double #1d6f5f; padding: 44px; text-align: center; }
-  .tag { font-family: monospace; font-size: 12px; letter-spacing: 2px; color: #1d6f5f; text-transform: uppercase; }
-  h1 { font-size: 30px; margin: 12px 0; }
-  .name { font-size: 26px; font-weight: bold; color: #9c5b2b; margin: 18px 0; border-bottom: 1px solid #cbd5e1; display: inline-block; padding: 4px 26px; }
-  .stats { display: flex; justify-content: center; gap: 28px; margin: 22px 0; font-family: sans-serif; font-size: 14px; }
-  .stat { border: 1px solid #d7d2c6; padding: 10px 18px; border-radius: 8px; }
-  .disc { margin-top: 28px; font-family: sans-serif; font-size: 12px; color: #52605b; border-top: 1px dashed #cbd5e1; padding-top: 12px; }
-  @media print { body { background: #fff; padding: 0; } .no-print { display: none; } }
+  @page { size: A4 portrait; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ${isFa ? "'Vazirmatn', Tahoma, sans-serif" : "'Segoe UI', Georgia, serif"};
+    background: #f6f4ee;
+    color: #16241f;
+    padding: 24px;
+    line-height: 1.7;
+  }
+  .cert {
+    max-width: 740px;
+    margin: 0 auto;
+    background: #fffdf8;
+    border: 5px double #1d6f5f;
+    padding: 36px 30px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .tag {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: ${isFa ? "0" : "1.8px"};
+    color: #1d6f5f;
+    text-transform: uppercase;
+  }
+  h1 { font-size: 26px; margin: 10px 0 8px; }
+  .name {
+    font-size: 22px;
+    font-weight: 800;
+    color: #8f4e22;
+    margin: 14px auto 18px;
+    border-bottom: 2px solid #cbd5e1;
+    display: inline-block;
+    max-width: 100%;
+    padding: 4px 20px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+    font-size: 13px;
+  }
+  .stat {
+    border: 1px solid #d7d2c6;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #faf7ef;
+  }
+  .stat strong { font-size: 17px; display: block; margin-bottom: 2px; }
+  .disc {
+    margin-top: 22px;
+    font-size: 12px;
+    color: #4f5e58;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 12px;
+  }
+  .print-btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: 0;
+    background: #1d6f5f;
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .cert { border-width: 4px; max-width: 100%; }
+    .no-print { display: none; }
+  }
 </style>
 </head>
 <body>
   <div class="cert">
-    <div class="tag">NEUROATLAS · EDUCATIONAL LEARNING RECORD</div>
-    <h1>Study Completion Summary</h1>
-    <p>This browser-generated summary recognizes the self-directed study progress of</p>
+    <div class="tag">${escapeHtml(copy.tag)}</div>
+    <h1>${escapeHtml(copy.heading)}</h1>
+    <p>${escapeHtml(copy.sub)}</p>
     <div class="name">${escapeHtml(learnerName)}</div>
     <div class="stats">
-      <div class="stat"><strong>${readCount} / ${CHAPTERS.length}</strong><br>Chapters Studied</div>
-      <div class="stat"><strong>${quizEntries.length}</strong><br>Quizzes Completed</div>
-      <div class="stat"><strong>${escapeHtml(dateStr)}</strong><br>Issued Locally</div>
+      <div class="stat"><strong>${studiedCount} / ${CHAPTERS.length}</strong>${escapeHtml(copy.studiedLbl)}</div>
+      <div class="stat"><strong>${visitedCount} / ${CHAPTERS.length}</strong>${escapeHtml(copy.visitedLbl)}</div>
+      <div class="stat"><strong>${completedQuizzes} (${passedQuizzes})</strong>${escapeHtml(copy.quizzesLbl)} / ${escapeHtml(copy.passedLbl)}</div>
+      <div class="stat"><strong>${escapeHtml(dateStr)}</strong>${escapeHtml(copy.dateLbl)}</div>
     </div>
-    <p class="disc">${escapeHtml(t("certDisclaimer"))}</p>
-    <p class="no-print" style="margin-top:18px"><button onclick="window.print()">Print / Save as PDF</button></p>
+    <p class="disc">${escapeHtml(copy.disc)}</p>
+    <p class="no-print" style="margin-top:18px"><button type="button" id="printCertBtn" class="print-btn">${escapeHtml(copy.printBtn)}</button></p>
   </div>
+  <script>document.getElementById("printCertBtn")?.addEventListener("click",function(){window.print();});</script>
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=860,height=640");
+    const win = window.open("", "_blank", "width=860,height=680");
     if (win) {
       win.document.open();
       win.document.write(htmlDoc);
@@ -804,7 +1028,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "neuroatlas-study-certificate.html";
+      a.download = "neuroatlas-study-summary.html";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

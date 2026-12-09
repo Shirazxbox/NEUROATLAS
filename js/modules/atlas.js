@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Atlas Module (23 Chapters, Native i18n + AI Fallback, Quiz Link)
+   NEUROATLAS — Atlas Module (23 Chapters, Verified Study Toggle, Direct Q&A,
+   Native i18n + AI Fallback, Deep Link Hook)
    ========================================================================== */
 
 (function () {
@@ -42,16 +43,47 @@
     return (tr && tr.chapterBodies && tr.chapterBodies[chapterId]) || null;
   }
 
+  function studyUiText(key) {
+    const lang = NEURO.getLang();
+    const dict = {
+      en: {
+        markStudied: "✓ Confirm Chapter Studied",
+        studiedDone: "✓ Studied (Verified)",
+        visitedOnly: "Visited only — confirm study when finished",
+        legacyHint: "Imported from earlier browsing history. Click Confirm Studied if you have completed this chapter.",
+        studiedUnit: "studied",
+        visitedUnit: "visited"
+      },
+      fa: {
+        markStudied: "✓ تأیید مطالعه این فصل",
+        studiedDone: "✓ مطالعه‌شده (تأییدشده)",
+        visitedOnly: "فقط بازدیدشده — پس از خواندن، مطالعه را تأیید کنید",
+        legacyHint: "از تاریخچه بازدید قبلی منتقل شده است؛ در صورت مطالعه کامل، تأیید مطالعه را بزنید.",
+        studiedUnit: "مطالعه‌شده",
+        visitedUnit: "بازدید"
+      },
+      tr: {
+        markStudied: "✓ Bölüm Çalışıldı Olarak Onayla",
+        studiedDone: "✓ Çalışıldı (Onaylı)",
+        visitedOnly: "Yalnızca ziyaret edildi — bitince çalışmayı onaylayın",
+        legacyHint: "Önceki ziyaret geçmişinden aktarıldı; tamamladıysanız çalışıldı olarak onaylayın.",
+        studiedUnit: "çalışıldı",
+        visitedUnit: "ziyaret"
+      }
+    };
+    return (dict[lang] || dict.en)[key] || dict.en[key];
+  }
+
   function updateProgressUI() {
     if (!CHAPTERS.length) return;
-    const readIds = NEURO.getReadChapterIds();
-    const readCount = CHAPTERS.filter((c) => readIds.includes(c.id)).length;
-    const pct = Math.round((readCount / CHAPTERS.length) * 100);
+    const studiedIds = NEURO.getStudiedChapterIds ? NEURO.getStudiedChapterIds() : NEURO.getReadChapterIds();
+    const visitedIds = NEURO.getVisitedChapterIds ? NEURO.getVisitedChapterIds() : [];
+    const studiedCount = CHAPTERS.filter((c) => studiedIds.includes(c.id)).length;
+    const visitedCount = CHAPTERS.filter((c) => visitedIds.includes(c.id)).length;
+    const pct = Math.round((studiedCount / CHAPTERS.length) * 100);
 
     if (progressTextEl) {
-      progressTextEl.textContent = `${t("progressLabel")} ${readCount}/${CHAPTERS.length} ${t(
-        "chaptersReadUnit"
-      )}`;
+      progressTextEl.textContent = `${t("progressLabel")} ${studiedCount}/${CHAPTERS.length} ${studyUiText("studiedUnit")} · ${visitedCount} ${studyUiText("visitedUnit")}`;
     }
     if (progressFillEl) {
       progressFillEl.style.width = `${pct}%`;
@@ -59,7 +91,9 @@
     if (chapterNav) {
       chapterNav.querySelectorAll(".chapter-btn").forEach((btn) => {
         const ch = CHAPTERS[+btn.dataset.i];
-        if (ch) btn.classList.toggle("is-read", readIds.includes(ch.id));
+        if (!ch) return;
+        btn.classList.toggle("is-read", studiedIds.includes(ch.id));
+        btn.classList.toggle("is-visited", !studiedIds.includes(ch.id) && visitedIds.includes(ch.id));
       });
     }
   }
@@ -80,25 +114,46 @@
     });
   }
 
-  function answerForQuestion(chapter, question) {
+  function answerForQuestion(chapter, question, qIndex = -1) {
+    if (Array.isArray(chapter.qa) && qIndex >= 0 && chapter.qa[qIndex] && chapter.qa[qIndex][1]) {
+      return String(chapter.qa[qIndex][1]);
+    }
     const stop = new Set([
-      "what", "which", "when", "where", "why", "how", "does", "are", "is",
-      "the", "and", "for", "from", "with", "into", "about", "name", "give", "one", "two", "three"
+      "what", "which", "when", "where", "why", "how", "does", "are", "is", "do",
+      "the", "and", "for", "from", "with", "into", "about", "name", "give", "one",
+      "two", "three", "between", "main", "primary", "role", "define", "explain"
     ]);
-    const kws = (question.toLowerCase().match(/[a-z0-9]+/g) || []).filter(
+    const kws = (String(question || "").toLowerCase().match(/[a-z0-9-]+/g) || []).filter(
       (w) => w.length > 2 && !stop.has(w)
     );
-    const ranked = (chapter.sections || [])
-      .map((s) => ({
-        s,
-        score: kws.reduce((n, w) => n + ((s[0] + " " + s[1]).toLowerCase().includes(w) ? 1 : 0), 0)
-      }))
-      .sort((a, b) => b.score - a.score);
-    if (!ranked.length || ranked[0].score === 0) return `${chapter.takeaway} ${chapter.intro}`;
-    return ranked
-      .slice(0, 2)
-      .map((x) => x.s[1])
-      .join(" ");
+
+    const candidates = [];
+    const pushSentences = (text, heading = "", baseBonus = 0) => {
+      const parts = String(text || "").split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+      parts.forEach((sent) => {
+        const hay = `${heading} ${sent}`.toLowerCase();
+        let score = baseBonus;
+        kws.forEach((w) => {
+          if (sent.toLowerCase().includes(w)) score += 3;
+          else if (hay.includes(w)) score += 1;
+        });
+        candidates.push({ sent, score });
+      });
+    };
+
+    (chapter.sections || []).forEach((s) => pushSentences(s[1], s[0], 0));
+    pushSentences(chapter.takeaway, "key", 1);
+    pushSentences(chapter.intro, "intro", 0);
+
+    candidates.sort((a, b) => b.score - a.score);
+    if (!candidates.length || candidates[0].score <= 1) {
+      return String(chapter.takeaway || chapter.intro || "");
+    }
+    const best = [candidates[0].sent];
+    if (candidates[1] && candidates[1].score >= 3 && best[0].length < 180) {
+      best.push(candidates[1].sent);
+    }
+    return best.join(" ");
   }
 
   function formatTranslatedChapter(raw) {
@@ -133,7 +188,7 @@
         (q, j) =>
           `<details class="qa"><summary>${String(j + 1).padStart(2, "0")} · ${escapeHtml(
             q
-          )}</summary><p>${escapeHtml(answerForQuestion(c, q))}</p></details>`
+          )}</summary><p>${escapeHtml(answerForQuestion(c, q, j))}</p></details>`
       )
       .join("")}`;
   }
@@ -177,7 +232,7 @@
       `Key Concept: ${c.takeaway}`,
       `Important Distinction: ${c.misconception}`,
       `Review Questions:\n` +
-        (c.questions || []).map((q, j) => `${j + 1}. ${q} -> ${answerForQuestion(c, q)}`).join("\n")
+        (c.questions || []).map((q, j) => `${j + 1}. ${q} -> ${answerForQuestion(c, q, j)}`).join("\n")
     ].join("\n\n");
 
     try {
@@ -200,15 +255,23 @@
     }
   }
 
-  function renderChapter(i, triggerAuto = true) {
+  function renderChapter(i, triggerAuto = true, userInitiated = false) {
     const c = CHAPTERS[i];
     if (!c || !chapterContent) return;
 
     activeChapterIdx = i;
     if (NEURO.getActiveView() === "atlas") {
-      NEURO.markChapterRead(c.id);
+      if (NEURO.markChapterVisited) NEURO.markChapterVisited(c.id);
       updateProgressUI();
+      if (userInitiated && typeof NEURO.onChapterHashSync === "function") {
+        NEURO.onChapterHashSync(c.id);
+      }
     }
+
+    const studiedIds = NEURO.getStudiedChapterIds ? NEURO.getStudiedChapterIds() : [];
+    const legacyIds = NEURO.getLegacyMigratedChapterIds ? NEURO.getLegacyMigratedChapterIds() : [];
+    const isStudied = studiedIds.includes(c.id);
+    const isLegacy = !isStudied && legacyIds.includes(c.id);
 
     const viewLang = chapterDisplayLang;
     const viewDict = I18N[viewLang] || I18N.en;
@@ -253,6 +316,15 @@
             : ""
         }
       </div>
+    </div>`;
+
+    const studyBanner = `<div class="callout" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0">
+      <span class="muted" style="font-size:0.84rem">${escapeHtml(
+        isStudied ? studyUiText("studiedDone") : isLegacy ? studyUiText("legacyHint") : studyUiText("visitedOnly")
+      )}</span>
+      <button type="button" class="${isStudied ? "btn-ghost" : "btn-primary"}" data-action="toggle-studied" aria-pressed="${
+        isStudied ? "true" : "false"
+      }">${escapeHtml(isStudied ? studyUiText("studiedDone") : studyUiText("markStudied"))}</button>
     </div>`;
 
     let statusBanner = "";
@@ -302,9 +374,12 @@
       meta.title
     )}</h2><p class="muted" dir="${langDir}">${escapeHtml(
       meta.subtitle
-    )}</p>${langBar}${statusBanner}${bodyHtml}<p class="muted" style="margin-top:16px">${escapeHtml(
+    )}</p>${langBar}${studyBanner}${statusBanner}${bodyHtml}<p class="muted" style="margin-top:16px">${escapeHtml(
       t("refsLbl")
     )} ${sourceNamesHtml(c.sources)}</p><div class="chapter-actions-row">
+      <button type="button" class="${isStudied ? "btn-ghost" : "btn-primary"}" data-action="toggle-studied" aria-pressed="${
+        isStudied ? "true" : "false"
+      }">${escapeHtml(isStudied ? studyUiText("studiedDone") : studyUiText("markStudied"))}</button>
       <button type="button" class="btn-primary" data-action="ask-ai">${escapeHtml(
         t("askAboutChapterBtn")
       )}</button>
@@ -345,16 +420,25 @@
       const c = CHAPTERS[activeChapterIdx];
       if (!c) return;
 
-      if (action === "set-lang") {
+      if (action === "toggle-studied") {
+        const studied = (NEURO.getStudiedChapterIds ? NEURO.getStudiedChapterIds() : []).includes(c.id);
+        if (studied && NEURO.unmarkChapterStudied) {
+          NEURO.unmarkChapterStudied(c.id);
+        } else if (NEURO.markChapterStudied) {
+          NEURO.markChapterStudied(c.id);
+        }
+        updateProgressUI();
+        renderChapter(activeChapterIdx, false, false);
+      } else if (action === "set-lang") {
         const targetLang = btn.dataset.lang;
         chapterDisplayLang = targetLang;
         chapterCompareOriginal = false;
         chapterAutoError = "";
-        renderChapter(activeChapterIdx, true);
+        renderChapter(activeChapterIdx, true, false);
         if (targetLang !== "en") ensureChapterTranslation(activeChapterIdx, targetLang);
       } else if (action === "toggle-compare") {
         chapterCompareOriginal = !chapterCompareOriginal;
-        renderChapter(activeChapterIdx, false);
+        renderChapter(activeChapterIdx, false, false);
       } else if (action === "retranslate") {
         if (chapterDisplayLang !== "en") {
           NEURO.safeRemove(chCacheKey(c.id, chapterDisplayLang));
@@ -394,7 +478,7 @@
         const nextIdx = +btn.dataset.idx;
         chapterCompareOriginal = false;
         chapterAutoError = "";
-        renderChapter(nextIdx, true);
+        renderChapter(nextIdx, true, true);
         chapterContent.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
       }
     });
@@ -431,7 +515,7 @@
         chapterDisplayLang = NEURO.getLang();
         chapterCompareOriginal = false;
         chapterAutoError = "";
-        renderChapter(+b.dataset.i, true);
+        renderChapter(+b.dataset.i, true, true);
         if (window.innerWidth <= 1024) {
           chaptersOpenMobile = false;
           updateChapterToggleBtn();
@@ -469,26 +553,27 @@
 
     updateChapterToggleBtn();
     updateProgressUI();
-    renderChapter(keepActive ? activeChapterIdx : 0, true);
+    renderChapter(keepActive ? activeChapterIdx : 0, true, false);
   }
 
-  function openChapter(idx) {
+  function openChapter(idx, userInitiated = false) {
     if (!Number.isInteger(idx) || idx < 0 || idx >= CHAPTERS.length) return;
     chapterDisplayLang = NEURO.getLang();
     chapterCompareOriginal = false;
     chapterAutoError = "";
-    renderChapter(idx, true);
+    renderChapter(idx, true, userInitiated);
   }
 
-  function openChapterById(chapterId) {
+  function openChapterById(chapterId, userInitiated = false) {
     const cleanId = String(chapterId || "").trim().padStart(2, "0");
     const idx = CHAPTERS.findIndex((c) => c.id === cleanId);
-    if (idx >= 0) openChapter(idx);
+    if (idx >= 0) openChapter(idx, userInitiated);
   }
 
   NEURO.registerModule("atlas", {
     openChapter,
     openChapterById,
+    getActiveChapterId: () => (CHAPTERS[activeChapterIdx] ? CHAPTERS[activeChapterIdx].id : "01"),
     onProgressChange: updateProgressUI,
     onLanguageChange: () => {
       chapterDisplayLang = NEURO.getLang();
@@ -502,7 +587,7 @@
           chapterDisplayLang = NEURO.getLang();
           chapterCompareOriginal = false;
         }
-        renderChapter(activeChapterIdx, true);
+        renderChapter(activeChapterIdx, true, false);
       }
     }
   });

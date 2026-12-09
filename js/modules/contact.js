@@ -1,6 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Contact Form (Web3Forms), Validation & Anti-Bot Email Shield
-   Note: Keep Web3Forms allowed-domains restricted in your Web3Forms dashboard.
+   NEUROATLAS — Contact Form (Web3Forms + Timeout), Validation & Email Obfuscation
+   Owner action required: verify Allowed Domains & Spam Protection in Web3Forms dashboard.
    ========================================================================== */
 
 (function () {
@@ -13,6 +13,7 @@
   const GITHUB_REPO_URL = "https://github.com/Shirazxbox/NEUROATLAS";
   const EMAIL_PARTS = ["nargesbayat2012", "gmail", "com"];
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const SUBMIT_TIMEOUT_MS = 12000;
 
   const ghBtn = document.getElementById("githubProfileBtn");
   if (ghBtn) ghBtn.href = GITHUB_REPO_URL;
@@ -24,6 +25,41 @@
   }
   if (statSrc && DATA.SOURCES && DATA.SOURCES.length) {
     statSrc.textContent = String(DATA.SOURCES.length);
+  }
+
+  function applyAccurateShieldCopy() {
+    const lang = NEURO.getLang();
+    const copy = {
+      en: {
+        title: "Obfuscated Email Display (Fallback Only)",
+        desc: "The owner's address is split in client JavaScript to reduce basic HTML scraping—note that obfuscation is not bot-proof. Please use the Web3Forms contact form on the left as the primary anti-spam channel.",
+        btn: "Reveal Obfuscated Address"
+      },
+      fa: {
+        title: "نمایش مبهم‌سازی‌شده ایمیل (فقط جایگزین)",
+        desc: "نشانی ایمیل برای کاهش برداشت خودکار در HTML خام به‌صورت تکه‌تکه در جاوااسکریپت سمت کلاینت نگهداری می‌شود؛ مبهم‌سازی ضدربات قطعی نیست. لطفاً برای ارسال پیام از فرم تماس سمت مقابل به‌عنوان مسیر اصلی استفاده کنید.",
+        btn: "نمایش نشانی مبهم‌سازی‌شده"
+      },
+      tr: {
+        title: "Gizlenmiş E-posta Gösterimi (Yedek Yol)",
+        desc: "E-posta adresi ham HTML taramasını azaltmak için istemci JavaScript kodunda bölünmüştür; ancak bu yalnızca gizlemedir ve botlara karşı kesin koruma sağlamaz. Ana iletişim kanalı olarak yandaki formu kullanın.",
+        btn: "Gizlenmiş Adresi Göster"
+      }
+    }[lang] || {};
+
+    const titleEl = document.querySelector('[data-i18n="shieldTitle"]');
+    const descEl = document.querySelector('[data-i18n="shieldDesc"]');
+    const btnEl = document.getElementById("revealEmailBtn");
+    if (titleEl && copy.title) titleEl.textContent = copy.title;
+    if (descEl && copy.desc) descEl.textContent = copy.desc;
+    if (btnEl && copy.btn) btnEl.textContent = copy.btn;
+  }
+
+  function timeoutErrorMessage() {
+    const lang = NEURO.getLang();
+    if (lang === "fa") return "زمان ارسال پیام تمام شد. لطفاً دوباره تلاش کنید.";
+    if (lang === "tr") return "Gönderim zaman aşımına uğradı. Lütfen tekrar deneyin.";
+    return "Form submission timed out. Please try again.";
   }
 
   let isSubmitting = false;
@@ -58,6 +94,9 @@
       if (btn) btn.disabled = true;
       if (st) st.textContent = t("cSending");
 
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), SUBMIT_TIMEOUT_MS);
+
       try {
         const res = await fetch("https://api.web3forms.com/submit", {
           method: "POST",
@@ -68,10 +107,11 @@
             name: name.slice(0, 120),
             email: email || "noreply@web3forms.com",
             message: message.slice(0, 3000)
-          })
+          }),
+          signal: ctrl.signal
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok && data.success) {
           if (st) st.textContent = t("cSent");
           showToast(t("cSent"));
           e.target.reset();
@@ -80,10 +120,14 @@
           if (st) st.textContent = errMsg;
           showToast(errMsg, "error");
         }
-      } catch {
-        if (st) st.textContent = t("cNetErr");
-        showToast(t("cNetErr"), "error");
+      } catch (err) {
+        const msg = ctrl.signal.aborted || (err && err.name === "AbortError")
+          ? timeoutErrorMessage()
+          : t("cNetErr");
+        if (st) st.textContent = msg;
+        showToast(msg, "error");
       } finally {
+        clearTimeout(timer);
         isSubmitting = false;
         if (btn) btn.disabled = false;
       }
@@ -117,4 +161,10 @@
         .catch(() => {});
     });
   }
+
+  NEURO.registerModule("contact", {
+    onLanguageChange: applyAccurateShieldCopy
+  });
+
+  applyAccurateShieldCopy();
 })();

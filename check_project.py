@@ -25,6 +25,7 @@ BACKEND_FILES = [
 
 FRONTEND_FILES = [
     "index.html",
+    "app.html",
     "offline.html",
     "manifest.webmanifest",
     "sw.js",
@@ -115,9 +116,9 @@ def check_pure_data_js_balance(text: str) -> str | None:
     return None
 
 
-def check_i18n_parity(node_bin: str | None, i18n_file: Path, html_keys: set[str]) -> list[str]:
+def check_i18n_parity(node_bin: str | None, i18n_file: Path, html_keys: set[str], html_name: str) -> list[str]:
     errs: list[str] = []
-    if not i18n_file.is_file():
+    if not i18n_file.is_file() or not html_keys:
         return errs
 
     if node_bin:
@@ -154,7 +155,7 @@ console.log(JSON.stringify(missing));
         try:
             missing = json.loads(proc.stdout.strip() or "[]")
             if missing:
-                errs.append(f"Missing i18n keys in ui-i18n.js: {', '.join(missing[:20])}")
+                errs.append(f"Missing i18n keys in ui-i18n.js ({html_name}): {', '.join(missing[:20])}")
         except Exception as exc:
             errs.append(f"Could not parse i18n check output: {exc}")
         return errs
@@ -162,7 +163,7 @@ console.log(JSON.stringify(missing));
     i18n_text = i18n_file.read_text(encoding="utf-8")
     for k in sorted(html_keys):
         if f"{k}:" not in i18n_text:
-            errs.append(f"index.html uses i18n key '{k}' not found in js/data/ui-i18n.js")
+            errs.append(f"{html_name} uses i18n key '{k}' not found in js/data/ui-i18n.js")
     return errs
 
 
@@ -175,8 +176,9 @@ def check_secret_leaks() -> list[str]:
     scan_paths = [ROOT / ".env.example"]
     if (ROOT / "js").is_dir():
         scan_paths.extend((ROOT / "js").rglob("*.js"))
-    if (ROOT / "index.html").is_file():
-        scan_paths.append(ROOT / "index.html")
+    for html_name in ("index.html", "app.html"):
+        if (ROOT / html_name).is_file():
+            scan_paths.append(ROOT / html_name)
 
     for p in scan_paths:
         if not p.is_file():
@@ -251,16 +253,21 @@ def main() -> int:
                     if f'[data-theme="{tid}"]' not in css_text:
                         warnings.append(f'Theme CSS {tpath} is missing selector [data-theme="{tid}"]')
 
-        index_file = ROOT / "index.html"
         i18n_file = ROOT / "js/data/ui-i18n.js"
-        if index_file.is_file():
-            html = index_file.read_text(encoding="utf-8")
+        for html_name in ("index.html", "app.html"):
+            html_file = ROOT / html_name
+            if not html_file.is_file():
+                continue
+            html = html_file.read_text(encoding="utf-8")
             local_refs = re.findall(r'(?:src|href)="(/(?!/)[^"]+)"', html)
             for ref in local_refs:
-                if not (ROOT / ref.lstrip("/")).is_file():
-                    errors.append(f"index.html references missing local asset: {ref}")
+                clean_ref = ref.split("#", 1)[0].split("?", 1)[0].lstrip("/")
+                if not clean_ref:
+                    continue
+                if not (ROOT / clean_ref).is_file():
+                    errors.append(f"{html_name} references missing local asset: {ref}")
             keys = set(re.findall(r'data-i18n(?:-placeholder)?="([A-Za-z0-9_]+)"', html))
-            errors.extend(check_i18n_parity(node_bin, i18n_file, keys))
+            errors.extend(check_i18n_parity(node_bin, i18n_file, keys, html_name))
 
     gitignore = ROOT / ".gitignore"
     if not gitignore.is_file():

@@ -15,10 +15,12 @@
   const STORAGE_KEYS = {
     lang: "na_lang",
     theme: "na_theme",
+    themeMigration: "na_theme_v2",
     notes: "neuroatlas_notes",
     legacyReadChapters: "na_read_chapters",
     weakTopics: "na_weak_topics",
-    learningState: "na_learning_state_v2"
+    learningStateV2: "na_learning_state_v2",
+    learningStateV3: "na_learning_state_v3"
   };
 
   function safeGet(key, fallback = null) {
@@ -55,10 +57,31 @@
     return getValidChapterIds().has(String(id || "").trim().padStart(2, "0"));
   }
 
+  function normalizeQuizRecord(k, v) {
+    if (!v || typeof v !== "object") return null;
+    if (!Number.isFinite(v.score) || !Number.isFinite(v.total)) return null;
+    const total = Math.max(1, Math.floor(Number(v.total)));
+    const score = Math.max(0, Math.min(total, Math.floor(Number(v.score))));
+    const answered = Number.isFinite(v.answered) ? Math.max(0, Math.min(total, Math.floor(Number(v.answered)))) : total;
+    if (answered < total) return null;
+    const ratio = score / total;
+    return {
+      score,
+      total,
+      answered,
+      passed: typeof v.passed === "boolean" ? v.passed : ratio >= 0.6,
+      mastered: typeof v.mastered === "boolean" ? v.mastered : ratio >= 0.8,
+      date: String(v.date || new Date().toISOString())
+    };
+  }
+
   function defaultLearningState() {
     return {
-      version: 2,
-      readChapters: [],
+      version: 3,
+      visitedChapters: [],
+      studiedChapters: [],
+      legacyMigratedChapters: [],
+      quizAttempts: {},
       completedQuizzes: {},
       lastChapterId: null,
       recommendedChapterId: null,
@@ -70,23 +93,38 @@
     const validIds = getValidChapterIds();
     const base = defaultLearningState();
 
+    // 1. Try loading native v3 state
     try {
-      const raw = safeGet(STORAGE_KEYS.learningState);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object" && parsed.version === 2) {
-          if (Array.isArray(parsed.readChapters)) {
-            base.readChapters = [...new Set(parsed.readChapters.map(String).filter((id) => validIds.has(id)))];
+      const rawV3 = safeGet(STORAGE_KEYS.learningStateV3);
+      if (rawV3) {
+        const parsed = JSON.parse(rawV3);
+        if (parsed && typeof parsed === "object" && parsed.version === 3) {
+          if (Array.isArray(parsed.visitedChapters)) {
+            base.visitedChapters = [...new Set(parsed.visitedChapters.map(String).filter((id) => validIds.has(id)))];
           }
-          if (parsed.completedQuizzes && typeof parsed.completedQuizzes === "object") {
-            Object.entries(parsed.completedQuizzes).forEach(([k, v]) => {
-              if (v && typeof v === "object" && Number.isFinite(v.score) && Number.isFinite(v.total)) {
-                base.completedQuizzes[k] = {
-                  score: Math.max(0, Number(v.score)),
-                  total: Math.max(1, Number(v.total)),
+          if (Array.isArray(parsed.studiedChapters)) {
+            base.studiedChapters = [...new Set(parsed.studiedChapters.map(String).filter((id) => validIds.has(id)))];
+          }
+          if (Array.isArray(parsed.legacyMigratedChapters)) {
+            base.legacyMigratedChapters = [...new Set(parsed.legacyMigratedChapters.map(String).filter((id) => validIds.has(id)))];
+          }
+          if (parsed.quizAttempts && typeof parsed.quizAttempts === "object") {
+            Object.entries(parsed.quizAttempts).forEach(([k, v]) => {
+              if (v && typeof v === "object" && Number.isFinite(v.total)) {
+                const total = Math.max(1, Math.floor(Number(v.total)));
+                base.quizAttempts[k] = {
+                  score: Math.max(0, Math.floor(Number(v.score) || 0)),
+                  answered: Math.max(0, Math.min(total, Math.floor(Number(v.answered) || 0))),
+                  total,
                   date: String(v.date || new Date().toISOString())
                 };
               }
+            });
+          }
+          if (parsed.completedQuizzes && typeof parsed.completedQuizzes === "object") {
+            Object.entries(parsed.completedQuizzes).forEach(([k, v]) => {
+              const norm = normalizeQuizRecord(k, v);
+              if (norm) base.completedQuizzes[k] = norm;
             });
           }
           if (parsed.lastChapterId && validIds.has(String(parsed.lastChapterId))) {
@@ -100,18 +138,52 @@
         }
       }
     } catch {
-      // Reset safely if corrupted
+      // Fallback to v2 migration
     }
 
-    // Migrate legacy read chapters if present
+    // 2. Migrate v2 state safely: old auto-read chapters become visited + legacyMigrated (NOT verified studied)
+    try {
+      const rawV2 = safeGet(STORAGE_KEYS.learningStateV2);
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2);
+        if (parsed && typeof parsed === "object" && parsed.version === 2) {
+          if (Array.isArray(parsed.readChapters)) {
+            const oldIds = [...new Set(parsed.readChapters.map(String).filter((id) => validIds.has(id)))];
+            base.visitedChapters = oldIds;
+            base.legacyMigratedChapters = [...oldIds];
+          }
+          if (parsed.completedQuizzes && typeof parsed.completedQuizzes === "object") {
+            Object.entries(parsed.completedQuizzes).forEach(([k, v]) => {
+              const norm = normalizeQuizRecord(k, v);
+              if (norm) base.completedQuizzes[k] = norm;
+            });
+          }
+          if (parsed.lastChapterId && validIds.has(String(parsed.lastChapterId))) {
+            base.lastChapterId = String(parsed.lastChapterId);
+          }
+          if (parsed.recommendedChapterId && validIds.has(String(parsed.recommendedChapterId))) {
+            base.recommendedChapterId = String(parsed.recommendedChapterId);
+          }
+          base.diagnosticDone = Boolean(parsed.diagnosticDone);
+          safeSet(STORAGE_KEYS.learningStateV3, JSON.stringify(base));
+          return base;
+        }
+      }
+    } catch {
+      // Fallback to legacy array
+    }
+
+    // 3. Migrate earliest legacy read array as visited + legacyMigrated
     try {
       const legacyRaw = safeGet(STORAGE_KEYS.legacyReadChapters);
       if (legacyRaw) {
         const legacyArr = JSON.parse(legacyRaw);
         if (Array.isArray(legacyArr)) {
-          base.readChapters = [...new Set(legacyArr.map(String).filter((id) => validIds.has(id)))];
-          if (base.readChapters.length) {
-            base.lastChapterId = base.readChapters[base.readChapters.length - 1];
+          const oldIds = [...new Set(legacyArr.map(String).filter((id) => validIds.has(id)))];
+          base.visitedChapters = oldIds;
+          base.legacyMigratedChapters = [...oldIds];
+          if (oldIds.length) {
+            base.lastChapterId = oldIds[oldIds.length - 1];
           }
         }
       }
@@ -119,24 +191,48 @@
       // Ignore legacy parse error
     }
 
-    safeSet(STORAGE_KEYS.learningState, JSON.stringify(base));
+    safeSet(STORAGE_KEYS.learningStateV3, JSON.stringify(base));
     return base;
   }
 
   let learningState = loadLearningState();
+  let demoActive = false;
 
   function saveLearningState() {
-    safeSet(STORAGE_KEYS.learningState, JSON.stringify(learningState));
+    if (demoActive) return;
+    safeSet(STORAGE_KEYS.learningStateV3, JSON.stringify(learningState));
   }
 
-  const savedLang = safeGet(STORAGE_KEYS.lang, "en");
-  let currentLang = I18N[savedLang] ? savedLang : "en";
+  function detectInitialLang() {
+    try {
+      const qLang = new URLSearchParams(window.location.search).get("lang");
+      if (qLang && I18N[qLang]) {
+        safeSet(STORAGE_KEYS.lang, qLang);
+        return qLang;
+      }
+    } catch {
+      // Ignore URL search error
+    }
+    const saved = safeGet(STORAGE_KEYS.lang, "en");
+    return I18N[saved] ? saved : "en";
+  }
 
-  const defaultThemeId = THEMES.some((th) => th.id === "botanical")
-    ? "botanical"
+  let currentLang = detectInitialLang();
+
+  const defaultThemeId = THEMES.some((th) => th.id === "neuroglass")
+    ? "neuroglass"
     : THEMES.length
     ? THEMES[0].id
-    : "botanical";
+    : "neuroglass";
+
+  if (safeGet(STORAGE_KEYS.themeMigration) !== "neuroglass") {
+    const prevTheme = safeGet(STORAGE_KEYS.theme);
+    if (!prevTheme || prevTheme === "botanical") {
+      safeSet(STORAGE_KEYS.theme, defaultThemeId);
+    }
+    safeSet(STORAGE_KEYS.themeMigration, "neuroglass");
+  }
+
   const savedTheme = safeGet(STORAGE_KEYS.theme, defaultThemeId);
   let currentTheme = THEMES.some((th) => th.id === savedTheme) ? savedTheme : defaultThemeId;
 
@@ -237,34 +333,108 @@
     });
   }
 
-  function getReadChapterIds() {
-    return [...learningState.readChapters];
+  function getVisitedChapterIds() {
+    return [...learningState.visitedChapters];
   }
 
-  function markChapterRead(chapterId) {
+  function getStudiedChapterIds() {
+    return [...learningState.studiedChapters];
+  }
+
+  function getLegacyMigratedChapterIds() {
+    return [...learningState.legacyMigratedChapters];
+  }
+
+  function getReadChapterIds() {
+    return [...learningState.studiedChapters];
+  }
+
+  function markChapterVisited(chapterId) {
     const cleanId = String(chapterId || "").trim().padStart(2, "0");
-    if (!getValidChapterIds().has(cleanId)) return [...learningState.readChapters];
-    if (!learningState.readChapters.includes(cleanId)) {
-      learningState.readChapters.push(cleanId);
+    if (demoActive || !getValidChapterIds().has(cleanId)) {
+      return [...learningState.visitedChapters];
+    }
+    if (!learningState.visitedChapters.includes(cleanId)) {
+      learningState.visitedChapters.push(cleanId);
     }
     learningState.lastChapterId = cleanId;
     saveLearningState();
-    safeSet(STORAGE_KEYS.legacyReadChapters, JSON.stringify(learningState.readChapters));
     notifyProgressChange();
-    return [...learningState.readChapters];
+    return [...learningState.visitedChapters];
   }
 
-  function markQuizCompleted(key, score, total) {
-    learningState.completedQuizzes[String(key)] = {
-      score: Math.max(0, Number(score) || 0),
-      total: Math.max(1, Number(total) || 1),
+  function markChapterStudied(chapterId) {
+    const cleanId = String(chapterId || "").trim().padStart(2, "0");
+    if (demoActive || !getValidChapterIds().has(cleanId)) {
+      return [...learningState.studiedChapters];
+    }
+    if (!learningState.visitedChapters.includes(cleanId)) {
+      learningState.visitedChapters.push(cleanId);
+    }
+    if (!learningState.studiedChapters.includes(cleanId)) {
+      learningState.studiedChapters.push(cleanId);
+    }
+    learningState.legacyMigratedChapters = learningState.legacyMigratedChapters.filter((id) => id !== cleanId);
+    learningState.lastChapterId = cleanId;
+    saveLearningState();
+    notifyProgressChange();
+    return [...learningState.studiedChapters];
+  }
+
+  function unmarkChapterStudied(chapterId) {
+    const cleanId = String(chapterId || "").trim().padStart(2, "0");
+    if (demoActive) return [...learningState.studiedChapters];
+    learningState.studiedChapters = learningState.studiedChapters.filter((id) => id !== cleanId);
+    saveLearningState();
+    notifyProgressChange();
+    return [...learningState.studiedChapters];
+  }
+
+  // Kept only for explicit compatibility; routes to confirmed study (not chapter open)
+  function markChapterRead(chapterId) {
+    return markChapterStudied(chapterId);
+  }
+
+  function markQuizAttempt(key, score, answered, total) {
+    if (demoActive) return;
+    const cleanTotal = Math.max(1, Math.floor(Number(total) || 1));
+    const cleanAnswered = Math.max(0, Math.min(cleanTotal, Math.floor(Number(answered) || 0)));
+    const cleanScore = Math.max(0, Math.min(cleanTotal, Math.floor(Number(score) || 0)));
+    learningState.quizAttempts[String(key)] = {
+      score: cleanScore,
+      answered: cleanAnswered,
+      total: cleanTotal,
       date: new Date().toISOString()
     };
     saveLearningState();
     notifyProgressChange();
   }
 
+  function markQuizCompleted(key, score, total, answered = total) {
+    if (demoActive) return false;
+    const cleanTotal = Math.max(1, Math.floor(Number(total) || 1));
+    const cleanAnswered = Math.max(0, Math.min(cleanTotal, Math.floor(Number(answered) || 0)));
+    const cleanScore = Math.max(0, Math.min(cleanTotal, Math.floor(Number(score) || 0)));
+    if (cleanAnswered < cleanTotal) {
+      markQuizAttempt(key, cleanScore, cleanAnswered, cleanTotal);
+      return false;
+    }
+    const ratio = cleanScore / cleanTotal;
+    learningState.completedQuizzes[String(key)] = {
+      score: cleanScore,
+      total: cleanTotal,
+      answered: cleanTotal,
+      passed: ratio >= 0.6,
+      mastered: ratio >= 0.8,
+      date: new Date().toISOString()
+    };
+    saveLearningState();
+    notifyProgressChange();
+    return true;
+  }
+
   function setRecommendedChapter(chapterId) {
+    if (demoActive) return;
     const cleanId = String(chapterId || "").trim().padStart(2, "0");
     if (!getValidChapterIds().has(cleanId)) return;
     learningState.recommendedChapterId = cleanId;
@@ -275,7 +445,7 @@
 
   function hasRealProgress() {
     return (
-      learningState.readChapters.length > 0 ||
+      learningState.studiedChapters.length > 0 ||
       Object.keys(learningState.completedQuizzes).length > 0 ||
       Boolean(learningState.recommendedChapterId)
     );
@@ -284,7 +454,11 @@
   function getLearningState() {
     return {
       version: learningState.version,
-      readChapters: [...learningState.readChapters],
+      visitedChapters: [...learningState.visitedChapters],
+      studiedChapters: [...learningState.studiedChapters],
+      readChapters: [...learningState.studiedChapters],
+      legacyMigratedChapters: [...learningState.legacyMigratedChapters],
+      quizAttempts: { ...learningState.quizAttempts },
       completedQuizzes: { ...learningState.completedQuizzes },
       lastChapterId: learningState.lastChapterId,
       recommendedChapterId: learningState.recommendedChapterId,
@@ -294,7 +468,8 @@
 
   function resetLearningProgress() {
     learningState = defaultLearningState();
-    safeRemove(STORAGE_KEYS.learningState);
+    safeRemove(STORAGE_KEYS.learningStateV3);
+    safeRemove(STORAGE_KEYS.learningStateV2);
     safeRemove(STORAGE_KEYS.legacyReadChapters);
     safeRemove(STORAGE_KEYS.weakTopics);
     saveLearningState();
@@ -337,13 +512,24 @@
     deleteNoteAt,
     getValidChapterIds,
     isValidChapterId,
+    getVisitedChapterIds,
+    getStudiedChapterIds,
+    getLegacyMigratedChapterIds,
     getReadChapterIds,
+    markChapterVisited,
+    markChapterStudied,
+    unmarkChapterStudied,
     markChapterRead,
+    markQuizAttempt,
     markQuizCompleted,
     setRecommendedChapter,
     hasRealProgress,
     getLearningState,
     resetLearningProgress,
+    setDemoActive: (active) => {
+      demoActive = Boolean(active);
+    },
+    isDemoActive: () => demoActive,
     notifyProgressChange,
     registerModule,
     notifyLanguageChange,

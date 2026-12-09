@@ -32,6 +32,7 @@ STATIC_MIME_TYPES = {
 
 ROOT_STATIC_FILES = {
     "/index.html",
+    "/app.html",
     "/offline.html",
     "/manifest.webmanifest",
     "/sw.js",

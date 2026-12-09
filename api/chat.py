@@ -2,6 +2,7 @@ from http.server import BaseHTTPRequestHandler
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -88,6 +89,7 @@ MULTILINGUAL_NEURO_TERMS = {
     "لوب پس‌سری": "occipital lobe",
     "لوب پس سری": "occipital lobe",
     "سیستم لیمبیک": "limbic system",
+    "جسم پینه‌ای": "corpus callosum",
     "جسم پینه": "corpus callosum",
     "عقده‌های قاعده‌ای": "basal ganglia",
     "نخاع": "spinal cord",
@@ -125,10 +127,11 @@ MULTILINGUAL_NEURO_TERMS = {
     "زبان": "language network",
     "توجه": "attention",
     "مغز": "brain",
+    "hipokampüs": "hippocampus",
     "hipokampus": "hippocampus",
     "amigdala": "amygdala",
-    "talamus": "thalamus",
     "hipotalamus": "hypothalamus",
+    "talamus": "thalamus",
     "beyincik": "cerebellum",
     "beyin sapı": "brainstem",
     "prefrontal korteks": "prefrontal cortex",
@@ -155,16 +158,37 @@ MULTILINGUAL_NEURO_TERMS = {
 }
 
 EN_STOPWORDS = {
-    "what", "which", "where", "when", "why", "how", "does", "did", "can", "could",
-    "would", "should", "explain", "describe", "tell", "about", "please", "show",
-    "open", "chapter", "atlas", "between", "difference", "compare", "simply",
-    "simple", "with", "from", "into", "that", "this", "these", "those", "have",
-    "there", "their", "they", "your", "help", "learn", "study", "mean", "means",
-    "function", "functions", "role", "roles", "work", "works", "working", "effect",
-    "effects", "affect", "affects", "cause", "causes", "happen", "happens",
-    "process", "processing", "part", "parts", "area", "areas", "region", "regions",
-    "structure", "structures", "human", "humans", "people", "person", "body",
-    "main", "primary", "major", "basic", "overview", "summary",
+    "the", "and", "for", "are", "but", "not", "you", "all", "any", "had", "her",
+    "was", "were", "one", "our", "out", "has", "his", "its", "may", "new", "now",
+    "old", "see", "two", "way", "who", "use", "used", "using", "into", "more",
+    "some", "such", "than", "them", "then", "very", "well", "also", "been",
+    "being", "both", "each", "even", "just", "like", "make", "many", "most",
+    "much", "must", "only", "other", "over", "same", "seem", "take", "will",
+    "give", "know", "need", "want", "what", "which", "where", "when", "why",
+    "how", "does", "did", "can", "could", "would", "should", "explain",
+    "describe", "tell", "about", "please", "show", "open", "chapter", "atlas",
+    "between", "difference", "compare", "simply", "simple", "with", "from",
+    "that", "this", "these", "those", "have", "there", "their", "they", "your",
+    "help", "learn", "study", "mean", "means", "function", "functions", "role",
+    "roles", "work", "works", "working", "effect", "effects", "affect",
+    "affects", "cause", "causes", "happen", "happens", "process", "processing",
+    "part", "parts", "area", "areas", "region", "regions", "structure",
+    "structures", "human", "humans", "people", "person", "body", "main",
+    "primary", "major", "basic", "overview", "summary",
+}
+
+TR_STOPWORDS = {
+    "ne", "nedir", "nasıl", "nasil", "neden", "niçin", "nicin", "niye",
+    "hangi", "kim", "kimin", "nerede", "nereye", "nereden", "ise", "işe",
+    "yarar", "yapar", "eder", "olur", "olan", "olarak", "için", "icin",
+    "gibi", "kadar", "göre", "gore", "ile", "veya", "ama", "fakat", "lakin",
+    "ancak", "çünkü", "cunku", "daha", "çok", "cok", "bir", "iki", "ben",
+    "sen", "biz", "siz", "onlar", "bunu", "şunu", "sunu", "neler", "hakkında",
+    "hakkinda", "ilgili", "kısaca", "kisaca", "basitçe", "basitce", "açıkla",
+    "acikla", "anlat", "göster", "goster", "lütfen", "lutfen", "örnek", "ornek",
+    "arasında", "arasinda", "fark", "görev", "gorev", "görevi", "gorevi",
+    "işlev", "islev", "işlevi", "islevi", "var", "yok", "evet", "hayır",
+    "hayir", "merhaba", "selam", "teşekkürler", "tesekkurler", "site", "nedir",
 }
 
 AMBIGUOUS_SINGLE_TERMS = {
@@ -187,12 +211,12 @@ CHAT_SYSTEM_PROMPT = """You are NeuroAI, the educational neuroscience and resear
 
 Safety and scientific integrity rules (STRICT):
 1. Educational resource only: NEVER provide medical diagnosis, clinical prescriptions, or personal treatment plans. If the user asks about personal symptoms or medical decisions, kindly advise consulting a qualified healthcare professional.
-2. Evidence grounding: If PubMed evidence articles are provided below, cite ONLY those articles using [1], [2], etc. NEVER invent PMIDs, DOIs, authors, journals, or study results. If no evidence or insufficient evidence is provided, state uncertainty honestly.
+2. Evidence grounding: If PubMed evidence articles are provided below, cite ONLY those articles using [1], [2], etc. NEVER invent PMIDs, DOIs, authors, journals, or study results. If no evidence or insufficient evidence is provided, do NOT use any numbered bracket citations like [1] or [2], and state evidence limits honestly.
 3. Reply in the same language as the user's message (English, Persian/Farsi, or Turkish) unless asked otherwise.
 4. For simple greetings, respond warmly in 1-2 short sentences and set action to null.
 5. Output ONLY a valid JSON object with this exact structure:
 {
-  "answer": "Clear, student-friendly Markdown answer here (with [1], [2] citations when referencing provided PubMed sources).",
+  "answer": "Clear, student-friendly Markdown answer here (with [1], [2] citations ONLY when referencing PubMed sources provided in THIS message).",
   "action": null
 }
 
@@ -231,6 +255,9 @@ Rules:
 1. Keep the exact structure, headings (##), and bullet points clear and readable.
 2. Keep standard scientific acronyms (CNS, PNS, MRI, fMRI, EEG, CSF, GABA, BOLD, NIH) in parentheses beside the translated term when helpful.
 3. Output ONLY the clean translation without extra commentary."""
+
+_BRACKET_CITE_RE = re.compile(r"\[(\s*\d+(?:\s*[-,]\s*\d+)*\s*)\]")
+_RAW_PMID_RE = re.compile(r"\bPMID\s*:?\s*(\d{4,10})\b", re.IGNORECASE)
 
 
 def _log_internal(req_id: str, msg: str):
@@ -280,8 +307,26 @@ def _get_rate_limit_rpm() -> int:
         return 20
 
 
-def check_rate_limit(client_ip: str) -> tuple[bool, int, int]:
-    """Check per-IP rate limit via Upstash Redis if configured, else in-memory window."""
+def _check_memory_bucket(ip_key: str, limit: int) -> tuple[bool, int, int]:
+    now = time.monotonic()
+    cutoff = now - 60.0
+    with _RATE_LOCK:
+        if len(_RATE_BUCKETS) > 2000:
+            stale = [k for k, ts in _RATE_BUCKETS.items() if not ts or ts[-1] < cutoff]
+            for k in stale:
+                del _RATE_BUCKETS[k]
+        bucket = [t for t in _RATE_BUCKETS.get(ip_key, []) if t > cutoff]
+        if len(bucket) >= limit:
+            retry_after = max(1, int(60 - (now - bucket[0])) + 1)
+            _RATE_BUCKETS[ip_key] = bucket
+            return False, 0, retry_after
+        bucket.append(now)
+        _RATE_BUCKETS[ip_key] = bucket
+        return True, max(0, limit - len(bucket)), 0
+
+
+def _check_rate_limit_detailed(client_ip: str, req_id: str = "rl") -> tuple[bool, int, int, str]:
+    """Return (allowed, remaining, retry_after, mode) where mode is shared|degraded|local."""
     limit = _get_rate_limit_rpm()
     ip_key = re.sub(r"[^a-zA-Z0-9.:_-]", "_", client_ip or "unknown")[:64]
 
@@ -306,26 +351,39 @@ def check_rate_limit(client_ip: str) -> tuple[bool, int, int]:
             count = int(data[0].get("result", 1))
             if count > limit:
                 retry_after = max(1, 60 - int(time.time() % 60))
-                return False, 0, retry_after
-            return True, max(0, limit - count), 0
-        except Exception:
-            pass
+                return False, 0, retry_after, "shared"
+            return True, max(0, limit - count), 0, "shared"
+        except Exception as exc:
+            _log_internal(req_id, f"Upstash limiter error kind={type(exc).__name__}; falling back to degraded cap")
+            degraded_limit = max(1, min(limit, 5))
+            allowed, remaining, retry_after = _check_memory_bucket(ip_key, degraded_limit)
+            return allowed, remaining, retry_after, "degraded"
 
-    now = time.monotonic()
-    cutoff = now - 60.0
-    with _RATE_LOCK:
-        if len(_RATE_BUCKETS) > 2000:
-            stale = [k for k, ts in _RATE_BUCKETS.items() if not ts or ts[-1] < cutoff]
-            for k in stale:
-                del _RATE_BUCKETS[k]
-        bucket = [t for t in _RATE_BUCKETS.get(ip_key, []) if t > cutoff]
-        if len(bucket) >= limit:
-            retry_after = max(1, int(60 - (now - bucket[0])) + 1)
-            _RATE_BUCKETS[ip_key] = bucket
-            return False, 0, retry_after
-        bucket.append(now)
-        _RATE_BUCKETS[ip_key] = bucket
-        return True, max(0, limit - len(bucket)), 0
+    allowed, remaining, retry_after = _check_memory_bucket(ip_key, limit)
+    return allowed, remaining, retry_after, "local"
+
+
+def check_rate_limit(client_ip: str) -> tuple[bool, int, int]:
+    """Check per-IP rate limit via Upstash Redis if configured, else in-memory window."""
+    allowed, remaining, retry_after, _ = _check_rate_limit_detailed(client_ip)
+    return allowed, remaining, retry_after
+
+
+def _classify_http_error(exc: Exception, service: str = "pubmed") -> str:
+    msg = str(exc).lower()
+    if isinstance(exc, (TimeoutError, socket.timeout)) or "timed out" in msg:
+        return f"{service}_timeout"
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"{service}_rate_limit" if exc.code == 429 else f"{service}_http_error"
+    if "http 429" in msg:
+        return f"{service}_rate_limit"
+    if re.search(r"\bhttp \d{3}\b", msg):
+        return f"{service}_http_error"
+    if isinstance(exc, (ET.ParseError, json.JSONDecodeError, UnicodeDecodeError)):
+        return f"{service}_parse_error"
+    if isinstance(exc, urllib.error.URLError) or "network error" in msg:
+        return f"{service}_network_error"
+    return f"{service}_unknown_error"
 
 
 def _http_request(url: str, headers: dict, data: bytes | None = None, method: str = "GET", timeout: float = 10.0) -> bytes:
@@ -335,7 +393,11 @@ def _http_request(url: str, headers: dict, data: bytes | None = None, method: st
             return resp.read()
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"HTTP {exc.code}") from exc
+    except (TimeoutError, socket.timeout) as exc:
+        raise TimeoutError("Request timed out") from exc
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)) or "timed out" in str(exc.reason).lower():
+            raise TimeoutError("Request timed out") from exc
         raise RuntimeError(f"Network error: {exc.reason}") from exc
 
 
@@ -351,19 +413,64 @@ def _needs_pubmed_evidence(message: str) -> bool:
     return len(tokens) >= 2
 
 
+def _normalize_lower(text: str) -> str:
+    return str(text or "").replace("İ", "i").lower()
+
+
+def _is_word_char(ch: str) -> bool:
+    return bool(ch) and ch.isalpha()
+
+
+def _is_valid_term_boundary(text: str, start: int, end: int) -> bool:
+    if start > 0 and _is_word_char(text[start - 1]):
+        return False
+    if end < len(text) and _is_word_char(text[end]):
+        tail = text[end:]
+        suffix_match = re.match(
+            r"^(?:s|es|ها|های|هایی|ام|ات|اش|ی|ا|lar|ler|da|de|ta|te|dan|den|tan|ten|"
+            r"nın|nin|nun|nün|ın|in|un|ün|ya|ye|yı|yi|yu|yü|ı|i|u|ü)(?![^\W\d_])",
+            tail,
+        )
+        if not suffix_match:
+            return False
+    return True
+
+
+def _overlaps_consumed(start: int, end: int, consumed: list[tuple[int, int]]) -> bool:
+    return any(not (end <= cs or start >= ce) for cs, ce in consumed)
+
+
 def _extract_pubmed_terms(message: str) -> list[str]:
-    lowered = message.lower()
+    lowered = _normalize_lower(message)
     terms: list[str] = []
+    consumed_spans: list[tuple[int, int]] = []
 
     for src, en_term in sorted(MULTILINGUAL_NEURO_TERMS.items(), key=lambda kv: len(kv[0]), reverse=True):
-        if src in lowered:
+        src_l = _normalize_lower(src)
+        search_from = 0
+        while True:
+            idx = lowered.find(src_l, search_from)
+            if idx == -1:
+                break
+            end = idx + len(src_l)
+            search_from = idx + 1
+            if not _is_valid_term_boundary(lowered, idx, end):
+                continue
+            if _overlaps_consumed(idx, end, consumed_spans):
+                continue
+            consumed_spans.append((idx, end))
             norm = en_term.strip()
             if norm and norm.lower() not in [t.lower() for t in terms]:
                 terms.append(norm)
+            break
 
-    ascii_words = re.findall(r"[a-zA-Z][a-zA-Z0-9-]{2,}", lowered)
-    for w in ascii_words:
-        if w not in EN_STOPWORDS and w.lower() not in [t.lower() for t in terms]:
+    for m in re.finditer(r"[a-zA-Z][a-zA-Z0-9-]{2,}", lowered):
+        w = m.group(0)
+        if _overlaps_consumed(m.start(), m.end(), consumed_spans):
+            continue
+        if w in EN_STOPWORDS or w in TR_STOPWORDS:
+            continue
+        if w.lower() not in [t.lower() for t in terms]:
             already_covered = any(w in t.lower().split() for t in terms)
             if not already_covered:
                 terms.append(w)
@@ -386,7 +493,7 @@ def _build_pubmed_query(message: str) -> str:
 
 
 def _user_asked_about_animals(message: str) -> bool:
-    lowered = message.lower()
+    lowered = _normalize_lower(message)
     animal_hints = (
         "zebrafish", "mouse", "mice", "rat", "rats", "rodent",
         "animal", "drosophila", "macaque", "monkey", "موش", "حیوان", "حیوانی", "hayvan", "fare",
@@ -410,10 +517,8 @@ def _build_pubmed_queries(message: str) -> list[tuple[str, bool]]:
     queries: list[tuple[str, bool]] = [
         (f"({core_tiab}) AND review[pt]{animal_not}", True),
         (f"({core_tiab}){animal_not}", False),
+        (f"{tiab_clauses[0]}{animal_not}", False),
     ]
-    if len(terms) > 1:
-        plain = " ".join(terms)
-        queries.append((f"{plain}{animal_not}", False))
     return queries
 
 
@@ -554,7 +659,87 @@ def _validate_citations(raw_list: list) -> list[dict]:
     return valid
 
 
-def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") -> tuple[str, list[dict]]:
+def _strip_all_citation_markers(text: str) -> str:
+    cleaned = _BRACKET_CITE_RE.sub("", str(text or ""))
+    cleaned = _RAW_PMID_RE.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+([.,;:!?،؛])", r"\1", cleaned)
+    return cleaned.strip()
+
+
+def validate_and_sanitize_citations(answer_text: str, citations: list[dict], lang: str = "en") -> tuple[str, bool]:
+    """Ensure every [n] and PMID in answer_text belongs strictly to current citations."""
+    text = str(answer_text or "").strip()
+    valid_count = len(citations)
+    valid_pmids = {str(c.get("pmid", "")).strip() for c in citations if isinstance(c, dict)}
+    repaired = False
+
+    def _replace_bracket(match: re.Match) -> str:
+        nonlocal repaired
+        inner = match.group(1)
+        nums: list[int] = []
+        for part in inner.split(","):
+            part = part.strip()
+            if "-" in part:
+                bounds = [p.strip() for p in part.split("-", 1)]
+                if len(bounds) == 2 and bounds[0].isdigit() and bounds[1].isdigit():
+                    lo, hi = int(bounds[0]), int(bounds[1])
+                    if 1 <= lo <= hi and (hi - lo) <= 20:
+                        nums.extend(range(lo, hi + 1))
+                        continue
+                repaired = True
+            elif part.isdigit():
+                nums.append(int(part))
+            else:
+                repaired = True
+
+        kept = []
+        for n in nums:
+            if 1 <= n <= valid_count:
+                if n not in kept:
+                    kept.append(n)
+            else:
+                repaired = True
+
+        if not kept:
+            repaired = True
+            return ""
+        if len(kept) != len(nums):
+            repaired = True
+        return "[" + ", ".join(str(k) for k in kept) + "]"
+
+    sanitized = _BRACKET_CITE_RE.sub(_replace_bracket, text)
+
+    def _replace_pmid(match: re.Match) -> str:
+        nonlocal repaired
+        pmid = match.group(1)
+        if pmid in valid_pmids:
+            return match.group(0)
+        repaired = True
+        return ""
+
+    sanitized = _RAW_PMID_RE.sub(_replace_pmid, sanitized)
+    sanitized = re.sub(r"[ \t]{2,}", " ", sanitized)
+    sanitized = re.sub(r"\s+([.,;:!?،؛])", r"\1", sanitized).strip()
+
+    if repaired and valid_count == 0:
+        notice = {
+            "fa": "\n\nتوجه: برای این پاسخ منبع مستقیمی از PubMed بازیابی نشد؛ بنابراین بدون استناد شماره‌دار و صرفاً به‌عنوان توضیح آموزشی ارائه شده است.",
+            "tr": "\n\nNot: Bu yanıt için doğrudan PubMed kaynağı getirilemediği için numaralı atıf olmadan yalnızca genel eğitim bilgisi olarak sunulmuştur.",
+            "en": "\n\nNote: No live PubMed citations were retrieved for this response, so unverified citation markers were removed and this answer is provided as general educational context.",
+        }.get(lang, "")
+        if notice and notice.strip() not in sanitized:
+            sanitized = (sanitized + notice).strip()
+
+    return sanitized, repaired
+
+
+def fetch_pubmed_evidence(
+    message: str,
+    max_results: int = 4,
+    lang: str = "en",
+    req_id: str = "",
+) -> tuple[str, list[dict]]:
     """Fetch verified, relevance-sorted articles (preferring reviews) from NCBI PubMed."""
     if not _needs_pubmed_evidence(message):
         return "not_needed", []
@@ -566,10 +751,14 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") 
 
     headers = {"User-Agent": "NEUROATLAS/2.1 (Educational; https://neuroatlas-alpha.vercel.app)"}
     candidate_limit = max(max_results, 8)
+    deadline = time.monotonic() + 8.0
 
     try:
         pmids: list[str] = []
         for q_str, _ in queries:
+            remaining_budget = deadline - time.monotonic()
+            if remaining_budget <= 1.0:
+                raise TimeoutError("PubMed budget exceeded")
             search_url = (
                 "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
                 + urllib.parse.urlencode({
@@ -580,7 +769,7 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") 
                     "term": q_str,
                 })
             )
-            search_raw = _http_request(search_url, headers=headers, timeout=4.5)
+            search_raw = _http_request(search_url, headers=headers, timeout=min(3.5, remaining_budget))
             search_json = json.loads(search_raw.decode("utf-8"))
             found = [
                 str(p).strip()
@@ -594,6 +783,10 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") 
         if not pmids:
             return "none", []
 
+        remaining_budget = deadline - time.monotonic()
+        if remaining_budget <= 1.0:
+            raise TimeoutError("PubMed fetch budget exceeded")
+
         fetch_url = (
             "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
             + urllib.parse.urlencode({
@@ -602,7 +795,7 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") 
                 "id": ",".join(pmids[:candidate_limit]),
             })
         )
-        xml_bytes = _http_request(fetch_url, headers=headers, timeout=5.0)
+        xml_bytes = _http_request(fetch_url, headers=headers, timeout=min(4.0, remaining_budget))
         root = ET.fromstring(xml_bytes)
 
         scored_articles: list[tuple[int, dict]] = []
@@ -664,7 +857,9 @@ def fetch_pubmed_evidence(message: str, max_results: int = 4, lang: str = "en") 
         scored_articles.sort(key=lambda pair: pair[0], reverse=True)
         articles = [item for _, item in scored_articles[:max_results]]
         return "available", articles
-    except Exception:
+    except Exception as exc:
+        err_kind = _classify_http_error(exc, service="pubmed")
+        _log_internal(req_id or "pubmed", f"PubMed lookup failed kind={err_kind}")
         return "unavailable", []
 
 
@@ -787,16 +982,26 @@ def _get_groq_models() -> list[str]:
     return [primary] if primary == fallback else [primary, fallback]
 
 
+def _prepare_history_for_ai(history: list) -> list[dict]:
+    prepared = []
+    for item in history[-MAX_HISTORY_ITEMS:]:
+        role = "assistant" if item.get("role") == "assistant" else "user"
+        text = str(item.get("content", "")).strip()[:MAX_HISTORY_ITEM_CHARS]
+        if role == "assistant":
+            text = _strip_all_citation_markers(text)
+        if text:
+            prepared.append({"role": role, "content": text})
+    return prepared
+
+
 def _call_gemini(message: str, history: list, lang: str, api_key: str, system_prompt: str, json_mode: bool = False) -> tuple[str, str]:
     models = _get_gemini_models()
     timeout = _get_timeout_seconds()
 
     contents = []
-    for item in history[-MAX_HISTORY_ITEMS:]:
-        role = "model" if item.get("role") == "assistant" else "user"
-        text = str(item.get("content", "")).strip()[:MAX_HISTORY_ITEM_CHARS]
-        if text:
-            contents.append({"role": role, "parts": [{"text": text}]})
+    for item in _prepare_history_for_ai(history):
+        role = "model" if item["role"] == "assistant" else "user"
+        contents.append({"role": role, "parts": [{"text": item["content"]}]})
     contents.append({"role": "user", "parts": [{"text": message}]})
 
     lang_hint = {"fa": "Persian (Farsi)", "tr": "Turkish", "en": "English"}.get(lang, "English")
@@ -831,17 +1036,18 @@ def _call_gemini(message: str, history: list, lang: str, api_key: str, system_pr
     raise RuntimeError(f"Gemini error: {last_error}")
 
 
+def _supports_groq_reasoning_format(model: str) -> bool:
+    m = model.lower()
+    return any(k in m for k in ("qwen", "deepseek", "r1"))
+
+
 def _call_groq(message: str, history: list, lang: str, api_key: str, system_prompt: str, json_mode: bool = False) -> tuple[str, str]:
     models = _get_groq_models()
     timeout = _get_timeout_seconds()
 
     lang_hint = {"fa": "Persian (Farsi)", "tr": "Turkish", "en": "English"}.get(lang, "English")
     messages = [{"role": "system", "content": f"{system_prompt}\nUI Language: {lang_hint}."}]
-    for item in history[-MAX_HISTORY_ITEMS:]:
-        role = "assistant" if item.get("role") == "assistant" else "user"
-        text = str(item.get("content", "")).strip()[:MAX_HISTORY_ITEM_CHARS]
-        if text:
-            messages.append({"role": role, "content": text})
+    messages.extend(_prepare_history_for_ai(history))
     messages.append({"role": "user", "content": message})
 
     url = "https://api.groq.com/openai/v1/chat/completions"
@@ -858,8 +1064,9 @@ def _call_groq(message: str, history: list, lang: str, api_key: str, system_prom
             "messages": messages,
             "temperature": 0.35,
             "max_completion_tokens": 2000,
-            "reasoning_format": "hidden",
         }
+        if _supports_groq_reasoning_format(model):
+            payload["reasoning_format"] = "hidden"
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         try:
@@ -882,13 +1089,13 @@ def _invoke_ai(message: str, history: list, lang: str, system_prompt: str, json_
         try:
             return _call_gemini(message, history, lang, gemini_key, system_prompt, json_mode=json_mode)
         except Exception as exc:
-            _log_internal(req_id, f"Primary provider failed: {exc}")
+            _log_internal(req_id, f"Primary provider failed kind={_classify_http_error(exc, service='gemini')}")
 
     if groq_key:
         try:
             return _call_groq(message, history, lang, groq_key, system_prompt, json_mode=json_mode)
         except Exception as exc:
-            _log_internal(req_id, f"Fallback provider failed: {exc}")
+            _log_internal(req_id, f"Fallback provider failed kind={_classify_http_error(exc, service='groq')}")
 
     return None, None
 
@@ -899,17 +1106,19 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     if not isinstance(payload, dict):
         return 400, {"error": "Request body must be a JSON object.", "requestId": req_id}, {}
 
-    allowed, _, retry_after = check_rate_limit(client_ip)
+    allowed, _, retry_after, rl_mode = _check_rate_limit_detailed(client_ip, req_id=req_id)
+    rl_headers = {"X-RateLimit-Mode": rl_mode}
     if not allowed:
+        rl_headers["Retry-After"] = str(retry_after)
         return (
             429,
             {"error": "Too many requests. Please wait a moment and try again.", "requestId": req_id},
-            {"Retry-After": str(retry_after)},
+            rl_headers,
         )
 
     mode = str(payload.get("mode", "chat")).strip().lower()
     if mode not in VALID_MODES:
-        return 400, {"error": "Invalid mode. Allowed modes: chat, quiz, translate.", "requestId": req_id}, {}
+        return 400, {"error": "Invalid mode. Allowed modes: chat, quiz, translate.", "requestId": req_id}, rl_headers
 
     lang = str(payload.get("lang") or payload.get("language") or "en").strip().lower()
     if lang not in VALID_LANGS:
@@ -918,7 +1127,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     if not gemini_key and not groq_key:
-        return 503, {"error": "AI service is not configured yet.", "requestId": req_id}, {}
+        return 503, {"error": "AI service is not configured yet.", "requestId": req_id}, rl_headers
 
     # ------------------------------------------------------------------
     # Mode 1: Chapter Quiz Generator (Structured JSON)
@@ -926,7 +1135,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     if mode == "quiz":
         chapter_id = str(payload.get("chapterId", "")).strip().zfill(2)
         if chapter_id not in VALID_CHAPTER_IDS:
-            return 400, {"error": "Invalid chapterId (expected 01..23).", "requestId": req_id}, {}
+            return 400, {"error": "Invalid chapterId (expected 01..23).", "requestId": req_id}, rl_headers
 
         difficulty = str(payload.get("difficulty", "intermediate")).strip().lower()
         if difficulty not in VALID_DIFFICULTIES:
@@ -934,7 +1143,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
         raw_count = payload.get("count", 5)
         if isinstance(raw_count, bool) or not isinstance(raw_count, int) or raw_count < 1 or raw_count > 10:
-            return 400, {"error": "Question count must be an integer between 1 and 10.", "requestId": req_id}, {}
+            return 400, {"error": "Question count must be an integer between 1 and 10.", "requestId": req_id}, rl_headers
 
         chapter_context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
         quiz_prompt = (
@@ -945,13 +1154,13 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
         raw_reply, provider = _invoke_ai(quiz_prompt, [], lang, QUIZ_SYSTEM_PROMPT, json_mode=True, req_id=req_id)
         if not raw_reply:
-            return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, {}
+            return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, rl_headers
 
         parsed = _extract_json_object(raw_reply)
         questions = validate_quiz_payload(parsed, chapter_id, raw_count)
         if not questions:
             _log_internal(req_id, "Malformed quiz JSON returned by AI provider")
-            return 502, {"error": "Could not generate valid quiz questions right now.", "requestId": req_id}, {}
+            return 502, {"error": "Could not generate valid quiz questions right now.", "requestId": req_id}, rl_headers
 
         return 200, {
             "questions": questions,
@@ -960,33 +1169,33 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
             "difficulty": difficulty,
             "provider": provider,
             "requestId": req_id,
-        }, {}
+        }, rl_headers
 
     # ------------------------------------------------------------------
     # Mode 2: Scientific Translation (for Atlas & PubMed Comparison)
     # ------------------------------------------------------------------
     message = str(payload.get("message", "")).strip()
     if not message:
-        return 400, {"error": "Message cannot be empty.", "requestId": req_id}, {}
+        return 400, {"error": "Message cannot be empty.", "requestId": req_id}, rl_headers
 
     if mode == "translate":
         if len(message) > MAX_TRANSLATE_CHARS:
-            return 400, {"error": f"Translation text exceeds {MAX_TRANSLATE_CHARS} characters.", "requestId": req_id}, {}
+            return 400, {"error": f"Translation text exceeds {MAX_TRANSLATE_CHARS} characters.", "requestId": req_id}, rl_headers
         raw_reply, provider = _invoke_ai(message, [], lang, TRANSLATE_SYSTEM_PROMPT, json_mode=False, req_id=req_id)
         if not raw_reply:
-            return 502, {"error": "Translation service temporarily unavailable.", "requestId": req_id}, {}
+            return 502, {"error": "Translation service temporarily unavailable.", "requestId": req_id}, rl_headers
         return 200, {
             "answer": raw_reply,
             "reply": raw_reply,
             "provider": provider,
             "requestId": req_id,
-        }, {}
+        }, rl_headers
 
     # ------------------------------------------------------------------
     # Mode 3: Evidence-Led Educational Chat + Controlled Actions
     # ------------------------------------------------------------------
     if len(message) > MAX_CHAT_CHARS:
-        return 400, {"error": f"Message is too long (max {MAX_CHAT_CHARS} characters).", "requestId": req_id}, {}
+        return 400, {"error": f"Message is too long (max {MAX_CHAT_CHARS} characters).", "requestId": req_id}, rl_headers
 
     raw_history = payload.get("history")
     history = [
@@ -995,33 +1204,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     ][-MAX_HISTORY_ITEMS:] if isinstance(raw_history, list) else []
 
     context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
-    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4, lang=lang)
-
-    sys_prompt = CHAT_SYSTEM_PROMPT
-    if context:
-        sys_prompt += f"\n\nActive NEUROATLAS chapter/lab context:\n{context}"
-
-    if evidence_status == "available" and pubmed_articles:
-        evidence_lines = [
-            f"[{i + 1}] PMID:{a.get('pmid', '')} ({a.get('year', '')}, {a.get('articleType', 'Research Article')}) {a.get('journal', 'PubMed')} — {a.get('title', '')}\nAbstract: {a.get('abstract') or 'N/A'}"
-            for i, a in enumerate(pubmed_articles)
-            if isinstance(a, dict)
-        ]
-        sys_prompt += "\n\nVerified PubMed Evidence (cite ONLY from this list using [1], [2], etc.):\n" + "\n\n".join(evidence_lines)
-    elif evidence_status == "unavailable":
-        sys_prompt += "\n\nPubMed evidence lookup is currently unavailable. Do NOT cite external PMIDs or studies."
-
-    raw_reply, provider = _invoke_ai(message, history, lang, sys_prompt, json_mode=True, req_id=req_id)
-    if not raw_reply:
-        return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, {}
-
-    parsed = _extract_json_object(raw_reply)
-    if parsed and isinstance(parsed.get("answer"), str) and parsed["answer"].strip():
-        answer_text = parsed["answer"].strip()
-        action_obj = _sanitize_action(parsed.get("action"))
-    else:
-        answer_text = _strip_think_tags(raw_reply)
-        action_obj = None
+    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4, lang=lang, req_id=req_id)
 
     citations = _validate_citations([
         {
@@ -1036,15 +1219,46 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
         if isinstance(a, dict)
     ])
 
+    sys_prompt = CHAT_SYSTEM_PROMPT
+    if context:
+        sys_prompt += f"\n\nActive NEUROATLAS chapter/lab context:\n{context}"
+
+    if evidence_status == "available" and citations:
+        evidence_lines = [
+            f"[{i + 1}] PMID:{a.get('pmid', '')} ({a.get('year', '')}, {a.get('articleType', 'Research Article')}) {a.get('journal', 'PubMed')} — {a.get('title', '')}\nAbstract: {a.get('abstract') or 'N/A'}"
+            for i, a in enumerate(pubmed_articles[:len(citations)])
+            if isinstance(a, dict)
+        ]
+        sys_prompt += "\n\nVerified PubMed Evidence (cite ONLY from this list using [1], [2], etc.):\n" + "\n\n".join(evidence_lines)
+    else:
+        sys_prompt += "\n\nNo PubMed articles were retrieved for this turn. Do NOT include [1], [2], or any numbered bracket citations or PMIDs in your answer."
+
+    raw_reply, provider = _invoke_ai(message, history, lang, sys_prompt, json_mode=True, req_id=req_id)
+    if not raw_reply:
+        return 502, {"error": "AI service temporarily unavailable.", "requestId": req_id}, rl_headers
+
+    parsed = _extract_json_object(raw_reply)
+    if parsed and isinstance(parsed.get("answer"), str) and parsed["answer"].strip():
+        answer_text = parsed["answer"].strip()
+        action_obj = _sanitize_action(parsed.get("action"))
+    else:
+        answer_text = _strip_think_tags(raw_reply)
+        action_obj = None
+
+    answer_text, citation_repaired = validate_and_sanitize_citations(answer_text, citations, lang=lang)
+    if citation_repaired:
+        _log_internal(req_id, f"Sanitized invalid citation markers (available={len(citations)})")
+
     return 200, {
         "answer": answer_text,
         "reply": answer_text,
         "citations": citations,
         "action": action_obj,
         "evidenceStatus": evidence_status,
+        "rateLimitMode": rl_mode,
         "provider": provider,
         "requestId": req_id,
-    }, {}
+    }, rl_headers
 
 
 class handler(BaseHTTPRequestHandler):

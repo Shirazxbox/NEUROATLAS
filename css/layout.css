@@ -116,7 +116,7 @@ body.drawer-open {
   letter-spacing: 0.02em;
   font-size: 0.98rem;
   cursor: pointer;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
   background: transparent;
   border: none;
@@ -153,22 +153,33 @@ body.drawer-open {
   border: 1px solid var(--border);
   border-radius: 13px;
   padding: 4px;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-tab {
   border: 1px solid transparent;
   background: transparent;
   color: var(--on-bg-muted);
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 9px;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   transition: background-color 0.18s, color 0.18s, border-color 0.18s;
   white-space: nowrap;
+  flex-shrink: 0;
   min-height: 36px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .nav-tab:hover {
@@ -217,7 +228,7 @@ body.drawer-open {
   font-size: 0.79rem;
   font-weight: 700;
   cursor: pointer;
-  max-width: 162px;
+  max-width: 148px;
   min-height: 38px;
 }
 
@@ -572,7 +583,7 @@ html[dir="rtl"] .mobile-drawer.open {
 
 .view {
   display: none;
-  padding: 8px 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 calc(104px + env(safe-area-inset-bottom, 0px));
   width: 100%;
   min-width: 0;
 }
@@ -580,6 +591,20 @@ html[dir="rtl"] .mobile-drawer.open {
 .view.active {
   display: block;
   animation: fadeIn 0.24s ease;
+}
+
+/* Zero-flash pre-paint routing for direct hash URLs like /app.html#atlas */
+html[data-initial-view]:not([data-initial-view="home"]):not([data-ui-ready="1"]) #view-home {
+  display: none;
+}
+
+html[data-initial-view="atlas"]:not([data-ui-ready="1"]) #view-atlas,
+html[data-initial-view="research"]:not([data-ui-ready="1"]) #view-research,
+html[data-initial-view="learn"]:not([data-ui-ready="1"]) #view-learn,
+html[data-initial-view="built"]:not([data-ui-ready="1"]) #view-built,
+html[data-initial-view="about"]:not([data-ui-ready="1"]) #view-about,
+html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
+  display: block;
 }
 
 @keyframes fadeIn {
@@ -592,8 +617,8 @@ html[dir="rtl"] .mobile-drawer.open {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--card-shadow);
   min-width: 0;
   max-width: 100%;
@@ -1846,8 +1871,16 @@ select.field option {
 
 .chapter-btn.is-read::after {
   content: "✓";
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   color: var(--accent-2);
+  flex-shrink: 0;
+}
+
+.chapter-btn.is-visited::after {
+  content: "•";
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  opacity: 0.7;
   flex-shrink: 0;
 }
 
@@ -1855,8 +1888,14 @@ select.field option {
   display: none !important;
 }
 
+/* Comfortable Study Mode Reading Surface */
 .chapter-body {
-  padding: 24px;
+  padding: 26px 28px;
+  line-height: 1.78;
+}
+
+.chapter-body p {
+  max-width: 74ch;
 }
 
 .chapter-body h2 {
@@ -1954,7 +1993,8 @@ select.field option {
 
 .translated-chapter-body p {
   margin: 10px 0;
-  line-height: 1.72;
+  line-height: 1.78;
+  max-width: 74ch;
 }
 
 .callout {
@@ -2105,6 +2145,12 @@ details.qa p {
   border-radius: 11px;
   margin-bottom: 10px;
   background: var(--bg-input);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quiz-q.is-unanswered {
+  border-color: #e05a5a;
+  box-shadow: 0 0 0 2px rgba(224, 90, 90, 0.2);
 }
 
 .quiz-option {
@@ -2287,10 +2333,10 @@ html[dir="rtl"] .arch-card ul {
   font-weight: 600;
 }
 
-/* Floating AI Button & Safe Area */
+/* Floating AI Button & Safe Area (P2-16: Never overlaps text, quiz or mobile keyboards) */
 .fab-chat {
   position: fixed;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   inset-inline-end: 16px;
   z-index: 80;
   border-radius: 999px;
@@ -2299,6 +2345,7 @@ html[dir="rtl"] .arch-card ul {
   font-size: 0.8rem;
   border: 1.5px solid rgba(255, 255, 255, 0.34);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--accent-glow);
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .fab-pulse {
@@ -2310,7 +2357,8 @@ html[dir="rtl"] .arch-card ul {
 }
 
 body.drawer-open .fab-chat,
-.fab-chat.is-typing-hide {
+.fab-chat.is-typing-hide,
+body:has(input:focus, textarea:focus, select:focus) .fab-chat {
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
@@ -2359,7 +2407,7 @@ a.ext {
 
 footer {
   margin-top: 30px;
-  padding: 20px 0 calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 0 calc(96px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   text-align: center;
   font-size: 0.83rem;
@@ -2367,16 +2415,16 @@ footer {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints: 1440px -> 1024px -> 768px -> 390px -> 360px
+   Responsive Breakpoints: 1440px -> 1220px -> 1024px -> 768px -> 390px -> 360px
    ========================================================================== */
 
-@media (min-width: 1081px) and (max-width: 1280px) {
+@media (min-width: 1221px) and (max-width: 1380px) {
   .brand-badge {
     display: none;
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1220px) {
   .nav-tabs,
   .navbar .controls,
   .brand-badge {
@@ -2402,7 +2450,6 @@ footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* On mobile/tablet, place Chapters BEFORE the 3D brain panel */
   .atlas-toolbar {
     order: 1;
   }
@@ -2436,6 +2483,17 @@ footer {
 
   .chat-messages {
     min-height: 220px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Hide floating AI button on mobile inside Atlas, Learn, Contact (where dedicated buttons already exist) so text & quiz controls are never covered */
+  body:has(#view-atlas.active) .fab-chat,
+  body:has(#view-learn.active) .fab-chat,
+  body:has(#view-contact.active) .fab-chat {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
   }
 }
 
