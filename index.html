@@ -283,7 +283,7 @@
 
     .glass-card {
       width: 100%;
-      max-width: 730px;
+      max-width: 750px;
       text-align: center;
       padding: clamp(20px, 3.2vw, 30px) clamp(18px, 3.6vw, 36px);
       border-radius: 26px;
@@ -350,8 +350,16 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       margin-bottom: 18px;
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .cta-btn {
@@ -359,10 +367,10 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 13px 34px;
+      padding: 13px 30px;
       border-radius: 999px;
       text-decoration: none;
-      font-size: clamp(1rem, 2.1vw, 1.15rem);
+      font-size: clamp(0.98rem, 2vw, 1.12rem);
       font-weight: 800;
       color: #050711;
       background: linear-gradient(105deg, var(--cyan), #34d399 48%, var(--blue) 100%);
@@ -376,6 +384,32 @@
       transform: translateY(-2px) scale(1.03);
       background-position: 100% 50%;
       box-shadow: 0 0 0 6px rgba(0, 245, 212, 0.16), 0 16px 42px rgba(0, 187, 249, 0.44);
+    }
+
+    .cta-demo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: clamp(0.9rem, 1.7vw, 0.98rem);
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(6, 12, 30, 0.56);
+      border: 1.5px solid rgba(0, 245, 212, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cta-demo-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      background: rgba(0, 245, 212, 0.16);
+      box-shadow: 0 12px 28px rgba(0, 245, 212, 0.22);
     }
 
     @keyframes pulseGlow {
@@ -832,7 +866,8 @@
       .cta-btn {
         animation: none;
       }
-      .cta-btn:hover {
+      .cta-btn:hover,
+      .cta-demo-btn:hover {
         transform: none;
       }
     }
@@ -912,7 +947,10 @@
           <p class="hero-sub" data-i="subhead">Behind this glass lies a 3D interactive brain, 23 hidden circuits, and real PubMed science. Ready to explore?</p>
 
           <div class="cta-wrap">
-            <a id="enterBtn" class="cta-btn" href="/app.html#atlas" data-i="cta">Let’s Go — Enter the Atlas →</a>
+            <div class="cta-row">
+              <a id="enterBtn" class="cta-btn" href="/app.html#atlas" data-i="cta">Let’s Go — Enter the Atlas →</a>
+              <a id="demoEntryBtn" class="cta-demo-btn" href="/app.html?demo=1" data-i="demoBtn">▶ 60s Judge Demo</a>
+            </div>
             <span class="cta-note" data-i="ctaNote">Educational exploration only · Not medical advice</span>
           </div>
 
@@ -943,7 +981,7 @@
               <div class="chat-avatar">NA</div>
               <div>
                 <div class="chat-title" data-i="chatTitle">NeuroAI Website Guide</div>
-                <div class="chat-sub" data-i="chatSub">Ask what awaits inside · Live PubMed-cited AI</div>
+                <div class="chat-sub" data-i="chatSub">Ask a brain mystery or tour the platform · Live PubMed-cited AI</div>
               </div>
             </div>
             <button type="button" id="clearChatBtn" class="chat-clear" data-i="clear">Clear</button>
@@ -954,7 +992,7 @@
 
           <form id="chatForm" class="chat-form" autocomplete="off">
             <label for="chatInput" class="sr-only">Ask NeuroAI about NEUROATLAS</label>
-            <input id="chatInput" class="chat-input" maxlength="1000" type="text" placeholder="Ask about this website or any brain question…" />
+            <input id="chatInput" class="chat-input" maxlength="1000" type="text" placeholder="Ask how memory rewires during sleep, EEG rhythms, or what’s inside…" />
             <button type="button" id="stopBtn" class="stop-btn" data-i="stop">Stop</button>
             <button type="submit" id="sendBtn" class="send-btn" data-i="send">Send</button>
           </form>
@@ -983,20 +1021,21 @@
           headline: "What’s Firing Inside Your Mind?",
           subhead: "Behind this glass lies a 3D interactive brain, 23 hidden circuits, and real PubMed science. Ready to explore?",
           cta: "Let’s Go — Enter the Atlas →",
+          demoBtn: "▶ 60s Judge Demo",
           ctaNote: "Educational exploration only · Not medical advice",
           unlock: "Unlock inside →",
           fireBtn: "⚡ Fire Neural Wave",
-          chatTitle: "NeuroAI Website Guide",
-          chatSub: "Your guide to NEUROATLAS · Live PubMed-cited AI",
+          chatTitle: "NeuroAI · Brain & Site Guide",
+          chatSub: "Ask a brain mystery or preview the platform · Live PubMed-cited AI",
           clear: "Clear",
           sampleTag: "Sample Guide · Intro",
-          greeting: "Welcome to NEUROATLAS! Behind the main button awaits an interactive 3D brain atlas, 23 structured chapters, an EEG frequency lab, live PubMed search, and adaptive quizzes. Ask me how the platform works—or ask any neuroscience question.",
+          greeting: "Every thought, memory, and heartbeat is a live electrical storm across roughly 86 billion neurons.\n\nCurious what’s happening behind the scenes? Ask me any brain mystery—like how sleep locks memories into the cortex or why a threat alarm fires in milliseconds—and I’ll answer with live PubMed studies and point you to the 3D brain & EEG lab inside.",
           hints: [
-            "What can I explore inside this site?",
-            "How does the 3D brain & EEG lab work?",
-            "Where do your scientific sources come from?"
+            "How does sleep lock memories into the cortex?",
+            "What can I test in the 3D brain & EEG lab?",
+            "Why does the amygdala fire before conscious thought?"
           ],
-          ph: "Ask about NEUROATLAS or any brain circuit…",
+          ph: "Ask about a brain circuit, EEG waves, or what awaits inside…",
           send: "Send",
           stop: "Stop",
           sources: "PubMed Sources:",
@@ -1034,20 +1073,21 @@
           headline: "درست همین الان، در مغز تو چه می‌گذرد؟",
           subhead: "پشت این لایه شیشه‌ای، یک مغز سه‌بعدی تعاملی، ۲۳ مدار پنهان عصبی و علم واقعی PubMed منتظر توست. آماده‌ای وارد شوی؟",
           cta: "بزن بریم — ورود به اطلس مغز ←",
+          demoBtn: "▶ دموی ۶۰ ثانیه‌ای",
           ctaNote: "فقط برای آموزش و کاوش علمی · جایگزین توصیه پزشکی نیست",
           unlock: "کشف در صفحه بعد ←",
           fireBtn: "⚡ شلیک موج عصبی",
-          chatTitle: "راهنمای هوشمند NeuroAI",
-          chatSub: "معرفی وب‌سایت و پاسخ‌گویی با استناد PubMed",
+          chatTitle: "دستیار و راهنمای هوشمند NeuroAI",
+          chatSub: "یک راز مغز را بپرس یا بخش‌های سایت را بشناس · استناد زنده PubMed",
           clear: "پاک کردن",
-          sampleTag: "نمونه راهنما · معرفی سایت",
-          greeting: "به NEUROATLAS خوش آمدی! با زدن دکمه اصلی وارد اطلس سه‌بعدی مغز، ۲۳ فصل آموزشی، آزمایشگاه فرکانس EEG، جست‌وجوی زنده مقالات PubMed و آزمون هوشمند می‌شوی. هر سؤالی درباره سایت یا مغز داری از من بپرس.",
+          sampleTag: "نمونه راهنما · معرفی علمی",
+          greeting: "هر فکر، خاطره و تپش قلب تو، حاصل یک طوفان الکتریکی زنده میان حدود ۸۶ میلیارد نورون است.\n\nکنجکاوی پشت این دروازه چه خبر است؟ همین‌جا یک راز مغز را بپرس—مثلاً خواب چطور خاطره‌ها را در قشر مغز ماندگار می‌کند یا چرا آمیگدال پیش از فکر آگاهانه زنگ خطر می‌زند—تا با استناد به مقالات زنده PubMed جواب بدهم و مسیر مغز سه‌بعدی و آزمایشگاه EEG را نشانت بدهم.",
           hints: [
-            "در این وب‌سایت چه بخش‌هایی منتظر من است؟",
-            "اطلس سه‌بعدی و آزمایشگاه EEG چطور کار می‌کنند؟",
-            "منابع علمی پاسخ‌ها از کجا می‌آیند؟"
+            "خواب چطور خاطره‌ها را در قشر مغز تثبیت می‌کند؟",
+            "در مغز سه‌بعدی و آزمایشگاه EEG این سایت چه چیزهایی هست؟",
+            "چرا آمیگدال زودتر از فکر آگاهانه واکنش نشان می‌دهد؟"
           ],
-          ph: "درباره وب‌سایت یا عملکرد مغز بپرس…",
+          ph: "یک سؤال درباره مغز، امواج EEG یا بخش‌های سایت بپرس…",
           send: "ارسال",
           stop: "توقف",
           sources: "منابع PubMed:",
@@ -1085,20 +1125,21 @@
           headline: "Zihninin İçinde Şu An Neler Ateşleniyor?",
           subhead: "Bu cam katmanın ardında etkileşimli 3B beyin, 23 gizli sinir devresi ve canlı PubMed bilimi seni bekliyor.",
           cta: "Hadi Başlayalım — Atlasa Gir →",
+          demoBtn: "▶ 60 sn Jüri Demosu",
           ctaNote: "Yalnızca eğitim amaçlıdır · Tıbbi tavsiye değildir",
           unlock: "İçeride keşfet →",
           fireBtn: "⚡ Sinir Dalgası Ateşle",
-          chatTitle: "NeuroAI Site Rehberi",
-          chatSub: "Platform rehberi · Canlı PubMed atıflı yapay zekâ",
+          chatTitle: "NeuroAI · Beyin ve Site Rehberi",
+          chatSub: "Beyinle ilgili bir gizem sor veya platformu keşfet · Canlı PubMed atıflı",
           clear: "Temizle",
-          sampleTag: "Örnek Rehber · Tanıtım",
-          greeting: "NEUROATLAS’a hoş geldin! Ana düğmenin ardında etkileşimli 3B beyin atlası, 23 bölüm, EEG frekans laboratuvarı, canlı PubMed araması ve uyarlanabilir sınavlar var. Siteyi ya da beyinle ilgili merak ettiğin her şeyi sorabilirsin.",
+          sampleTag: "Örnek Rehber · Bilimsel Tanıtım",
+          greeting: "Her düşünce, anı ve kalp atışı; yaklaşık 86 milyar nöron arasındaki canlı bir elektriksel fırtınanın ürünüdür.\n\nİçeride neler gizli? Uyku anıları kortekste nasıl kalıcı kılar ya da amigdala bilinçli düşünceden milisaniyeler önce nasıl alarm verir—merak ettiğin herhangi bir beyin sorusunu sor; canlı PubMed çalışmalarıyla yanıtlayayım ve seni 3B beyin ile EEG laboratuvarına yönlendireyim.",
           hints: [
-            "Bu sitede neleri keşfedebilirim?",
-            "3B beyin ve EEG laboratuvarı nasıl çalışır?",
-            "Bilimsel kaynaklar nereden geliyor?"
+            "Uyku, anıları kortekste nasıl kalıcı hale getirir?",
+            "İçerideki 3B beyin ve EEG laboratuvarında neler var?",
+            "Amigdala neden bilinçli düşünceden önce tepki verir?"
           ],
-          ph: "Site veya beyin devreleri hakkında sor…",
+          ph: "Bir beyin devresi, EEG dalgaları veya site hakkında sor…",
           send: "Gönder",
           stop: "Durdur",
           sources: "PubMed Kaynakları:",
@@ -1165,8 +1206,10 @@
         } catch (e) {}
       }
 
-      function buildAppUrl(hash) {
-        return APP_BASE + "?lang=" + encodeURIComponent(lang) + (hash || "#atlas");
+      function buildAppUrl(hash, extraQuery) {
+        var qs = "?lang=" + encodeURIComponent(lang);
+        if (extraQuery) qs += "&" + extraQuery;
+        return APP_BASE + qs + (hash !== undefined ? hash : "#atlas");
       }
 
       function setApiStatus(state) {
@@ -1288,7 +1331,7 @@
           box.appendChild(srcRow);
         }
 
-        if (role === "bot" && opts.action && (opts.action.type === "open_chapter" || opts.action.type === "highlight_region" || opts.action.type === "switch_view")) {
+        if (role === "bot" && opts.action && (opts.action.type === "open_chapter" || opts.action.type === "highlight_region" || opts.action.type === "switch_view" || opts.action.type === "navigate_section")) {
           var actLink = document.createElement("a");
           actLink.className = "msg-action";
           actLink.href = buildAppUrl("#atlas");
@@ -1328,6 +1371,7 @@
 
         $("#chatInput").placeholder = t.ph;
         $("#enterBtn").href = buildAppUrl("#atlas");
+        $("#demoEntryBtn").href = buildAppUrl("", "demo=1");
         setApiStatus(lastStatusState);
 
         document.querySelectorAll("[data-lang]").forEach(function (btn) {

@@ -26,6 +26,7 @@
   };
 
   let lastStatusState = "checking";
+  let statusCheckPromise = null;
   let lastFocusedBeforeDrawer = null;
   let demoRunning = false;
   let demoAbortCtrl = null;
@@ -237,6 +238,7 @@
   window.addEventListener("popstate", applyRouteFromLocation);
 
   document.querySelectorAll(".nav-tab, .drawer-link").forEach((btn) => {
+    if (!btn.dataset.view) return;
     btn.addEventListener("click", () => switchView(btn.dataset.view, true));
   });
 
@@ -290,14 +292,14 @@
   const neuralCanvas = document.getElementById("neuralCanvas");
   const nCtx = neuralCanvas ? neuralCanvas.getContext("2d") : null;
   let nNodes = [];
-  const nColors = { a: "#d49b63", b: "#68b08a" };
+  const nColors = { a: "#00f5d4", b: "#38bdf8" };
   const nPointer = { x: -999, y: -999 };
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function refreshCanvasColors() {
     const st = getComputedStyle(document.documentElement);
-    nColors.a = st.getPropertyValue("--accent").trim() || "#d49b63";
-    nColors.b = st.getPropertyValue("--accent-2").trim() || "#68b08a";
+    nColors.a = st.getPropertyValue("--accent").trim() || "#00f5d4";
+    nColors.b = st.getPropertyValue("--accent-2").trim() || "#38bdf8";
     if (prefersReducedMotion) drawConnectomeFrame();
   }
 
@@ -382,7 +384,7 @@
 
   window.addEventListener("resize", () => {
     initConnectome();
-    if (window.innerWidth > 1080) closeDrawer();
+    if (window.innerWidth > 1220) closeDrawer();
   });
 
   /* ========================================================================
@@ -689,8 +691,12 @@
     }
     if (signal.aborted || !(await delayWithAbort(3500, signal))) return;
 
-    // Step 4: Ask NeuroAI (labeled sample fallback if offline/error)
+    // Step 4: Ask NeuroAI (ensure status check resolved; labeled sample fallback if offline/error)
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
+    if (lastStatusState === "checking" && statusCheckPromise) {
+      await awaitBounded(statusCheckPromise, 2500, signal);
+      if (signal.aborted) return;
+    }
     jumpToChat();
     const chatMod = NEURO.getModule("chat");
     const apiAlive = lastStatusState === "online" || lastStatusState === "degraded";
@@ -853,7 +859,7 @@
     if (!navigator.onLine) {
       lastStatusState = "offline";
       updateStatusText();
-      return;
+      return lastStatusState;
     }
     try {
       const r = await fetch("/api/status", { cache: "no-store" });
@@ -868,10 +874,11 @@
       lastStatusState = "offline";
     }
     updateStatusText();
+    return lastStatusState;
   }
 
   window.addEventListener("online", () => {
-    checkApiStatus();
+    statusCheckPromise = checkApiStatus();
   });
   window.addEventListener("offline", () => {
     updateStatusText();
@@ -902,7 +909,25 @@
   applyTheme(NEURO.getTheme());
   applyLanguage(NEURO.getLang());
   initGlobalSearch();
-  checkApiStatus();
+  statusCheckPromise = checkApiStatus();
 
   applyRouteFromLocation();
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("demo") === "1") {
+      params.delete("demo");
+      const qs = params.toString();
+      const cleanUrl = window.location.pathname + (qs ? `?${qs}` : "") + (window.location.hash || "");
+      history.replaceState(null, "", cleanUrl);
+      const launchDemo = () => setTimeout(() => startDemo(), 80);
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", launchDemo, { once: true });
+      } else {
+        launchDemo();
+      }
+    }
+  } catch {
+    // Ignore URL param errors
+  }
 })();
