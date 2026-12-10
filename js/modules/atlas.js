@@ -58,6 +58,7 @@
   NEURO.CHAPTER_GRAPH = CHAPTER_GRAPH;
 
   let activeChapterIdx = 0;
+  let invalidRouteActive = false;
   let chapterDisplayLang = NEURO.getLang();
   let chapterCompareOriginal = false;
   let chapterAutoError = "";
@@ -285,7 +286,7 @@
 
     translatingChapters.add(cacheKey);
     chapterAutoError = "";
-    if (activeChapterIdx === i && chapterDisplayLang === targetLang) {
+    if (!invalidRouteActive && activeChapterIdx === i && chapterDisplayLang === targetLang) {
       renderChapter(i, false);
     }
 
@@ -314,9 +315,29 @@
       chapterAutoError = t("autoTrErr");
     } finally {
       translatingChapters.delete(cacheKey);
-      if (activeChapterIdx === i && chapterDisplayLang === targetLang) {
+      if (!invalidRouteActive && activeChapterIdx === i && chapterDisplayLang === targetLang) {
         renderChapter(i, false);
       }
+    }
+  }
+
+  function showInvalidChapterNotice(rawChapter = "") {
+    if (!chapterContent) return;
+    invalidRouteActive = true;
+    const safeParam = rawChapter ? ` (${escapeHtml(rawChapter)})` : "";
+    if (chapterNav) {
+      chapterNav.querySelectorAll(".chapter-btn").forEach((b) => b.classList.remove("active"));
+    }
+    chapterContent.innerHTML = `<div class="callout" role="alert">
+      <div class="tag">${escapeHtml(t("chapterWord"))} · 01–23</div>
+      <h2>${escapeHtml(t("invalidChapterTitle"))}</h2>
+      <p class="muted" style="margin:8px 0 14px">${escapeHtml(t("invalidChapterDesc"))}${safeParam}</p>
+      <button type="button" class="btn-primary" data-action="jump-id" data-ch-id="01">${escapeHtml(
+        t("invalidChapterBtn")
+      )}</button>
+    </div>`;
+    if (typeof NEURO.syncDocumentTitle === "function") {
+      NEURO.syncDocumentTitle(t("invalidChapterTitle"));
     }
   }
 
@@ -324,6 +345,7 @@
     const c = CHAPTERS[i];
     if (!c || !chapterContent) return;
 
+    invalidRouteActive = false;
     activeChapterIdx = i;
     if (NEURO.getActiveView() === "atlas") {
       if (NEURO.markChapterVisited) NEURO.markChapterVisited(c.id);
@@ -341,6 +363,11 @@
     const viewLang = chapterDisplayLang;
     const viewDict = I18N[viewLang] || I18N.en;
     const meta = getChapterMeta(c, viewLang);
+
+    if (NEURO.getActiveView() === "atlas" && typeof NEURO.syncDocumentTitle === "function") {
+      NEURO.syncDocumentTitle(`${c.id} · ${meta.title}`);
+    }
+
     const staticBody = viewLang !== "en" ? getStaticChapterBody(c.id, viewLang) : null;
     const cacheKey = chCacheKey(c.id, viewLang);
     const cached = viewLang !== "en" && !staticBody ? NEURO.safeGet(cacheKey) : null;
@@ -487,8 +514,6 @@
       const btn = e.target.closest("[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
-      const c = CHAPTERS[activeChapterIdx];
-      if (!c) return;
 
       if (action === "jump-id") {
         const targetId = btn.dataset.chId;
@@ -496,7 +521,13 @@
           openChapterById(targetId, true);
           chapterContent.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
         }
-      } else if (action === "solve-research") {
+        return;
+      }
+
+      const c = CHAPTERS[activeChapterIdx];
+      if (!c) return;
+
+      if (action === "solve-research") {
         const meta = getChapterMeta(c, NEURO.getLang());
         const rdTopic = document.getElementById("rdTopic");
         const pmQuery = document.getElementById("pubmedQuery");
@@ -636,7 +667,29 @@
 
     updateChapterToggleBtn();
     updateProgressUI();
-    renderChapter(keepActive ? activeChapterIdx : 0, true, false);
+
+    if (!keepActive) {
+      const pending = NEURO.pendingAtlasRoute;
+      NEURO.pendingAtlasRoute = null;
+      if (pending && pending.invalidChapter) {
+        showInvalidChapterNotice(pending.rawChapter || "");
+        return;
+      }
+      if (pending && pending.chapterId) {
+        const targetIdx = CHAPTERS.findIndex((c) => c.id === pending.chapterId);
+        if (targetIdx >= 0) {
+          activeChapterIdx = targetIdx;
+          renderChapter(targetIdx, true, false);
+          return;
+        }
+      }
+    }
+
+    if (invalidRouteActive) {
+      showInvalidChapterNotice();
+    } else {
+      renderChapter(keepActive ? activeChapterIdx : 0, true, false);
+    }
   }
 
   function openChapter(idx, userInitiated = false) {
@@ -656,7 +709,9 @@
   NEURO.registerModule("atlas", {
     openChapter,
     openChapterById,
-    getActiveChapterId: () => (CHAPTERS[activeChapterIdx] ? CHAPTERS[activeChapterIdx].id : "01"),
+    showInvalidChapterNotice,
+    getActiveChapterId: () =>
+      invalidRouteActive ? null : CHAPTERS[activeChapterIdx] ? CHAPTERS[activeChapterIdx].id : "01",
     onProgressChange: updateProgressUI,
     onLanguageChange: () => {
       chapterDisplayLang = NEURO.getLang();
@@ -666,6 +721,10 @@
     },
     onViewChange: (viewName) => {
       if (viewName === "atlas") {
+        if (invalidRouteActive) {
+          showInvalidChapterNotice();
+          return;
+        }
         if (chapterDisplayLang !== NEURO.getLang()) {
           chapterDisplayLang = NEURO.getLang();
           chapterCompareOriginal = false;

@@ -73,6 +73,28 @@ class TestPubMedExtractionAndCitationIntegrity(unittest.TestCase):
         self.assertNotIn("99999999", sanitized)
         self.assertIn("PubMed", sanitized)
 
+    def test_citation_contract_with_three_sources(self):
+        cites = [
+            {"pmid": "11111111", "title": "Study One"},
+            {"pmid": "22222222", "title": "Study Two"},
+            {"pmid": "33333333", "title": "Study Three"},
+        ]
+        txt = "Single [1], pair [1, 2], range [1-3], clipped [2-5], and invalid [4]."
+        sanitized, repaired = chat_api.validate_and_sanitize_citations(txt, cites, lang="en")
+        self.assertTrue(repaired)
+        self.assertEqual(
+            sanitized,
+            "Single [1], pair [1, 2], range [1, 2, 3], clipped [2, 3], and invalid.",
+        )
+
+    def test_citation_contract_with_empty_sources_preserves_sentences(self):
+        txt = "Single [1], pair [1, 2], range [1-3], and invalid [4]."
+        sanitized, repaired = chat_api.validate_and_sanitize_citations(
+            txt, [], lang="en", append_notice=False
+        )
+        self.assertTrue(repaired)
+        self.assertEqual(sanitized, "Single, pair, range, and invalid.")
+
     def test_process_chat_strips_history_carried_citations_when_none(self):
         ai_json = json.dumps({"answer": "Amigdala korku tepkisinde rol oynar [2] [3].", "action": None})
         with patch.dict(os.environ, {"GEMINI_API_KEY": "g-key"}, clear=True):

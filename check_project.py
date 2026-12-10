@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated integrity, syntax, i18n parity & unit-test check for NEUROATLAS."""
+"""Automated integrity, syntax, i18n parity, JS contract & unit-test check for NEUROATLAS."""
 import ast
 import json
 from pathlib import Path
@@ -167,6 +167,63 @@ console.log(JSON.stringify(missing));
     return errs
 
 
+def check_js_citation_contract(node_bin: str | None) -> list[str]:
+    errs: list[str] = []
+    chat_js = ROOT / "js/modules/chat.js"
+    if not node_bin or not chat_js.is_file():
+        return errs
+
+    tester = """
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const chatPath = process.argv[process.argv.length - 1];
+const code = fs.readFileSync(chatPath, "utf8");
+const sandbox = {
+  window: { SpeechRecognition: null, webkitSpeechRecognition: null },
+  document: { getElementById: () => null },
+  navigator: {},
+};
+sandbox.window.NEURO = {
+  escapeHtml: (s) => String(s),
+  t: (k) => k,
+  showToast: () => {},
+  getLang: () => "en",
+  registerModule: () => {},
+};
+vm.runInNewContext(code, sandbox);
+const fn = sandbox.window.NEURO_SANITIZE_CITATIONS;
+assert.strictEqual(typeof fn, "function", "NEURO_SANITIZE_CITATIONS missing");
+
+const cites3 = [
+  { pmid: "11111111", title: "A" },
+  { pmid: "22222222", title: "B" },
+  { pmid: "33333333", title: "C" },
+];
+assert.strictEqual(
+  fn("Single [1], pair [1, 2], range [1-3], clipped [2-5], and invalid [4].", cites3),
+  "Single [1], pair [1, 2], range [1, 2, 3], clipped [2, 3], and invalid."
+);
+assert.strictEqual(
+  fn("Single [1], pair [1, 2], range [1-3], and invalid [4].", []),
+  "Single, pair, range, and invalid."
+);
+console.log("OK");
+"""
+    proc = subprocess.run(
+        [node_bin, "-", str(chat_js)],
+        input=tester,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if proc.returncode != 0 or "OK" not in (proc.stdout or ""):
+        errs.append(f"JS citation contract check failed: {(proc.stderr or proc.stdout).strip()}")
+    else:
+        print("JS citation contract check (Node): OK")
+    return errs
+
+
 def check_secret_leaks() -> list[str]:
     errs: list[str] = []
     secret_patterns = [
@@ -228,6 +285,7 @@ def main() -> int:
                 proc = subprocess.run([node_bin, "--check", str(sw_file)], capture_output=True, text=True)
                 if proc.returncode != 0:
                     errors.append(f"JS syntax error in sw.js: {proc.stderr.strip()}")
+            errors.extend(check_js_citation_contract(node_bin))
         else:
             for rel in PURE_DATA_JS:
                 p = ROOT / rel
@@ -266,7 +324,7 @@ def main() -> int:
                     continue
                 if not (ROOT / clean_ref).is_file():
                     errors.append(f"{html_name} references missing local asset: {ref}")
-            keys = set(re.findall(r'data-i18n(?:-placeholder)?="([A-Za-z0-9_]+)"', html))
+            keys = set(re.findall(r'data-i18n(?:-placeholder|-aria)?="([A-Za-z0-9_]+)"', html))
             errors.extend(check_i18n_parity(node_bin, i18n_file, keys, html_name))
 
     gitignore = ROOT / ".gitignore"

@@ -129,17 +129,17 @@
           <label for="themeSelect" class="sr-only" data-i18n="themeLabel">Color Theme</label>
           <select id="themeSelect" class="control-select" aria-label="Theme selector"></select>
           <div class="lang-group" role="group" aria-label="Language selector">
-            <button type="button" class="lang-btn active" data-lang="en" aria-label="English">EN</button>
-            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فارسی">فا</button>
-            <button type="button" class="lang-btn" data-lang="tr" aria-label="Türkçe">TR</button>
+            <button type="button" class="lang-btn active" data-lang="en" aria-label="EN — English">EN</button>
+            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فا — فارسی">فا</button>
+            <button type="button" class="lang-btn" data-lang="tr" aria-label="TR — Türkçe">TR</button>
           </div>
         </div>
 
         <div class="mobile-inline-controls">
           <div class="lang-group" role="group" aria-label="Language selector">
-            <button type="button" class="lang-btn active" data-lang="en" aria-label="English">EN</button>
-            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فارسی">فا</button>
-            <button type="button" class="lang-btn" data-lang="tr" aria-label="Türkçe">TR</button>
+            <button type="button" class="lang-btn active" data-lang="en" aria-label="EN — English">EN</button>
+            <button type="button" lang="fa" class="lang-btn" data-lang="fa" aria-label="فا — فارسی">فا</button>
+            <button type="button" class="lang-btn" data-lang="tr" aria-label="TR — Türkçe">TR</button>
           </div>
           <button id="mobileSearchBtn" type="button" class="icon-btn" aria-label="Search">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -147,7 +147,7 @@
               <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
             </svg>
           </button>
-          <button id="hamburgerBtn" type="button" class="menu-trigger-btn" aria-label="Menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <button id="hamburgerBtn" type="button" class="menu-trigger-btn" aria-expanded="false" aria-controls="mobileDrawer">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h12" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
             </svg>
@@ -255,7 +255,7 @@
               <div class="chat-title-wrap">
                 <div class="chat-avatar">NA</div>
                 <div>
-                  <div class="chat-name" data-i18n="chatTitle">NeuroAI Evidence Assistant</div>
+                  <h2 class="chat-name" data-i18n="chatTitle">NeuroAI Evidence Assistant</h2>
                   <div class="chat-sub" data-i18n="chatSub">Python Serverless · Grounded in Atlas & PubMed</div>
                 </div>
               </div>
@@ -300,19 +300,19 @@
         <div class="grid-3">
           <article class="card pad feature-card">
             <div class="tag" data-i18n="hm1Tag">01 / 3D ATLAS & CHAPTERS</div>
-            <h3 data-i18n="hm1Title">23 Chapters & 3D Brain</h3>
+            <h2 class="feature-card-title" data-i18n="hm1Title">23 Chapters & 3D Brain</h2>
             <p class="muted" style="margin-top:6px" data-i18n="hm1Desc">Explore an anatomical 3D brain mesh alongside 23 structured neuroscience chapters, prerequisites, and review Q&As.</p>
             <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('atlas')" data-i18n="openBtn">Open →</button></div>
           </article>
           <article class="card pad feature-card">
             <div class="tag" data-i18n="hm2Tag">02 / LIVE PUBMED & EEG</div>
-            <h3 data-i18n="hm2Title">PubMed Evidence & EEG Lab</h3>
+            <h2 class="feature-card-title" data-i18n="hm2Title">PubMed Evidence & EEG Lab</h2>
             <p class="muted" style="margin-top:6px" data-i18n="hm2Desc">Query live NCBI PubMed records, explore educational EEG spectral simulations, and review 24 NIH sources.</p>
             <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('research')" data-i18n="openBtn">Open →</button></div>
           </article>
           <article class="card pad feature-card">
             <div class="tag" data-i18n="hm3Tag">03 / ADAPTIVE QUIZ & PATH</div>
-            <h3 data-i18n="hm3Title">Personalized Path & Quiz</h3>
+            <h2 class="feature-card-title" data-i18n="hm3Title">Personalized Path & Quiz</h2>
             <p class="muted" style="margin-top:6px" data-i18n="hm3Desc">Take a 5-question diagnostic, follow prerequisite paths, generate AI chapter quizzes, and export a study summary.</p>
             <div class="card-foot"><button type="button" class="btn-ghost" onclick="switchView('learn')" data-i18n="openBtn">Open →</button></div>
           </article>
@@ -632,13 +632,13 @@
       <section id="view-built" class="view">
         <div class="section-head">
           <h2 data-i18n="builtHeading">How NEUROATLAS Is Built</h2>
-          <p data-i18n="builtSub">Transparent system architecture, open-science attributions, privacy practices, and realistic boundaries.</p>
+          <p data-i18n="builtSub">Transparent system architecture, cross-scale scientific vision, open-science attributions, privacy practices, and research roadmap.</p>
         </div>
 
         <div class="card pad">
-          <div class="tag">01 / SYSTEM ARCHITECTURE</div>
-          <h3>Lightweight Zero-Database Full-Stack Design</h3>
-          <p class="muted" style="margin-top:6px">Built with modular vanilla HTML/CSS/JavaScript on the client and stateless Python Serverless Functions on Vercel. All private AI keys stay exclusively on the server.</p>
+          <div class="tag" data-i18n="builtArchTag">01 / SYSTEM ARCHITECTURE</div>
+          <h3 data-i18n="builtArchTitle">Lightweight Zero-Database Full-Stack Design</h3>
+          <p class="muted" style="margin-top:6px" data-i18n="builtArchDesc">Built with modular vanilla HTML/CSS/JavaScript on the client and stateless Python Serverless Functions on Vercel. All private AI keys stay exclusively on the server.</p>
 
           <div style="margin-top:14px">
             <div class="tag" data-i18n="builtFlowTag">REQUEST PIPELINE</div>
@@ -658,33 +658,33 @@
 
           <div class="arch-flow">
             <div class="arch-card">
-              <div class="tag">Browser Client</div>
-              <strong>Static UI & Local Signals</strong>
+              <div class="tag" data-i18n="builtCard1Tag">Browser Client</div>
+              <strong data-i18n="builtCard1Title">Static UI & Local Signals</strong>
               <ul>
-                <li>23 Chapters + 3D Brain (Three.js + GLB)</li>
-                <li>Client-side Hann-windowed EEG DFT</li>
-                <li>Versioned <code>localStorage</code> progress & notes</li>
-                <li>PWA Service Worker offline chapter cache</li>
+                <li data-i18n="builtCard1Li1">23 Chapters + 3D Brain (Three.js + GLB)</li>
+                <li data-i18n="builtCard1Li2">Client-side Hann-windowed EEG DFT</li>
+                <li data-i18n="builtCard1Li3">Versioned localStorage progress & notes</li>
+                <li data-i18n="builtCard1Li4">PWA Service Worker offline chapter cache</li>
               </ul>
             </div>
             <div class="arch-card">
-              <div class="tag">Vercel Python Serverless</div>
-              <strong>/api/chat & /api/status</strong>
+              <div class="tag" data-i18n="builtCard2Tag">Vercel Python Serverless</div>
+              <strong data-i18n="builtCard2Title">/api/chat & /api/status</strong>
               <ul>
-                <li>CORS allowlist & 2,000-char validation</li>
-                <li>Per-IP rate limiting (Upstash / memory)</li>
-                <li>Live NCBI PubMed XML/JSON grounding</li>
-                <li>Evidence Mapper, Citation & Action Guards</li>
+                <li data-i18n="builtCard2Li1">CORS allowlist & 2,000-char validation</li>
+                <li data-i18n="builtCard2Li2">Per-IP rate limiting (Upstash / degraded cap)</li>
+                <li data-i18n="builtCard2Li3">Live NCBI PubMed XML/JSON grounding</li>
+                <li data-i18n="builtCard2Li4">Evidence Mapper, Citation & Action Guards</li>
               </ul>
             </div>
             <div class="arch-card">
-              <div class="tag">External Open-Science APIs</div>
-              <strong>Providers & Evidence</strong>
+              <div class="tag" data-i18n="builtCard3Tag">External Open-Science APIs</div>
+              <strong data-i18n="builtCard3Title">Providers & Evidence</strong>
               <ul>
-                <li>Gemini primary + Groq fallback</li>
-                <li>NCBI PubMed E-utilities (PMID links)</li>
-                <li>Web3Forms spam-protected delivery</li>
-                <li>No runtime DB or user accounts</li>
+                <li data-i18n="builtCard3Li1">Gemini primary + Groq fallback</li>
+                <li data-i18n="builtCard3Li2">NCBI PubMed E-utilities (PMID links)</li>
+                <li data-i18n="builtCard3Li3">Web3Forms spam-protected delivery</li>
+                <li data-i18n="builtCard3Li4">No runtime DB or user accounts</li>
               </ul>
             </div>
           </div>
@@ -692,24 +692,57 @@
 
         <div class="grid-2">
           <div class="card pad">
-            <div class="tag">02 / OPEN-SCIENCE ATTRIBUTIONS</div>
-            <h3>Verified Sources & Licenses</h3>
-            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
-              <li><strong>Chapters & References:</strong> 24 curated NIH, NINDS, NIAAA & NCBI Bookshelf sources.</li>
-              <li><strong>3D Anatomical Mesh:</strong> BodyParts3D / DBCLS via <code>organui/brain-3d</code> (CC BY 4.0).</li>
-              <li><strong>Microscopy & Archive:</strong> Public-domain NIH & Santiago Ramón y Cajal (1899) drawings.</li>
-              <li><strong>EEG Reference Traces:</strong> PhysioNet-style physiological distributions (educational simulation).</li>
+            <div class="tag" data-i18n="builtAttrTag">02 / OPEN-SCIENCE ATTRIBUTIONS</div>
+            <h3 data-i18n="builtAttrTitle">Verified Sources & Licenses</h3>
+            <ul class="muted built-list">
+              <li data-i18n="builtAttrLi1">Chapters & References: 24 curated NIH, NINDS, NIAAA & NCBI Bookshelf sources.</li>
+              <li data-i18n="builtAttrLi2">3D Anatomical Mesh: BodyParts3D / DBCLS via organui/brain-3d (CC BY 4.0).</li>
+              <li data-i18n="builtAttrLi3">Microscopy & Archive: Public-domain NIH & Santiago Ramón y Cajal (1899) drawings.</li>
+              <li data-i18n="builtAttrLi4">EEG Reference Traces: PhysioNet-style physiological distributions (educational simulation).</li>
             </ul>
           </div>
           <div class="card pad">
-            <div class="tag">03 / PRIVACY, LIMITS & EDUCATIONAL SCOPE</div>
-            <h3>Honest Boundaries & AI Transparency</h3>
-            <ul class="muted" style="margin:8px 0 0 18px;line-height:1.7">
-              <li><strong>Educational Only:</strong> Never intended for medical diagnosis, clinical interpretation, or treatment.</li>
-              <li><strong>Privacy:</strong> No tracking analytics, no user accounts, and no server storage of notes or chat messages.</li>
-              <li><strong>AI Transparency:</strong> Built iteratively by Narges Bayat using Python, Web APIs, and AI coding/review assistance.</li>
-              <li><strong>Future Roadmap:</strong> Cross-Scale Cell Explorer, Hypothesis Studio, Neural Simulation Playground, and NEUROTRACE contradiction analysis.</li>
+            <div class="tag" data-i18n="builtPrivTag">03 / PRIVACY, LIMITS & SCIENTIFIC PRINCIPLES</div>
+            <h3 data-i18n="builtPrivTitle">Honest Boundaries & Responsible AI</h3>
+            <ul class="muted built-list">
+              <li data-i18n="builtPrivLi1">Educational Only: Never intended for medical diagnosis, clinical interpretation, or treatment.</li>
+              <li data-i18n="builtPrivLi2">Privacy & Reproducibility: No tracking analytics or user accounts; EEG parameters and methods stay inspectable.</li>
+              <li data-i18n="builtPrivLi3">Scientific Traceability (FAIR): Primary PMIDs, study types, and limitations stay visible—unverified claims are stripped.</li>
+              <li data-i18n="builtPrivLi4">AI Transparency: AI supports inquiry without replacing scientific judgment; built iteratively by Narges Bayat with AI coding/review assistance.</li>
             </ul>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card pad">
+            <div class="tag" data-i18n="builtVisionTag">04 / CROSS-SCALE FRAMEWORK & CONTRADICTION INQUIRY</div>
+            <h3 data-i18n="builtVisionTitle">From Learning Neuroscience to Investigating Neuroscience</h3>
+            <p class="muted" style="margin-top:6px" data-i18n="builtVisionLead">NEUROATLAS connects three biological scales—cellular & molecular mechanisms, neural circuits & connectivity, and computational & systems neuroscience—through a unified LEARN → SOLVE pathway.</p>
+            <ul class="muted built-list">
+              <li data-i18n="builtVisionLi1">Cross-Scale Linking across cellular, circuit, and systems levels.</li>
+              <li data-i18n="builtVisionLi2">Evidence & Contradiction Mapping including methodological factors in visual neuroscience.</li>
+              <li data-i18n="builtVisionLi3">Measurable Impact Focus on traceability, accuracy, and comprehension.</li>
+            </ul>
+          </div>
+          <div class="card pad">
+            <div class="tag" data-i18n="builtRoadTag">05 / NEXT-PHASE ROADMAP & FOUNDATIONAL .GOV / .EDU SOURCES</div>
+            <h3 data-i18n="builtRoadTitle">Planned Research Modules & Scientific References</h3>
+            <ul class="muted built-list">
+              <li data-i18n="builtRoadLi1">Cell Explorer & Neural Connection Mapper (Planned)</li>
+              <li data-i18n="builtRoadLi2">Hypothesis Testing Studio & Neural Simulation Playground (Planned)</li>
+              <li data-i18n="builtRoadLi3">NEUROATLAS Visual Neuroscience Contradiction Dataset (Research Draft)</li>
+            </ul>
+            <div class="callout" style="margin-top:12px">
+              <strong style="font-size:0.84rem" data-i18n="builtRefsLabel">Foundational .gov & .edu References:</strong>
+              <div class="ref-links-grid">
+                <a class="ext" href="https://www.nih.gov/brain/about/vision/brain-2025-scientific-vision" target="_blank" rel="noopener noreferrer" data-i18n="refBRAIN2025">NIH — BRAIN 2025: A Scientific Vision</a>
+                <a class="ext" href="https://www.nih.gov/brain/about/vision/priority-areas" target="_blank" rel="noopener noreferrer" data-i18n="refBRAINPrio">NIH — BRAIN Initiative Priority Areas</a>
+                <a class="ext" href="https://www.nih.gov/brain/research/data-knowledge-resources" target="_blank" rel="noopener noreferrer" data-i18n="refBRAINData">NIH — BRAIN Initiative Data & Knowledge Resources</a>
+                <a class="ext" href="https://www.nimh.nih.gov/funding/grant-writing-and-application-process/concept-clearances/2020/brain-initiative-data-archives-for-brain-initiative" target="_blank" rel="noopener noreferrer" data-i18n="refNIMHArch">NIMH — BRAIN Initiative Data Archives</a>
+                <a class="ext" href="https://neuroscience.ucdavis.edu/computational" target="_blank" rel="noopener noreferrer" data-i18n="refUCDavis">UC Davis — Computational Neuroscience</a>
+                <a class="ext" href="https://csd.cmu.edu/research/research-areas/computational-neuroscience" target="_blank" rel="noopener noreferrer" data-i18n="refCMU">Carnegie Mellon — Computational Neuroscience</a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -765,7 +798,7 @@
         </div>
         <div class="grid-3">
           <article class="card pad feature-card"><div class="tag" data-i18n="ab1Tag">LEARNING JOURNEY</div><h3 data-i18n="ab1Title">Building While Learning</h3><p class="muted" style="margin-top:6px" data-i18n="ab1Desc">Evolved from a prototype atlas into a modular serverless web application.</p></article>
-          <article class="card pad feature-card"><div class="tag" data-i18n="ab2Tag">HACKATHON GOAL</div><h3 data-i18n="ab2Title">GenHacks 2026</h3><p class="muted" style="margin-top:6px" data-i18n="ab2Desc">Combines neuroscience education and evidence-led AI research assistance in one lightweight interface.</p></article>
+          <article class="card pad feature-card"><div class="tag" data-i18n="ab2Tag">SCIENTIFIC VISION</div><h3 data-i18n="ab2Title">GenHacks 2026 · Cross-Scale Ecosystem</h3><p class="muted" style="margin-top:6px" data-i18n="ab2Desc">Combines cellular, circuit, and systems neuroscience with evidence-led AI research assistance in one lightweight interface.</p></article>
           <article class="card pad feature-card"><div class="tag" data-i18n="ab3Tag">PRIVACY & ACCESSIBILITY</div><h3 data-i18n="ab3Title">Inclusive by Design</h3><p class="muted" style="margin-top:6px" data-i18n="ab3Desc">Supports English, Persian (RTL), Turkish, pluggable studio themes, offline PWA caching, and anti-spam protection.</p></article>
         </div>
       </section>
@@ -823,7 +856,7 @@
 
   <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 
-  <button id="fabChat" type="button" class="btn-primary fab-chat" onclick="jumpToChat()" aria-label="Ask NeuroAI">
+  <button id="fabChat" type="button" class="btn-primary fab-chat" onclick="jumpToChat()" aria-label="Ask AI — NeuroAI Assistant" data-i18n-aria="fabAriaLabel">
     <span class="fab-pulse" aria-hidden="true"></span>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.34 1.05 4.46 2.76 6.02-.17 1.37-.78 2.66-1.41 3.48a.5.5 0 0 0 .45.8c1.73-.18 3.55-.83 4.75-1.58 1.09.32 2.25.53 3.45.53 5.52 0 10-3.92 10-8.75S17.52 3 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>

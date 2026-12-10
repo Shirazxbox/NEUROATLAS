@@ -1,6 +1,6 @@
 /* ==========================================================================
    NEUROATLAS — Unified Design System, Bento Layout, 3D Brain & Responsive UI
-   Tested structure for 360px, 390px, 768px, 1024px & 1440px viewports
+   Tested structure for 360px, 390px, 430px, 768px, 1024px & 1440px viewports
    ========================================================================== */
 
 *,
@@ -583,7 +583,7 @@ html[dir="rtl"] .mobile-drawer.open {
 
 .view {
   display: none;
-  padding: 8px 0 calc(104px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 calc(112px + env(safe-area-inset-bottom, 0px));
   width: 100%;
   min-width: 0;
 }
@@ -643,6 +643,13 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
   padding-top: 14px;
 }
 
+.feature-card-title {
+  font-family: var(--heading-font);
+  font-size: 1.17rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .pad {
   padding: 20px;
 }
@@ -690,6 +697,23 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
   font-weight: 700;
   color: var(--text-muted);
   margin-bottom: 4px;
+}
+
+.built-list {
+  margin-top: 8px;
+  margin-inline-start: 18px;
+  line-height: 1.72;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ref-links-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.84rem;
 }
 
 /* ==========================================================================
@@ -864,6 +888,14 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
    Buttons, Inputs, Chat Panel, Evidence Map, Citations & Voice
    ========================================================================== */
 
+button,
+.field,
+textarea,
+select.field,
+.quiz-q {
+  scroll-margin-bottom: 90px;
+}
+
 .btn-ghost {
   border: 1px solid var(--border);
   background: transparent;
@@ -998,8 +1030,11 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
 }
 
 .chat-name {
+  font-family: inherit;
   font-weight: 700;
   font-size: 0.94rem;
+  margin: 0;
+  line-height: 1.35;
 }
 
 .chat-sub {
@@ -1121,7 +1156,7 @@ html[dir="rtl"] .msg.bot {
   margin-bottom: 0;
 }
 
-.msg-rich h4 {
+.msg-rich h3 {
   font-size: 0.95rem;
   margin: 10px 0 4px;
   color: var(--accent);
@@ -1184,7 +1219,7 @@ html[dir="rtl"] .msg-rich ol {
   border-inline-start-color: #38bdf8;
 }
 
-.emap-block h5 {
+.emap-block h3 {
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1907,7 +1942,7 @@ select.field option {
   flex: 1;
 }
 
-.gallery-body h4 {
+.gallery-body h3 {
   font-size: 0.94rem;
   font-weight: 700;
 }
@@ -2477,19 +2512,19 @@ html[dir="rtl"] .arch-card ul {
   font-weight: 600;
 }
 
-/* Floating AI Button & Safe Area */
+/* Floating AI Button & Safe Area (12-16px base + safe-area-inset-bottom) */
 .fab-chat {
   position: fixed;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  inset-inline-end: 16px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: 14px;
   z-index: 80;
   border-radius: 999px;
-  padding: 8px 14px;
-  min-height: 40px;
-  font-size: 0.8rem;
+  padding: 9px 15px;
+  min-height: 44px;
+  font-size: 0.81rem;
   border: 1.5px solid rgba(255, 255, 255, 0.34);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--accent-glow);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
 }
 
 .fab-pulse {
@@ -2502,8 +2537,11 @@ html[dir="rtl"] .arch-card ul {
 
 body.drawer-open .fab-chat,
 .fab-chat.is-typing-hide,
+body:has(#view-learn.active) .fab-chat,
+body:has(#view-contact.active) .fab-chat,
 body:has(input:focus, textarea:focus, select:focus) .fab-chat {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: translateY(10px);
 }
@@ -2638,12 +2676,8 @@ footer {
 }
 
 @media (max-width: 768px) {
-  body:has(#view-atlas.active) .fab-chat,
-  body:has(#view-learn.active) .fab-chat,
-  body:has(#view-contact.active) .fab-chat {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(10px);
+  body:has(#view-atlas.active) .fab-chat {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -2752,7 +2786,7 @@ footer {
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 440px) {
   .brand {
     font-size: 0.88rem;
     gap: 6px;
@@ -2779,9 +2813,9 @@ footer {
   }
 
   .fab-chat {
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    inset-inline-end: 12px;
-    padding: 8px 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: 14px;
+    padding: 8px 13px;
     font-size: 0.78rem;
   }
 }

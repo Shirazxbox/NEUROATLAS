@@ -133,6 +133,22 @@
     return "Show me on the brain";
   }
 
+  function diagPromptItemText(lang) {
+    if (lang === "fa") return "لطفاً به این سؤال پاسخ دهید.";
+    if (lang === "tr") return "Lütfen bu soruyu yanıtlayın.";
+    return "Please answer this question before submitting.";
+  }
+
+  function diagIncompleteText(lang, count) {
+    if (lang === "fa") {
+      return `ارزیابی ناقص است: ${count} سؤال هنوز بی‌پاسخ مانده است. لطفاً به همه ۵ سؤال پاسخ دهید.`;
+    }
+    if (lang === "tr") {
+      return `Değerlendirme eksik: ${count} soru henüz yanıtlanmadı. Lütfen 5 sorunun tümünü yanıtlayın.`;
+    }
+    return `Incomplete check: ${count} of 5 question(s) still unanswered. Please answer all 5 questions.`;
+  }
+
   function detectQuestionRegion(questionText, explanationText, chapterId) {
     const combined = `${questionText || ""} ${explanationText || ""}`;
     for (const rule of REGION_KEYWORD_MAP) {
@@ -185,12 +201,15 @@
   }
 
   /* ========================================================================
-     1. 5-Question Diagnostic Path Recommender (with Prerequisites)
+     1. 5-Question Diagnostic Path Recommender (Strict Completeness Guard)
      ======================================================================== */
 
   function renderDiagnostic() {
     if (!diagBodyEl) return;
     diagBodyEl.hidden = !diagOpen;
+    if (typeof NEURO.syncFabVisibility === "function") {
+      NEURO.syncFabVisibility();
+    }
     if (!diagOpen) {
       const st = NEURO.getLearningState();
       if (st.recommendedChapterId && diagResultEl) {
@@ -204,7 +223,7 @@
     diagBodyEl.innerHTML =
       list
         .map(
-          (item, i) => `<div class="quiz-q">
+          (item, i) => `<div class="quiz-q" data-diag-index="${i}">
             <strong>${i + 1}. ${escapeHtml(item.q)}</strong>
             ${item.opts
               .map(
@@ -217,6 +236,7 @@
           </div>`
         )
         .join("") +
+      `<div id="diagError" class="callout hidden" role="alert" aria-live="assertive" style="border-inline-start-color:#e05a5a;margin-bottom:10px"></div>` +
       `<button type="button" id="diagSubmitBtnInner" class="btn-primary">${escapeHtml(
         t("diagSubmitBtn")
       )}</button>`;
@@ -225,6 +245,26 @@
     if (innerBtn) {
       innerBtn.addEventListener("click", evaluateDiagnostic);
     }
+  }
+
+  if (diagBodyEl) {
+    diagBodyEl.addEventListener("change", (e) => {
+      const input = e.target;
+      if (!input || input.type !== "radio") return;
+      const box = input.closest(".quiz-q");
+      if (box) {
+        box.classList.remove("is-unanswered");
+        box.style.borderColor = "";
+        const hint = box.querySelector(".diag-unanswered-note");
+        if (hint) hint.remove();
+      }
+      const remaining = diagBodyEl.querySelectorAll(".quiz-q.is-unanswered").length;
+      const errBox = document.getElementById("diagError");
+      if (errBox && remaining === 0) {
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+      }
+    });
   }
 
   function showRecommendedBanner(chId) {
@@ -245,6 +285,52 @@
   function evaluateDiagnostic() {
     const lang = NEURO.getLang();
     const list = DIAGNOSTIC_BANK[lang] || DIAGNOSTIC_BANK.en;
+    const unansweredIndices = [];
+
+    list.forEach((_, i) => {
+      const box = diagBodyEl ? diagBodyEl.querySelector(`.quiz-q[data-diag-index="${i}"]`) : null;
+      const chosen = document.querySelector(`input[name="diag${i}"]:checked`);
+      if (!chosen) {
+        unansweredIndices.push(i);
+        if (box) {
+          box.classList.add("is-unanswered");
+          box.style.borderColor = "#e05a5a";
+          if (!box.querySelector(".diag-unanswered-note")) {
+            const note = document.createElement("div");
+            note.className = "diag-unanswered-note";
+            note.style.cssText = "color:#e05a5a;font-size:0.8rem;margin-top:6px;font-weight:600";
+            note.textContent = diagPromptItemText(lang);
+            box.appendChild(note);
+          }
+        }
+      } else if (box) {
+        box.classList.remove("is-unanswered");
+        box.style.borderColor = "";
+        const oldNote = box.querySelector(".diag-unanswered-note");
+        if (oldNote) oldNote.remove();
+      }
+    });
+
+    if (unansweredIndices.length > 0) {
+      const msg = diagIncompleteText(lang, unansweredIndices.length);
+      const errBox = document.getElementById("diagError");
+      if (errBox) {
+        errBox.classList.remove("hidden");
+        errBox.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(msg)}</strong>`;
+      }
+      showToast(msg, "error");
+
+      const firstBox = diagBodyEl
+        ? diagBodyEl.querySelector(`.quiz-q[data-diag-index="${unansweredIndices[0]}"]`)
+        : null;
+      if (firstBox) {
+        firstBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        const firstRadio = firstBox.querySelector("input[type='radio']");
+        if (firstRadio) firstRadio.focus({ preventScroll: true });
+      }
+      return;
+    }
+
     let firstMissedChapter = null;
     let correct = 0;
 
@@ -687,12 +773,7 @@
               const note = document.createElement("div");
               note.className = "quiz-unanswered-note";
               note.style.cssText = "color:#e05a5a;font-size:0.8rem;margin-top:6px;font-weight:600";
-              note.textContent =
-                lang === "fa"
-                  ? "لطفاً به این سؤال پاسخ دهید."
-                  : lang === "tr"
-                  ? "Lütfen bu soruyu yanıtlayın."
-                  : "Please answer this question before submitting.";
+              note.textContent = diagPromptItemText(lang);
               box.appendChild(note);
             }
           }

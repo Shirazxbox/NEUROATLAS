@@ -3,7 +3,7 @@
    Non-Blocking Install, Safe Offline Fallback & Zero API Caching)
    ========================================================================== */
 
-const CACHE_NAME = "neuroatlas-static-v6";
+const CACHE_NAME = "neuroatlas-static-v7";
 
 const CORE_SHELL = [
   "/",

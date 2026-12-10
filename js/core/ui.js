@@ -1,6 +1,6 @@
 /* ==========================================================================
    NEUROATLAS — Core UI Shell, PushState Routing & Deep Links, Real API Status,
-   Guided Demo Guard & PWA Registration
+   Guided Demo Guard, Accessible Naming & PWA Registration
    ========================================================================== */
 
 (function () {
@@ -32,6 +32,8 @@
   let demoAbortCtrl = null;
   let chatPanelInViewport = false;
   let currentSubByView = { research: "pubmed", learn: "flashquiz" };
+
+  NEURO.pendingAtlasRoute = null;
 
   /* ========================================================================
      1. Mobile Slide-Out Drawer with Keyboard Focus Trap
@@ -92,56 +94,116 @@
   }
 
   /* ========================================================================
-     2. View, PushState History & Deep-Link Hash Routing
+     2. View, PushState History, Title Sync & Deep-Link Hash Routing
      ======================================================================== */
 
   const fabEl = document.getElementById("fabChat");
   const chatInputEl = document.getElementById("chatInput");
   const chatPanelEl = document.getElementById("chatPanel");
 
+  function isVirtualKeyboardOpen() {
+    if (window.visualViewport && window.innerHeight > 0) {
+      return window.visualViewport.height < window.innerHeight * 0.78;
+    }
+    return false;
+  }
+
   function syncFabVisibility() {
     if (!fabEl) return;
-    const isHome = NEURO.getActiveView() === "home";
+    const view = NEURO.getActiveView();
+    const isHome = view === "home";
     const hideForChat = isHome && chatPanelInViewport;
-    fabEl.classList.toggle("is-typing-hide", hideForChat || document.activeElement === chatInputEl);
+    const activeEl = document.activeElement;
+    const isFormFocused = Boolean(
+      activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable)
+    );
+    const hideForLearnOrForm = view === "learn" || view === "contact";
+    const diagBody = document.getElementById("diagBody");
+    const hideForDiag = Boolean(diagBody && !diagBody.hidden && view === "learn");
+
+    const shouldHide =
+      hideForChat ||
+      hideForLearnOrForm ||
+      hideForDiag ||
+      isFormFocused ||
+      isVirtualKeyboardOpen();
+
+    fabEl.classList.toggle("is-typing-hide", shouldHide);
+    fabEl.setAttribute("aria-hidden", shouldHide ? "true" : "false");
+    fabEl.tabIndex = shouldHide ? -1 : 0;
+  }
+
+  function syncDocumentTitle(chapterTitle = "") {
+    const baseTitle = "NEUROATLAS · Explore the Brain & Learn with Evidence";
+    const view = NEURO.getActiveView();
+    if (view === "atlas" && chapterTitle) {
+      document.title = `${chapterTitle} · NEUROATLAS`;
+      return;
+    }
+    const viewKeyMap = {
+      atlas: "tabAtlas",
+      research: "tabResearch",
+      learn: "tabLearn",
+      built: "tabBuilt",
+      about: "tabAbout",
+      contact: "tabContact"
+    };
+    const key = viewKeyMap[view];
+    document.title = key ? `${t(key)} · NEUROATLAS` : baseTitle;
   }
 
   function parseRouteHash(rawHash) {
     const clean = String(rawHash || "").replace(/^#/, "").trim().toLowerCase();
-    if (!clean) return { view: "home", sub: null, chapterId: null };
+    if (!clean) {
+      return { view: "home", sub: null, chapterId: null, invalidChapter: false, rawChapter: "" };
+    }
 
     const parts = clean.split("/").filter(Boolean);
-    if (parts[0] === "chapter" && parts[1]) {
-      const chId = parts[1].padStart(2, "0");
+    if (parts[0] === "chapter") {
+      const rawCh = parts[1] || "";
+      const isDigits = /^\d+$/.test(rawCh);
+      const chId = isDigits ? rawCh.padStart(2, "0") : "";
+      const valid = Boolean(chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId));
       return {
         view: "atlas",
         sub: null,
-        chapterId: NEURO.isValidChapterId && NEURO.isValidChapterId(chId) ? chId : null
+        chapterId: valid ? chId : null,
+        invalidChapter: !valid,
+        rawChapter: rawCh
       };
     }
 
     const view = VALID_VIEWS.has(parts[0]) ? parts[0] : "home";
     if (view === "atlas" && parts[1]) {
-      const rawCh = parts[1] === "chapter" ? parts[2] : parts[1];
-      const chId = rawCh ? String(rawCh).padStart(2, "0") : null;
+      const rawCh = parts[1] === "chapter" ? (parts[2] || "") : parts[1];
+      const isDigits = /^\d+$/.test(rawCh);
+      const chId = isDigits ? rawCh.padStart(2, "0") : "";
+      const valid = Boolean(chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId));
       return {
         view: "atlas",
         sub: null,
-        chapterId: chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId) ? chId : null
+        chapterId: valid ? chId : null,
+        invalidChapter: !valid,
+        rawChapter: rawCh
       };
     }
 
     if (VALID_SUBS[view] && parts[1] && VALID_SUBS[view].has(parts[1])) {
-      return { view, sub: parts[1], chapterId: null };
+      return { view, sub: parts[1], chapterId: null, invalidChapter: false, rawChapter: "" };
     }
 
-    return { view, sub: null, chapterId: null };
+    return { view, sub: null, chapterId: null, invalidChapter: false, rawChapter: "" };
   }
 
   function formatRouteHash(viewName, extra = {}) {
     if (viewName === "home") return "";
     if (viewName === "atlas") {
-      const chId = extra.chapterId || (NEURO.getModule("atlas").getActiveChapterId ? NEURO.getModule("atlas").getActiveChapterId() : null);
+      const atlasMod = NEURO.getModule("atlas");
+      const chId = extra.chapterId || (atlasMod.getActiveChapterId ? atlasMod.getActiveChapterId() : null);
       if (chId && NEURO.isValidChapterId && NEURO.isValidChapterId(chId)) {
         return `#atlas/chapter/${chId}`;
       }
@@ -199,10 +261,22 @@
       switchSubTab(clean, routeOpts.sub, false);
     }
 
-    if (clean === "atlas" && routeOpts.chapterId) {
+    if (clean === "atlas") {
       const atlasMod = NEURO.getModule("atlas");
-      if (atlasMod.openChapterById) {
-        atlasMod.openChapterById(routeOpts.chapterId, false);
+      const atlasReady = Boolean(atlasMod && typeof atlasMod.openChapterById === "function");
+      if (atlasReady) {
+        NEURO.pendingAtlasRoute = null;
+        if (routeOpts.invalidChapter && typeof atlasMod.showInvalidChapterNotice === "function") {
+          atlasMod.showInvalidChapterNotice(routeOpts.rawChapter || "");
+        } else if (routeOpts.chapterId) {
+          atlasMod.openChapterById(routeOpts.chapterId, false);
+        }
+      } else if (routeOpts.chapterId || routeOpts.invalidChapter) {
+        NEURO.pendingAtlasRoute = {
+          chapterId: routeOpts.chapterId || null,
+          invalidChapter: Boolean(routeOpts.invalidChapter),
+          rawChapter: routeOpts.rawChapter || ""
+        };
       }
     }
 
@@ -212,6 +286,7 @@
 
     if (clean === "home") setTimeout(initConnectome, 30);
     syncFabVisibility();
+    syncDocumentTitle();
     NEURO.notifyViewChange(clean);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }
@@ -230,7 +305,7 @@
           block: window.innerWidth <= 1024 ? "start" : "nearest"
         });
       }
-      if (chatInputEl && window.innerWidth > 1024) chatInputEl.focus({ preventScroll: true });
+      if (chatInputEl) chatInputEl.focus({ preventScroll: true });
     }, 60);
   }
 
@@ -264,9 +339,12 @@
     });
   }
 
-  if (fabEl && chatInputEl) {
-    chatInputEl.addEventListener("focus", syncFabVisibility);
-    chatInputEl.addEventListener("blur", syncFabVisibility);
+  if (fabEl) {
+    document.addEventListener("focusin", syncFabVisibility);
+    document.addEventListener("focusout", () => setTimeout(syncFabVisibility, 60));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncFabVisibility);
+    }
   }
 
   if (chatPanelEl && "IntersectionObserver" in window) {
@@ -384,6 +462,7 @@
 
   window.addEventListener("resize", () => {
     initConnectome();
+    syncFabVisibility();
     if (window.innerWidth > 1220) closeDrawer();
   });
 
@@ -488,7 +567,7 @@
           <span class="gallery-pill">${escapeHtml(s.badge)}</span>
         </div>
         <div class="gallery-body">
-          <h4>${escapeHtml(pair[0])}</h4>
+          <h3>${escapeHtml(pair[0])}</h3>
           <p>${escapeHtml(pair[1])}</p>
           <div class="gallery-credit">${escapeHtml(s.credit)}</div>
         </div>
@@ -532,13 +611,19 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
       const val = t(k);
-      if (val) el.textContent = val;
+      if (val && val !== k) el.textContent = val;
     });
 
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       const k = el.getAttribute("data-i18n-placeholder");
       const val = t(k);
-      if (val) el.setAttribute("placeholder", val);
+      if (val && val !== k) el.setAttribute("placeholder", val);
+    });
+
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-aria");
+      const val = t(k);
+      if (val && val !== k) el.setAttribute("aria-label", val);
     });
 
     document.querySelectorAll(".lang-btn").forEach((b) => {
@@ -549,6 +634,7 @@
     updateStatusText();
     renderSpecimens();
     renderResumeBar();
+    syncDocumentTitle();
     NEURO.notifyLanguageChange();
   }
 
@@ -898,6 +984,8 @@
   NEURO.switchSubTab = switchSubTab;
   NEURO.jumpToChat = jumpToChat;
   NEURO.applyLanguage = applyLanguage;
+  NEURO.syncFabVisibility = syncFabVisibility;
+  NEURO.syncDocumentTitle = syncDocumentTitle;
   NEURO.getApiStatusState = () => lastStatusState;
 
   window.switchView = switchView;

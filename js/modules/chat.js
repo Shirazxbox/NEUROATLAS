@@ -87,21 +87,46 @@
   }
 
   function sanitizeAnswerCitations(raw, citations = []) {
-    const maxN = Array.isArray(citations) ? citations.length : 0;
+    const list = Array.isArray(citations) ? citations : [];
+    const maxN = list.length;
+    const validPmids = new Set(
+      list
+        .filter((c) => c && typeof c === "object")
+        .map((c) => String(c.pmid || "").trim())
+        .filter(Boolean)
+    );
+
     return String(raw || "")
-      .replace(/\[(\s*\d+(?:\s*[-,]\s*\d+)*\s*)\]/g, (full, inner) => {
+      .replace(/\[(\s*\d+(?:\s*[-,]\s*\d+)*\s*)\]/g, (_, inner) => {
         if (maxN === 0) return "";
+        const nums = [];
+        inner.split(",").forEach((rawPart) => {
+          const part = rawPart.trim();
+          if (part.includes("-")) {
+            const bounds = part.split("-", 2).map((p) => p.trim());
+            if (/^\d+$/.test(bounds[0]) && /^\d+$/.test(bounds[1])) {
+              const lo = Number(bounds[0]);
+              const hi = Number(bounds[1]);
+              if (lo >= 1 && lo <= hi && hi - lo <= 20) {
+                for (let k = lo; k <= hi; k++) nums.push(k);
+              }
+            }
+          } else if (/^\d+$/.test(part)) {
+            nums.push(Number(part));
+          }
+        });
+
         const kept = [];
-        inner.split(",").forEach((part) => {
-          const n = Number(part.trim());
+        nums.forEach((n) => {
           if (Number.isInteger(n) && n >= 1 && n <= maxN && !kept.includes(n)) {
             kept.push(n);
           }
         });
         return kept.length ? `[${kept.join(", ")}]` : "";
       })
+      .replace(/\bPMID\s*:?\s*(\d{4,10})\b/gi, (full, pmid) => (validPmids.has(pmid) ? full : ""))
       .replace(/[ \t]{2,}/g, " ")
-      .replace(/\s+([.,;:!?،؛])/g, "$1")
+      .replace(/[ \t]+([.,;:!?،؛])/g, "$1")
       .trim();
   }
 
@@ -112,7 +137,7 @@
       .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
     if (Array.isArray(citations) && citations.length) {
-      out = out.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (full, inner) => {
+      out = out.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (_, inner) => {
         return inner
           .split(",")
           .map((part) => {
@@ -176,7 +201,7 @@
       if (/^#{1,4}\s+/.test(trimmed)) {
         closeList();
         const headingText = trimmed.replace(/^#{1,4}\s+/, "");
-        out.push(`<h4>${formatInlineMarkdown(headingText, citations)}</h4>`);
+        out.push(`<h3>${formatInlineMarkdown(headingText, citations)}</h3>`);
         continue;
       }
 
@@ -243,7 +268,7 @@
           return `<li>${title}${summary}</li>`;
         })
         .join("");
-      blocks.push(`<div class="emap-block"><h5>${escapeHtml(t("emapSubtopics"))}</h5><ul class="emap-list">${items}</ul></div>`);
+      blocks.push(`<div class="emap-block"><h3>${escapeHtml(t("emapSubtopics"))}</h3><ul class="emap-list">${items}</ul></div>`);
     }
 
     const pushListBlock = (key, labelKey, modClass = "") => {
@@ -251,7 +276,7 @@
       if (!Array.isArray(arr) || !arr.length) return;
       const items = arr.map((item) => `<li>${fmt(item)}</li>`).join("");
       blocks.push(
-        `<div class="emap-block ${modClass}"><h5>${escapeHtml(t(labelKey))}</h5><ul class="emap-list">${items}</ul></div>`
+        `<div class="emap-block ${modClass}"><h3>${escapeHtml(t(labelKey))}</h3><ul class="emap-list">${items}</ul></div>`
       );
     };
 
@@ -464,7 +489,6 @@
       btn.type = "button";
       btn.className = "chip";
       btn.textContent = p;
-      // First prompt ("How does sleep affect memory consolidation?") showcases Evidence Map automatically
       btn.addEventListener("click", () => sendMessage(p, idx === 0 ? { evidenceMap: true } : {}));
       promptChipsEl.appendChild(btn);
     });
@@ -560,7 +584,7 @@
         allowSpeak: true
       });
       return true;
-    } catch (err) {
+    } catch {
       if (typingEl) typingEl.remove();
       if (ctrl.signal.aborted && options.isDemo) {
         return false;
@@ -713,11 +737,15 @@
     return false;
   }
 
+  NEURO.sanitizeAnswerCitations = sanitizeAnswerCitations;
+  window.NEURO_SANITIZE_CITATIONS = sanitizeAnswerCitations;
+
   NEURO.registerModule("chat", {
     askWithContext,
     askAboutChapter,
     runDemoSample,
     cancelActiveRequest,
+    sanitizeAnswerCitations,
     onLanguageChange: () => {
       renderPromptChips();
       if (chatHistory.length === 0) renderMessages();
