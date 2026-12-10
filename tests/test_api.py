@@ -142,6 +142,88 @@ class TestNeuroAtlasChatAndSecurity(unittest.TestCase):
         self.assertEqual(chat_api._classify_http_error(RuntimeError("HTTP 429"), service="groq"), "groq_rate_limit")
         self.assertEqual(chat_api._classify_http_error(RuntimeError("HTTP 503"), service="pubmed"), "pubmed_http_error")
 
+    def test_evidence_map_returns_structured_sections_and_sanitizes_citations(self):
+        mock_articles = [
+            {
+                "pmid": "11111111",
+                "title": "Slow-wave sleep and declarative memory consolidation",
+                "year": "2023",
+                "journal": "Nat Neurosci",
+                "articleType": "Review",
+                "selectionReason": "Review matching sleep",
+                "url": "https://pubmed.ncbi.nlm.nih.gov/11111111/",
+                "abstract": "EEG slow oscillations and spindles coordinate hippocampal replay.",
+            },
+            {
+                "pmid": "22222222",
+                "title": "REM sleep effects on procedural vs declarative tasks",
+                "year": "2022",
+                "journal": "Sleep",
+                "articleType": "Research Article",
+                "selectionReason": "Matched sleep memory",
+                "url": "https://pubmed.ncbi.nlm.nih.gov/22222222/",
+                "abstract": "Behavioral findings differ across task types.",
+            },
+        ]
+        ai_json = json.dumps({
+            "answer": "Sleep supports memory via stage-specific replay [1, 9].",
+            "evidenceMap": {
+                "subtopics": [{"title": "Slow-wave replay", "summary": "Hippocampal-cortical coupling [1] (PMID: 99999999)."}],
+                "methodsComparison": ["EEG sleep staging vs behavioral recall tasks [1, 2]."],
+                "supportingFindings": ["NREM slow oscillations aid declarative recall [1]."],
+                "conflictingFindings": ["REM benefits depend on emotional/procedural task type [2, 8]."],
+                "limitations": ["Small lab cohorts and overnight polysomnography constraints [2]."],
+                "openQuestions": ["Optimal timing of replay windows across age groups?"],
+            },
+            "action": None,
+        })
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "g-key"}, clear=True):
+            with patch.object(chat_api, "fetch_pubmed_evidence", return_value=("available", mock_articles)):
+                with patch.object(chat_api, "_call_gemini", return_value=(ai_json, "Gemini (mock)")):
+                    code, body, _ = chat_api.process_chat_request({
+                        "message": "How does sleep affect memory consolidation?",
+                        "mode": "evidence_map",
+                        "lang": "en",
+                    })
+                    self.assertEqual(code, 200)
+                    self.assertIn("[1]", body["answer"])
+                    self.assertNotIn("9", body["answer"])
+                    emap = body.get("evidenceMap")
+                    self.assertIsInstance(emap, dict)
+                    self.assertEqual(len(emap["subtopics"]), 1)
+                    self.assertIn("[1]", emap["subtopics"][0]["summary"])
+                    self.assertNotIn("99999999", emap["subtopics"][0]["summary"])
+                    self.assertEqual(emap["methodsComparison"], ["EEG sleep staging vs behavioral recall tasks [1, 2]."])
+                    self.assertNotIn("8", emap["conflictingFindings"][0])
+
+    def test_evidence_map_strips_all_citations_when_pubmed_none(self):
+        ai_json = json.dumps({
+            "answer": "General overview [1].",
+            "evidenceMap": {
+                "subtopics": [{"title": "Topic", "summary": "Claim [2]."}],
+                "methodsComparison": ["Method note [3]."],
+                "supportingFindings": [],
+                "conflictingFindings": [],
+                "limitations": ["Limited evidence available."],
+                "openQuestions": [],
+            },
+            "action": None,
+        })
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "g-key"}, clear=True):
+            with patch.object(chat_api, "fetch_pubmed_evidence", return_value=("none", [])):
+                with patch.object(chat_api, "_call_gemini", return_value=(ai_json, "Gemini (mock)")):
+                    code, body, _ = chat_api.process_chat_request({
+                        "message": "How does sleep affect memory consolidation?",
+                        "mode": "evidence_map",
+                        "lang": "en",
+                    })
+                    self.assertEqual(code, 200)
+                    emap = body.get("evidenceMap")
+                    self.assertIsInstance(emap, dict)
+                    serialized = json.dumps(emap)
+                    self.assertNotIn("[2]", serialized)
+                    self.assertNotIn("[3]", serialized)
+
     def test_rejects_empty_input(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "g-key"}, clear=True):
             code, body, _ = chat_api.process_chat_request({"message": "   "})
@@ -382,7 +464,7 @@ class TestHttpHandlerSecurity(unittest.TestCase):
         req = urllib.request.Request(
             f"http://127.0.0.1:{self.port}/api/chat",
             data=b"{bad-json",
-            headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1"},
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
         with self.assertRaises(urllib.error.HTTPError) as ctx:

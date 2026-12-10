@@ -25,7 +25,7 @@ MAX_CONTEXT_CHARS = 4000
 MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_ITEM_CHARS = 1200
 
-VALID_MODES = {"chat", "quiz", "translate"}
+VALID_MODES = {"chat", "quiz", "translate", "evidence_map"}
 VALID_LANGS = {"en", "fa", "tr"}
 VALID_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
 VALID_CHAPTER_IDS = {f"{i:02d}" for i in range(1, 24)}
@@ -93,6 +93,7 @@ MULTILINGUAL_NEURO_TERMS = {
     "جسم پینه": "corpus callosum",
     "عقده‌های قاعده‌ای": "basal ganglia",
     "نخاع": "spinal cord",
+    "تثبیت حافظه": "memory consolidation",
     "حافظه کاری": "working memory",
     "حافظه": "memory",
     "هیجان": "emotion",
@@ -142,6 +143,7 @@ MULTILINGUAL_NEURO_TERMS = {
     "limbik sistem": "limbic system",
     "korteks": "cerebral cortex",
     "omurilik": "spinal cord",
+    "bellek pekiştirme": "memory consolidation",
     "çalışma belleği": "working memory",
     "bellek": "memory",
     "duygu": "emotion",
@@ -188,7 +190,7 @@ TR_STOPWORDS = {
     "acikla", "anlat", "göster", "goster", "lütfen", "lutfen", "örnek", "ornek",
     "arasında", "arasinda", "fark", "görev", "gorev", "görevi", "gorevi",
     "işlev", "islev", "işlevi", "islevi", "var", "yok", "evet", "hayır",
-    "hayir", "merhaba", "selam", "teşekkürler", "tesekkurler", "site", "nedir",
+    "hayir", "merhaba", "selam", "teşekkürler", "tesekkurler", "site",
 }
 
 AMBIGUOUS_SINGLE_TERMS = {
@@ -227,6 +229,40 @@ Optional controlled UI action (set "action" to null unless the user clearly asks
 - {"type": "start_quiz", "chapterId": "01".."23"}
 - {"type": "set_learning_language", "lang": "en|fa|tr"}
 Return at most ONE action object (or null)."""
+
+EVIDENCE_MAP_SYSTEM_PROMPT = """You are NeuroAI Evidence Mapper for NEUROATLAS (educational neuroscience only — NEVER medical diagnosis or treatment advice).
+
+Task: Do NOT just produce a single flat answer. Decompose the user's neuroscience question into a structured Evidence Map grounded ONLY in the PubMed studies provided below (if any).
+
+Rules (STRICT):
+1. Cite ONLY the numbered PubMed articles provided in this turn using [1], [2], etc. NEVER invent PMIDs, study results, or citations. If NO PubMed evidence is provided, do NOT use any [n] markers anywhere in the JSON, and clearly state the evidence limit.
+2. Distinguish established consensus, conflicting or condition-dependent findings, and methodological limitations honestly. Do NOT assume two conflicting studies mean one is wrong—explain differences in methods, samples, or species when present.
+3. Write all text values in the same language as the user's question (English, Persian/Farsi, or Turkish).
+4. Output ONLY a valid JSON object with this exact structure:
+{
+  "answer": "2-3 sentence scientific synthesis summarizing the overall picture (using [1], [2] ONLY when PubMed articles are provided).",
+  "evidenceMap": {
+    "subtopics": [
+      {"title": "Subtopic 1", "summary": "Short evidence-linked explanation [1]"}
+    ],
+    "methodsComparison": [
+      "How methods, models, or populations compare across studies [1, 2]"
+    ],
+    "supportingFindings": [
+      "Areas of convergence across studies [1]"
+    ],
+    "conflictingFindings": [
+      "Where findings diverge, depend on conditions/tasks, or remain debated"
+    ],
+    "limitations": [
+      "Key methodological limitations or sample constraints"
+    ],
+    "openQuestions": [
+      "Unanswered scientific questions"
+    ]
+  },
+  "action": null
+}"""
 
 QUIZ_SYSTEM_PROMPT = """You are an educational neuroscience assessment designer for NEUROATLAS.
 Generate multiple-choice questions strictly grounded in the provided chapter content.
@@ -667,7 +703,12 @@ def _strip_all_citation_markers(text: str) -> str:
     return cleaned.strip()
 
 
-def validate_and_sanitize_citations(answer_text: str, citations: list[dict], lang: str = "en") -> tuple[str, bool]:
+def validate_and_sanitize_citations(
+    answer_text: str,
+    citations: list[dict],
+    lang: str = "en",
+    append_notice: bool = True,
+) -> tuple[str, bool]:
     """Ensure every [n] and PMID in answer_text belongs strictly to current citations."""
     text = str(answer_text or "").strip()
     valid_count = len(citations)
@@ -722,7 +763,7 @@ def validate_and_sanitize_citations(answer_text: str, citations: list[dict], lan
     sanitized = re.sub(r"[ \t]{2,}", " ", sanitized)
     sanitized = re.sub(r"\s+([.,;:!?،؛])", r"\1", sanitized).strip()
 
-    if repaired and valid_count == 0:
+    if append_notice and repaired and valid_count == 0:
         notice = {
             "fa": "\n\nتوجه: برای این پاسخ منبع مستقیمی از PubMed بازیابی نشد؛ بنابراین بدون استناد شماره‌دار و صرفاً به‌عنوان توضیح آموزشی ارائه شده است.",
             "tr": "\n\nNot: Bu yanıt için doğrudan PubMed kaynağı getirilemediği için numaralı atıf olmadan yalnızca genel eğitim bilgisi olarak sunulmuştur.",
@@ -732,6 +773,48 @@ def validate_and_sanitize_citations(answer_text: str, citations: list[dict], lan
             sanitized = (sanitized + notice).strip()
 
     return sanitized, repaired
+
+
+def validate_and_sanitize_evidence_map(raw_map, citations: list[dict], lang: str = "en") -> dict | None:
+    if not isinstance(raw_map, dict):
+        return None
+
+    def _clean_str_list(key: str) -> list[str]:
+        items = raw_map.get(key)
+        if not isinstance(items, list):
+            return []
+        cleaned: list[str] = []
+        for entry in items[:4]:
+            txt, _ = validate_and_sanitize_citations(str(entry or "")[:360], citations, lang=lang, append_notice=False)
+            if txt:
+                cleaned.append(txt)
+        return cleaned
+
+    subtopics_out: list[dict] = []
+    raw_sub = raw_map.get("subtopics")
+    if isinstance(raw_sub, list):
+        for item in raw_sub[:4]:
+            if isinstance(item, dict):
+                title, _ = validate_and_sanitize_citations(str(item.get("title", ""))[:120], citations, lang=lang, append_notice=False)
+                summary, _ = validate_and_sanitize_citations(str(item.get("summary", ""))[:320], citations, lang=lang, append_notice=False)
+                if title or summary:
+                    subtopics_out.append({"title": title, "summary": summary})
+            elif isinstance(item, str) and item.strip():
+                summary, _ = validate_and_sanitize_citations(item[:320], citations, lang=lang, append_notice=False)
+                if summary:
+                    subtopics_out.append({"title": "", "summary": summary})
+
+    result = {
+        "subtopics": subtopics_out,
+        "methodsComparison": _clean_str_list("methodsComparison"),
+        "supportingFindings": _clean_str_list("supportingFindings"),
+        "conflictingFindings": _clean_str_list("conflictingFindings"),
+        "limitations": _clean_str_list("limitations"),
+        "openQuestions": _clean_str_list("openQuestions"),
+    }
+
+    has_any = any(bool(v) for v in result.values())
+    return result if has_any else None
 
 
 def fetch_pubmed_evidence(
@@ -1118,7 +1201,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
 
     mode = str(payload.get("mode", "chat")).strip().lower()
     if mode not in VALID_MODES:
-        return 400, {"error": "Invalid mode. Allowed modes: chat, quiz, translate.", "requestId": req_id}, rl_headers
+        return 400, {"error": "Invalid mode. Allowed modes: chat, quiz, translate, evidence_map.", "requestId": req_id}, rl_headers
 
     lang = str(payload.get("lang") or payload.get("language") or "en").strip().lower()
     if lang not in VALID_LANGS:
@@ -1192,11 +1275,12 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
         }, rl_headers
 
     # ------------------------------------------------------------------
-    # Mode 3: Evidence-Led Educational Chat + Controlled Actions
+    # Mode 3: Evidence-Led Educational Chat & Structured Evidence Map
     # ------------------------------------------------------------------
     if len(message) > MAX_CHAT_CHARS:
         return 400, {"error": f"Message is too long (max {MAX_CHAT_CHARS} characters).", "requestId": req_id}, rl_headers
 
+    is_evidence_map = mode == "evidence_map" or bool(payload.get("evidenceMap"))
     raw_history = payload.get("history")
     history = [
         item for item in raw_history
@@ -1204,7 +1288,12 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     ][-MAX_HISTORY_ITEMS:] if isinstance(raw_history, list) else []
 
     context = str(payload.get("context", "")).strip()[:MAX_CONTEXT_CHARS]
-    evidence_status, pubmed_articles = fetch_pubmed_evidence(message, max_results=4, lang=lang, req_id=req_id)
+    evidence_status, pubmed_articles = fetch_pubmed_evidence(
+        message,
+        max_results=6 if is_evidence_map else 4,
+        lang=lang,
+        req_id=req_id,
+    )
 
     citations = _validate_citations([
         {
@@ -1219,7 +1308,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
         if isinstance(a, dict)
     ])
 
-    sys_prompt = CHAT_SYSTEM_PROMPT
+    sys_prompt = EVIDENCE_MAP_SYSTEM_PROMPT if is_evidence_map else CHAT_SYSTEM_PROMPT
     if context:
         sys_prompt += f"\n\nActive NEUROATLAS chapter/lab context:\n{context}"
 
@@ -1231,7 +1320,7 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
         ]
         sys_prompt += "\n\nVerified PubMed Evidence (cite ONLY from this list using [1], [2], etc.):\n" + "\n\n".join(evidence_lines)
     else:
-        sys_prompt += "\n\nNo PubMed articles were retrieved for this turn. Do NOT include [1], [2], or any numbered bracket citations or PMIDs in your answer."
+        sys_prompt += "\n\nNo PubMed articles were retrieved for this turn. Do NOT include [1], [2], or any numbered bracket citations or PMIDs in your answer or evidenceMap."
 
     raw_reply, provider = _invoke_ai(message, history, lang, sys_prompt, json_mode=True, req_id=req_id)
     if not raw_reply:
@@ -1241,15 +1330,21 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
     if parsed and isinstance(parsed.get("answer"), str) and parsed["answer"].strip():
         answer_text = parsed["answer"].strip()
         action_obj = _sanitize_action(parsed.get("action"))
+        evidence_map_obj = (
+            validate_and_sanitize_evidence_map(parsed.get("evidenceMap"), citations, lang=lang)
+            if is_evidence_map
+            else None
+        )
     else:
         answer_text = _strip_think_tags(raw_reply)
         action_obj = None
+        evidence_map_obj = None
 
     answer_text, citation_repaired = validate_and_sanitize_citations(answer_text, citations, lang=lang)
     if citation_repaired:
         _log_internal(req_id, f"Sanitized invalid citation markers (available={len(citations)})")
 
-    return 200, {
+    resp_body = {
         "answer": answer_text,
         "reply": answer_text,
         "citations": citations,
@@ -1258,7 +1353,11 @@ def process_chat_request(payload: dict, client_ip: str = "127.0.0.1") -> tuple[i
         "rateLimitMode": rl_mode,
         "provider": provider,
         "requestId": req_id,
-    }, rl_headers
+    }
+    if evidence_map_obj is not None:
+        resp_body["evidenceMap"] = evidence_map_obj
+
+    return 200, resp_body, rl_headers
 
 
 class handler(BaseHTTPRequestHandler):

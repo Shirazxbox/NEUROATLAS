@@ -1,7 +1,7 @@
 /* ==========================================================================
    NEUROATLAS — Interactive 3D Anatomical Brain Explorer
    Real BodyParts3D GLB Mesh + 3 Modes (Atlas / X-Ray Connectome / Cajal Ink)
-   + 6 Camera Views + Auto-Spin + Agentic Highlight + Mobile Lazy Collapse
+   + 6 Camera Views + Auto-Spin + Agentic Highlight + Open by Default
    ========================================================================== */
 
 (function () {
@@ -281,7 +281,8 @@
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let isExpanded = window.innerWidth > 768;
+  // Always expanded by default on both desktop and mobile so 3D brain is immediately visible
+  let isExpanded = true;
   let activeRegionId = "frontal";
   let focusedRegionId = null;
   let selectedSubpart = null;

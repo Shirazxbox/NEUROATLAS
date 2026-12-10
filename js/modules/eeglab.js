@@ -1,6 +1,6 @@
 /* ==========================================================================
    NEUROATLAS — Lightweight EEG Waveform & Frequency Band Analyzer
-   Strict CSV/TXT Parser + Nyquist-Aware DFT + Explicit Source Metadata
+   Strict CSV/TXT Parser + Nyquist-Aware DFT + Sample CSV Export + Chapter Links
    ========================================================================== */
 
 (function () {
@@ -17,6 +17,8 @@
 
   const presetEl = document.getElementById("eegPresetSelect");
   const loadSampleBtn = document.getElementById("eegLoadSampleBtn");
+  const downloadSampleBtn = document.getElementById("eegDownloadSampleBtn");
+  const relatedChBtn = document.getElementById("eegRelatedChBtn");
   const sampleRateEl = document.getElementById("eegSampleRate");
   const fileInputEl = document.getElementById("eegFileInput");
   const askAiBtn = document.getElementById("eegAskAiBtn");
@@ -198,7 +200,6 @@
     }
 
     const lines = raw.split(/\r?\n/);
-    // Trim only trailing blank EOF lines; blank lines in the middle are checked
     while (lines.length && !lines[lines.length - 1].trim()) {
       lines.pop();
     }
@@ -244,7 +245,6 @@
         };
       }
 
-      // Allow a single descriptive header ONLY on the very first non-comment row when ALL cells are non-numeric labels
       if (!headerSeen && samples.length === 0) {
         const numericFlags = cells.map((c) => Number.isFinite(parseStrictNumber(c, allowCommaDecimal)));
         if (numericFlags.every((f) => !f)) {
@@ -649,6 +649,20 @@
     if (ok && notify) showToast(t("eegLoadedToast"));
   }
 
+  function downloadSampleCsv() {
+    const kind = presetEl ? presetEl.value : "alpha";
+    const fs = sampleRateEl ? Math.max(16, Math.min(1024, +sampleRateEl.value || 128)) : 128;
+    const rows = generateReferenceSample(kind, fs, 4).map((val, i) => `${(i / fs).toFixed(4)},${val}`);
+    const csv = "time_s,voltage_uV\n" + rows.join("\n") + "\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `neuroatlas-eeg-${kind}-${fs}hz-sample.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   let lastUploadedText = "";
   let lastUploadedFileName = "";
 
@@ -683,6 +697,17 @@
 
   if (loadSampleBtn) {
     loadSampleBtn.addEventListener("click", () => loadSelectedPreset(true));
+  }
+
+  if (downloadSampleBtn) {
+    downloadSampleBtn.addEventListener("click", downloadSampleCsv);
+  }
+
+  if (relatedChBtn) {
+    relatedChBtn.addEventListener("click", () => {
+      const targetCh = lastAnalysis && (lastAnalysis.dominantKey === "delta" || lastAnalysis.dominantKey === "theta") ? "19" : "21";
+      NEURO.switchView("atlas", true, { chapterId: targetCh });
+    });
   }
 
   if (sampleRateEl) {

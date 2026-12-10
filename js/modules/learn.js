@@ -1,6 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Learning Lab (Diagnostic Path, AI Chapter Quiz, Flashcards,
-   Concept Map, Glossary, Local Notes & Browser-Only PDF Certificate)
+   NEUROATLAS — Learning Lab (Diagnostic Multi-Step Path & Prerequisites,
+   AI Chapter Quiz, Flashcards, Concept Map, Glossary, Local Notes & PDF Cert)
    ========================================================================== */
 
 (function () {
@@ -150,8 +150,42 @@
     return Math.min(10, Math.floor(raw));
   }
 
+  function buildLearningSequenceHtml(centerChId) {
+    const graph = NEURO.CHAPTER_GRAPH || {};
+    const edge = graph[centerChId] || { prereqs: [], next: [] };
+    const lang = NEURO.getLang();
+    const arrow = lang === "fa" ? "←" : "→";
+
+    const chipFor = (id, isCurrent = false) => {
+      const ch = CHAPTERS.find((c) => c.id === id);
+      if (!ch) return "";
+      const meta = getChapterMeta(ch, lang);
+      return `<button type="button" class="path-chip ${
+        isCurrent ? "is-current" : ""
+      }" data-diag-open="${escapeHtml(ch.id)}">${escapeHtml(ch.id)} · ${escapeHtml(
+        meta.title
+      )}</button>`;
+    };
+
+    const parts = [];
+    if (edge.prereqs && edge.prereqs.length) {
+      parts.push(edge.prereqs.map((id) => chipFor(id, false)).filter(Boolean).join(" "));
+      parts.push(`<span class="path-arrow" aria-hidden="true">${arrow}</span>`);
+    }
+    parts.push(chipFor(centerChId, true));
+    if (edge.next && edge.next.length) {
+      parts.push(`<span class="path-arrow" aria-hidden="true">${arrow}</span>`);
+      parts.push(edge.next.map((id) => chipFor(id, false)).filter(Boolean).join(" "));
+    }
+
+    return `<div class="prereq-strip" style="margin:10px 0 6px">
+      <div class="tag" style="margin-bottom:0">${escapeHtml(t("diagPathTitle"))}</div>
+      <div class="path-chain">${parts.join("")}</div>
+    </div>`;
+  }
+
   /* ========================================================================
-     1. 5-Question Diagnostic Path Recommender
+     1. 5-Question Diagnostic Path Recommender (with Prerequisites)
      ======================================================================== */
 
   function renderDiagnostic() {
@@ -202,7 +236,8 @@
     diagResultEl.innerHTML = `<strong>${escapeHtml(t("diagRecPrefix"))}</strong> ${escapeHtml(
       chObj.id
     )} · ${escapeHtml(meta.title)}
-      <div style="margin-top:8px"><button type="button" class="btn-ghost" data-diag-open="${escapeHtml(
+      ${buildLearningSequenceHtml(chObj.id)}
+      <div style="margin-top:8px"><button type="button" class="btn-primary" data-diag-open="${escapeHtml(
         chObj.id
       )}">${escapeHtml(t("diagOpenRecBtn"))}</button></div>`;
   }
@@ -242,14 +277,12 @@
     diagResultEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-diag-open]");
       if (!btn) return;
-      NEURO.switchView("atlas");
-      const atlasMod = NEURO.getModule("atlas");
-      if (atlasMod.openChapterById) atlasMod.openChapterById(btn.dataset.diagOpen);
+      NEURO.switchView("atlas", true, { chapterId: btn.dataset.diagOpen });
     });
   }
 
   /* ========================================================================
-     2. Concept Map & Glossary
+     2. Concept Map (with Prerequisites & Topic Links) & Glossary
      ======================================================================== */
 
   function renderMap() {
@@ -257,6 +290,7 @@
     const lang = NEURO.getLang();
     const tr = TRANS[lang] || null;
     const mapList = (tr && tr.map) || MAP;
+    const graph = NEURO.CHAPTER_GRAPH || {};
 
     mapGridEl.innerHTML = MAP.map((orig, i) => {
       const m = mapList[i] || orig;
@@ -275,19 +309,50 @@
         const idx = +btn.dataset.map;
         const orig = MAP[idx];
         const m = mapList[idx] || orig;
+        const relatedIds = orig[3] || [];
+
+        const prereqIds = [...new Set(relatedIds.flatMap((id) => (graph[id] && graph[id].prereqs) || []))].filter(
+          (id) => !relatedIds.includes(id)
+        );
+        const nextIds = [...new Set(relatedIds.flatMap((id) => (graph[id] && graph[id].next) || []))].filter(
+          (id) => !relatedIds.includes(id)
+        );
+
+        const renderChapterBtns = (ids) =>
+          ids
+            .map((id) => {
+              const ci = CHAPTERS.findIndex((c) => c.id === id);
+              return ci >= 0
+                ? `<button type="button" class="map-chapter-btn" data-open-ch="${ci}">${escapeHtml(
+                    id
+                  )} · ${escapeHtml(getChapterMeta(CHAPTERS[ci], lang).title)}</button>`
+                : "";
+            })
+            .filter(Boolean)
+            .join("");
+
+        const prereqLabel =
+          lang === "fa" ? "پیش‌نیازهای پیشنهادی:" : lang === "tr" ? "Önerilen Ön Koşullar:" : "Recommended Prerequisites:";
+        const nextLabel =
+          lang === "fa" ? "مسیرهای ادامه:" : lang === "tr" ? "Bağlantılı Sonraki Bölümler:" : "Connected Follow-Up Chapters:";
 
         mapDetailEl.innerHTML = `<strong>${escapeHtml(m[0])}:</strong> ${escapeHtml(
           m[2]
-        )}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${(orig[3] || [])
-          .map((id) => {
-            const ci = CHAPTERS.findIndex((c) => c.id === id);
-            return ci >= 0
-              ? `<button type="button" class="map-chapter-btn" data-open-ch="${ci}">${escapeHtml(
-                  id
-                )} · ${escapeHtml(getChapterMeta(CHAPTERS[ci], lang).title)}</button>`
-              : "";
-          })
-          .join("")}</div>`;
+        )}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${renderChapterBtns(relatedIds)}</div>
+        ${
+          prereqIds.length
+            ? `<div style="margin-top:12px"><div class="tag">${escapeHtml(
+                prereqLabel
+              )}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${renderChapterBtns(prereqIds)}</div></div>`
+            : ""
+        }
+        ${
+          nextIds.length
+            ? `<div style="margin-top:10px"><div class="tag">${escapeHtml(
+                nextLabel
+              )}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${renderChapterBtns(nextIds)}</div></div>`
+            : ""
+        }`;
       });
     });
   }
@@ -297,9 +362,9 @@
       const btn = e.target.closest("[data-open-ch]");
       if (!btn) return;
       const idx = +btn.dataset.openCh;
-      NEURO.switchView("atlas");
-      const atlasMod = NEURO.getModule("atlas");
-      if (atlasMod.openChapter) atlasMod.openChapter(idx);
+      const ch = CHAPTERS[idx];
+      if (!ch) return;
+      NEURO.switchView("atlas", true, { chapterId: ch.id });
     });
   }
 
@@ -642,7 +707,6 @@
         }
       });
 
-      // P0-03: Never mark incomplete or 0-answer quiz as completed
       if (unansweredIndices.length > 0) {
         const answeredCount = quizList.length - unansweredIndices.length;
         NEURO.markQuizAttempt(activeQuizChapterId, partialScore, answeredCount, quizList.length);
@@ -668,7 +732,6 @@
         return;
       }
 
-      // All questions answered -> grade and separate Completed, Passed (>=60%), Mastered (>=80%)
       let score = 0;
       const weakIndices = [];
 

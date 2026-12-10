@@ -1,6 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Atlas Module (23 Chapters, Verified Study Toggle, Direct Q&A,
-   Native i18n + AI Fallback, Deep Link Hook)
+   NEUROATLAS — Atlas Module (23 Chapters, Prerequisite Graph, LEARN→SOLVE
+   Bridge, Verified Study Toggle, Direct Q&A & Deep Link Hook)
    ========================================================================== */
 
 (function () {
@@ -28,6 +28,34 @@
   const progressFillEl = document.getElementById("atlasProgressFill");
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const CHAPTER_GRAPH = {
+    "01": { prereqs: [], next: ["02", "05"] },
+    "02": { prereqs: ["01"], next: ["03", "04"] },
+    "03": { prereqs: ["02"], next: ["04", "13"] },
+    "04": { prereqs: ["02", "03"], next: ["09", "10", "20"] },
+    "05": { prereqs: ["01"], next: ["06", "12"] },
+    "06": { prereqs: ["01", "05"], next: ["07", "18"] },
+    "07": { prereqs: ["06"], next: ["16", "17", "18"] },
+    "08": { prereqs: ["06"], next: ["15", "19"] },
+    "09": { prereqs: ["04", "08"], next: ["17", "18"] },
+    "10": { prereqs: ["04", "06"], next: ["18", "19", "20"] },
+    "11": { prereqs: ["06", "12"], next: ["17"] },
+    "12": { prereqs: ["05", "08"], next: ["11", "13", "14", "19"] },
+    "13": { prereqs: ["03", "12"], next: ["14", "16", "17"] },
+    "14": { prereqs: ["12", "13"], next: ["15", "16"] },
+    "15": { prereqs: ["08", "14"], next: ["19"] },
+    "16": { prereqs: ["03", "07", "08"], next: ["17", "18"] },
+    "17": { prereqs: ["07", "09", "11", "13"], next: ["20"] },
+    "18": { prereqs: ["06", "07", "10"], next: ["19", "21"] },
+    "19": { prereqs: ["08", "10", "12"], next: ["20", "21"] },
+    "20": { prereqs: ["04", "10"], next: ["21", "23"] },
+    "21": { prereqs: ["03", "18", "19"], next: ["22"] },
+    "22": { prereqs: ["21"], next: ["23"] },
+    "23": { prereqs: ["01", "17", "22"], next: [] }
+  };
+
+  NEURO.CHAPTER_GRAPH = CHAPTER_GRAPH;
 
   let activeChapterIdx = 0;
   let chapterDisplayLang = NEURO.getLang();
@@ -72,6 +100,43 @@
       }
     };
     return (dict[lang] || dict.en)[key] || dict.en[key];
+  }
+
+  function buildPrereqStripHtml(chapter, viewLang) {
+    const edge = CHAPTER_GRAPH[chapter.id];
+    if (!edge) return "";
+    const prereqs = edge.prereqs || [];
+    const nexts = edge.next || [];
+    if (!prereqs.length && !nexts.length) return "";
+
+    const renderChip = (id) => {
+      const ch = CHAPTERS.find((item) => item.id === id);
+      if (!ch) return "";
+      const meta = getChapterMeta(ch, viewLang);
+      return `<button type="button" class="path-chip" data-action="jump-id" data-ch-id="${escapeHtml(
+        ch.id
+      )}">${escapeHtml(ch.id)} · ${escapeHtml(meta.title)}</button>`;
+    };
+
+    const curMeta = getChapterMeta(chapter, viewLang);
+    const arrow = viewLang === "fa" ? "←" : "→";
+    const parts = [];
+    if (prereqs.length) {
+      parts.push(prereqs.map(renderChip).filter(Boolean).join(" "));
+      parts.push(`<span class="path-arrow" aria-hidden="true">${arrow}</span>`);
+    }
+    parts.push(
+      `<span class="path-chip is-current">${escapeHtml(chapter.id)} · ${escapeHtml(curMeta.title)}</span>`
+    );
+    if (nexts.length) {
+      parts.push(`<span class="path-arrow" aria-hidden="true">${arrow}</span>`);
+      parts.push(nexts.map(renderChip).filter(Boolean).join(" "));
+    }
+
+    return `<div class="prereq-strip">
+      <div class="tag" style="margin-bottom:0">${escapeHtml(t("prereqsLbl"))}</div>
+      <div class="path-chain">${parts.join("")}</div>
+    </div>`;
   }
 
   function updateProgressUI() {
@@ -318,6 +383,8 @@
       </div>
     </div>`;
 
+    const prereqStrip = buildPrereqStripHtml(c, viewLang);
+
     const studyBanner = `<div class="callout" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0">
       <span class="muted" style="font-size:0.84rem">${escapeHtml(
         isStudied ? studyUiText("studiedDone") : isLegacy ? studyUiText("legacyHint") : studyUiText("visitedOnly")
@@ -374,7 +441,7 @@
       meta.title
     )}</h2><p class="muted" dir="${langDir}">${escapeHtml(
       meta.subtitle
-    )}</p>${langBar}${studyBanner}${statusBanner}${bodyHtml}<p class="muted" style="margin-top:16px">${escapeHtml(
+    )}</p>${langBar}${prereqStrip}${studyBanner}${statusBanner}${bodyHtml}<p class="muted" style="margin-top:16px">${escapeHtml(
       t("refsLbl")
     )} ${sourceNamesHtml(c.sources)}</p><div class="chapter-actions-row">
       <button type="button" class="${isStudied ? "btn-ghost" : "btn-primary"}" data-action="toggle-studied" aria-pressed="${
@@ -382,6 +449,9 @@
       }">${escapeHtml(isStudied ? studyUiText("studiedDone") : studyUiText("markStudied"))}</button>
       <button type="button" class="btn-primary" data-action="ask-ai">${escapeHtml(
         t("askAboutChapterBtn")
+      )}</button>
+      <button type="button" class="btn-ghost" data-action="solve-research">${escapeHtml(
+        t("solveInvestigateBtn")
       )}</button>
       <button type="button" class="btn-ghost" data-action="chapter-quiz">${escapeHtml(
         t("quizGenerateBtn")
@@ -420,7 +490,20 @@
       const c = CHAPTERS[activeChapterIdx];
       if (!c) return;
 
-      if (action === "toggle-studied") {
+      if (action === "jump-id") {
+        const targetId = btn.dataset.chId;
+        if (targetId) {
+          openChapterById(targetId, true);
+          chapterContent.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+        }
+      } else if (action === "solve-research") {
+        const meta = getChapterMeta(c, NEURO.getLang());
+        const rdTopic = document.getElementById("rdTopic");
+        const pmQuery = document.getElementById("pubmedQuery");
+        if (rdTopic) rdTopic.value = `${meta.title} (${(c.key || []).slice(0, 3).join(", ")})`;
+        if (pmQuery) pmQuery.value = `${c.title} ${(c.key || [])[0] || ""}`.trim();
+        NEURO.switchView("research", true, { sub: "discover" });
+      } else if (action === "toggle-studied") {
         const studied = (NEURO.getStudiedChapterIds ? NEURO.getStudiedChapterIds() : []).includes(c.id);
         if (studied && NEURO.unmarkChapterStudied) {
           NEURO.unmarkChapterStudied(c.id);

@@ -861,7 +861,7 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
 }
 
 /* ==========================================================================
-   Buttons, Inputs, Chat Panel, Citations & Voice
+   Buttons, Inputs, Chat Panel, Evidence Map, Citations & Voice
    ========================================================================== */
 
 .btn-ghost {
@@ -942,6 +942,39 @@ html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact {
   justify-content: space-between;
   gap: 10px;
   flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.chat-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.evidence-map-toggle {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text);
+  padding: 6px 11px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.16s;
+  white-space: nowrap;
+}
+
+.evidence-map-toggle:hover {
+  border-color: var(--accent);
+}
+
+.evidence-map-toggle.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: transparent;
 }
 
 .chat-title-wrap {
@@ -1108,6 +1141,116 @@ html[dir="rtl"] .msg-rich ol {
   margin-top: 6px;
   font-size: 0.71rem;
   opacity: 0.74;
+}
+
+/* Evidence & Contradiction Map Card */
+.evidence-map-card {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  white-space: normal;
+}
+
+.emap-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.emap-block {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-inline-start: 3px solid var(--accent);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+
+.emap-block--support {
+  border-inline-start-color: #10b981;
+}
+
+.emap-block--conflict {
+  border-inline-start-color: #f59e0b;
+}
+
+.emap-block--limit {
+  border-inline-start-color: #38bdf8;
+}
+
+.emap-block h5 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.emap-list {
+  margin: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html[dir="rtl"] .emap-list {
+  margin: 0 16px 0 0;
+}
+
+/* Prerequisites & Learning Path Chain */
+.prereq-strip {
+  margin: 12px 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.path-chain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.path-chip {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s, background-color 0.16s;
+}
+
+.path-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.path-chip.is-current {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: transparent;
+  cursor: default;
+}
+
+.path-arrow {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.85rem;
 }
 
 .evidence-badge {
@@ -1362,7 +1505,7 @@ select.field option {
 }
 
 /* ==========================================================================
-   3D Interactive Brain Explorer & Atlas Mobile-First Order
+   3D Interactive Brain Explorer & Atlas Layout
    ========================================================================== */
 
 .atlas-stack {
@@ -2315,6 +2458,7 @@ html[dir="rtl"] .arch-card ul {
   place-items: center;
   margin: 0 auto;
   color: var(--text);
+  box-shadow: inset 0 0 24px var(--accent-glow);
 }
 
 .skill-tags {
@@ -2333,7 +2477,7 @@ html[dir="rtl"] .arch-card ul {
   font-weight: 600;
 }
 
-/* Floating AI Button & Safe Area (P2-16: Never overlaps text, quiz or mobile keyboards) */
+/* Floating AI Button & Safe Area */
 .fab-chat {
   position: fixed;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -2414,6 +2558,12 @@ footer {
   color: var(--on-bg-muted);
 }
 
+.footer-disclaimer {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  opacity: 0.85;
+}
+
 /* ==========================================================================
    Responsive Breakpoints: 1440px -> 1220px -> 1024px -> 768px -> 390px -> 360px
    ========================================================================== */
@@ -2450,15 +2600,16 @@ footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .atlas-toolbar {
+  /* Keep 3D Brain Explorer FIRST at the top of Atlas on mobile and tablets */
+  #brain3dPanel {
     order: 1;
   }
 
-  .atlas-layout {
+  .atlas-toolbar {
     order: 2;
   }
 
-  #brain3dPanel {
+  .atlas-layout {
     order: 3;
   }
 
@@ -2487,7 +2638,6 @@ footer {
 }
 
 @media (max-width: 768px) {
-  /* Hide floating AI button on mobile inside Atlas, Learn, Contact (where dedicated buttons already exist) so text & quiz controls are never covered */
   body:has(#view-atlas.active) .fab-chat,
   body:has(#view-learn.active) .fab-chat,
   body:has(#view-contact.active) .fab-chat {

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   NEUROATLAS — Chat Module (Evidence-Led NeuroAI + Whitelisted Actions +
-   Citation Guard + Abortable Requests + Voice)
+   NEUROATLAS — Chat Module (Evidence-Led NeuroAI + Structured Evidence Map +
+   Whitelisted Actions + Citation Guard + Abortable Requests + Voice)
    ========================================================================== */
 
 (function () {
@@ -16,6 +16,7 @@
   const clearBtn = document.getElementById("clearChatBtn");
   const promptChipsEl = document.getElementById("promptChips");
   const voiceMicBtn = document.getElementById("voiceMicBtn");
+  const evidenceMapToggleBtn = document.getElementById("evidenceMapToggleBtn");
 
   const VALID_SECTIONS = new Set(["home", "atlas", "research", "learn", "built", "about", "contact"]);
   const VALID_REGIONS = new Set([
@@ -28,6 +29,15 @@
   let recognition = null;
   let isListening = false;
   let activeChatCtrl = null;
+  let evidenceMapMode = false;
+
+  if (evidenceMapToggleBtn) {
+    evidenceMapToggleBtn.addEventListener("click", () => {
+      evidenceMapMode = !evidenceMapMode;
+      evidenceMapToggleBtn.classList.toggle("active", evidenceMapMode);
+      evidenceMapToggleBtn.setAttribute("aria-pressed", evidenceMapMode ? "true" : "false");
+    });
+  }
 
   function autoResizeInput() {
     if (!chatInput) return;
@@ -102,11 +112,17 @@
       .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
     if (Array.isArray(citations) && citations.length) {
-      out = out.replace(/\[(\d+)\]/g, (full, numStr) => {
-        const idx = Number(numStr) - 1;
-        const cite = citations[idx];
-        if (!cite || !cite.url) return full;
-        return `<a class="cite-badge" href="${escapeHtml(cite.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(cite.title)}">[${numStr}]</a>`;
+      out = out.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (full, inner) => {
+        return inner
+          .split(",")
+          .map((part) => {
+            const numStr = part.trim();
+            const idx = Number(numStr) - 1;
+            const cite = citations[idx];
+            if (!cite || !cite.url) return `[${numStr}]`;
+            return `<a class="cite-badge" href="${escapeHtml(cite.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(cite.title)}">[${numStr}]</a>`;
+          })
+          .join("");
       });
     }
     return out;
@@ -212,6 +228,46 @@
       }));
   }
 
+  function buildEvidenceMapHtml(evidenceMap, citations) {
+    if (!evidenceMap || typeof evidenceMap !== "object") return "";
+    const cleanCites = sanitizeCitations(citations);
+    const fmt = (val) => formatInlineMarkdown(escapeHtml(sanitizeAnswerCitations(val, cleanCites)), cleanCites);
+
+    const blocks = [];
+
+    if (Array.isArray(evidenceMap.subtopics) && evidenceMap.subtopics.length) {
+      const items = evidenceMap.subtopics
+        .map((s) => {
+          const title = s && s.title ? `<strong>${fmt(s.title)}:</strong> ` : "";
+          const summary = s && s.summary ? fmt(s.summary) : "";
+          return `<li>${title}${summary}</li>`;
+        })
+        .join("");
+      blocks.push(`<div class="emap-block"><h5>${escapeHtml(t("emapSubtopics"))}</h5><ul class="emap-list">${items}</ul></div>`);
+    }
+
+    const pushListBlock = (key, labelKey, modClass = "") => {
+      const arr = evidenceMap[key];
+      if (!Array.isArray(arr) || !arr.length) return;
+      const items = arr.map((item) => `<li>${fmt(item)}</li>`).join("");
+      blocks.push(
+        `<div class="emap-block ${modClass}"><h5>${escapeHtml(t(labelKey))}</h5><ul class="emap-list">${items}</ul></div>`
+      );
+    };
+
+    pushListBlock("methodsComparison", "emapMethods");
+    pushListBlock("supportingFindings", "emapConsensus", "emap-block--support");
+    pushListBlock("conflictingFindings", "emapConflicts", "emap-block--conflict");
+    pushListBlock("limitations", "emapLimits", "emap-block--limit");
+    pushListBlock("openQuestions", "emapOpenGaps");
+
+    if (!blocks.length) return "";
+    return `<div class="evidence-map-card">
+      <div class="tag" style="margin-bottom:0">${escapeHtml(t("emapBadge"))}</div>
+      <div class="emap-grid">${blocks.join("")}</div>
+    </div>`;
+  }
+
   function buildCitationsHtml(citations, evidenceStatus) {
     const clean = sanitizeCitations(citations);
     let badgeHtml = "";
@@ -304,6 +360,7 @@
       meta = "",
       citations = [],
       evidenceStatus = "",
+      evidenceMap = null,
       actionLabel = "",
       allowSpeak = false,
       sampleLabel = ""
@@ -320,6 +377,7 @@
         ? `<div class="tag" style="margin-bottom:6px">${escapeHtml(sampleLabel)}</div>`
         : "";
       html += formatBotMarkdown(safeContent, cleanCites);
+      html += buildEvidenceMapHtml(evidenceMap, cleanCites);
       html += buildCitationsHtml(cleanCites, evidenceStatus);
       if (actionLabel) {
         html += `<div class="action-pill">${escapeHtml(actionLabel)}</div>`;
@@ -389,6 +447,7 @@
         meta: m.meta || "",
         citations: m.citations || [],
         evidenceStatus: m.evidenceStatus || "",
+        evidenceMap: m.evidenceMap || null,
         actionLabel: m.actionLabel || "",
         allowSpeak: m.role === "assistant"
       })
@@ -400,12 +459,13 @@
     const prompts = t("prompts");
     const list = Array.isArray(prompts) ? prompts : [];
     promptChipsEl.innerHTML = "";
-    list.forEach((p) => {
+    list.forEach((p, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "chip";
       btn.textContent = p;
-      btn.addEventListener("click", () => sendMessage(p));
+      // First prompt ("How does sleep affect memory consolidation?") showcases Evidence Map automatically
+      btn.addEventListener("click", () => sendMessage(p, idx === 0 ? { evidenceMap: true } : {}));
       promptChipsEl.appendChild(btn);
     });
   }
@@ -425,7 +485,8 @@
       chatMessages.innerHTML = "";
     }
 
-    const displayLabel = options.displayText || text;
+    const useMap = options.evidenceMap !== undefined ? Boolean(options.evidenceMap) : evidenceMapMode;
+    const displayLabel = options.displayText || (useMap ? `🗺 ${text}` : text);
     const historySnapshot = chatHistory.slice(-8).map((item) => ({
       role: item.role,
       content: item.content
@@ -453,7 +514,7 @@
         message: text,
         history: historySnapshot,
         lang: NEURO.getLang(),
-        mode: "chat"
+        mode: useMap ? "evidence_map" : "chat"
       };
       if (options.context) {
         payload.context = String(options.context).slice(0, 4000);
@@ -476,6 +537,7 @@
       const citations = sanitizeCitations(data.citations);
       const reply = sanitizeAnswerCitations(data.answer || data.reply || "", citations);
       const evidenceStatus = data.evidenceStatus || "";
+      const evidenceMap = data.evidenceMap || null;
       const actionLabel = data.action ? executeWhitelistedAction(data.action) : "";
       const meta = data.provider ? `NeuroAI · ${data.provider}` : "";
 
@@ -486,12 +548,14 @@
         meta,
         citations,
         evidenceStatus,
+        evidenceMap,
         actionLabel
       });
       appendMessage("bot", reply, {
         meta,
         citations,
         evidenceStatus,
+        evidenceMap,
         actionLabel,
         allowSpeak: true
       });

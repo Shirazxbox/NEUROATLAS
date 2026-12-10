@@ -47,8 +47,8 @@
   <style>
     :root {
       --bg-void: #050711;
-      --glass-bg: rgba(6, 10, 24, 0.24);
-      --glass-strong: rgba(8, 12, 28, 0.50);
+      --glass-bg: rgba(5, 8, 20, 0.14);
+      --glass-strong: rgba(7, 11, 26, 0.42);
       --glass-border: rgba(255, 255, 255, 0.18);
       --text: #f8fafc;
       --muted: #d4e0f0;
@@ -56,7 +56,6 @@
       --emerald: #10b981;
       --blue: #00bbf9;
       --indigo: #6366f1;
-      --violet: #7c6cf6;
       --amber: #fbbf24;
       --warn: #ff8a8a;
       --sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, sans-serif;
@@ -83,15 +82,16 @@
       min-height: 100vh;
       background-color: var(--bg-void);
       background-image:
-        radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.22), transparent 42%),
-        radial-gradient(circle at 86% 20%, rgba(0, 245, 212, 0.18), transparent 45%),
-        radial-gradient(circle at 52% 84%, rgba(16, 185, 129, 0.16), transparent 48%);
+        radial-gradient(circle at 14% 16%, rgba(16, 185, 129, 0.22), transparent 42%),
+        radial-gradient(circle at 86% 20%, rgba(0, 245, 212, 0.2), transparent 45%),
+        radial-gradient(circle at 52% 84%, rgba(56, 189, 248, 0.16), transparent 48%);
       color: var(--text);
       font-family: var(--sans);
       line-height: 1.65;
       padding-top: env(safe-area-inset-top, 0);
       padding-bottom: env(safe-area-inset-bottom, 0);
       position: relative;
+      transition: background-image 0.45s ease;
     }
 
     :focus-visible {
@@ -125,7 +125,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      opacity: 0.16;
+      opacity: 0.17;
     }
 
     #neuralNet {
@@ -139,7 +139,7 @@
     .edge-vignette {
       position: absolute;
       inset: 0;
-      background: radial-gradient(ellipse at 50% 48%, transparent 55%, rgba(4, 6, 15, 0.56) 100%);
+      background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(4, 6, 15, 0.48) 100%);
     }
 
     .shell {
@@ -148,7 +148,7 @@
       width: 100%;
       max-width: 1080px;
       margin: 0 auto;
-      padding: 12px 18px 28px;
+      padding: 12px 18px 24px;
       pointer-events: none;
     }
 
@@ -171,16 +171,17 @@
       flex-wrap: wrap;
       padding: 8px 16px;
       border-radius: 999px;
-      background: rgba(8, 12, 28, 0.52);
-      backdrop-filter: blur(12px) saturate(140%);
-      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      background: rgba(8, 12, 28, 0.44);
+      backdrop-filter: blur(6px) saturate(125%);
+      -webkit-backdrop-filter: blur(6px) saturate(125%);
       border: 1px solid var(--glass-border);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       text-decoration: none;
       color: var(--text);
@@ -203,6 +204,7 @@
     .top-controls {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       flex-wrap: wrap;
     }
@@ -273,26 +275,26 @@
       color: #050711;
     }
 
-    /* Translucent Clear-Glass Hero */
+    /* Ultra-Clear Translucent Glass Hero */
     .hero {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px 4px 16px;
+      padding: 18px 4px 14px;
     }
 
     .glass-card {
       width: 100%;
       max-width: 750px;
       text-align: center;
-      padding: clamp(20px, 3.2vw, 30px) clamp(18px, 3.6vw, 36px);
+      padding: clamp(20px, 3.2vw, 28px) clamp(18px, 3.6vw, 36px);
       border-radius: 26px;
       background: var(--glass-bg);
-      backdrop-filter: blur(7px) saturate(135%);
-      -webkit-backdrop-filter: blur(7px) saturate(135%);
+      backdrop-filter: blur(2.5px) saturate(118%);
+      -webkit-backdrop-filter: blur(2.5px) saturate(118%);
       border: 1px solid var(--glass-border);
       box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.36),
+        0 18px 48px rgba(0, 0, 0, 0.32),
         inset 0 1px 0 rgba(255, 255, 255, 0.22);
       position: relative;
       transition: border-color 0.35s ease, box-shadow 0.35s ease;
@@ -301,7 +303,7 @@
     .glass-card.surging {
       border-color: rgba(0, 245, 212, 0.78);
       box-shadow:
-        0 18px 50px rgba(0, 0, 0, 0.4),
+        0 18px 50px rgba(0, 0, 0, 0.38),
         inset 0 1px 0 rgba(255, 255, 255, 0.28),
         0 0 46px rgba(0, 245, 212, 0.36);
     }
@@ -317,7 +319,7 @@
       margin-bottom: 10px;
       padding: 3px 13px;
       border-radius: 999px;
-      background: rgba(5, 8, 22, 0.48);
+      background: rgba(5, 8, 22, 0.54);
       border: 1px solid rgba(0, 245, 212, 0.32);
     }
 
@@ -335,15 +337,15 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.85));
     }
 
     .hero-sub {
       max-width: 560px;
       margin: 0 auto 20px;
-      color: var(--muted);
+      color: var(--text);
       font-size: clamp(0.95rem, 1.9vw, 1.06rem);
-      text-shadow: 0 1px 10px rgba(3, 6, 16, 0.9);
+      text-shadow: 0 2px 12px rgba(3, 6, 16, 0.96);
     }
 
     .cta-wrap {
@@ -397,10 +399,10 @@
       font-size: clamp(0.9rem, 1.7vw, 0.98rem);
       font-weight: 700;
       color: var(--text);
-      background: rgba(6, 12, 30, 0.56);
+      background: rgba(6, 12, 30, 0.62);
       border: 1.5px solid rgba(0, 245, 212, 0.48);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
       transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
@@ -419,17 +421,6 @@
       100% {
         box-shadow: 0 0 0 0 rgba(0, 245, 212, 0), 0 12px 34px rgba(0, 245, 212, 0.32);
       }
-    }
-
-    .cta-note {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-shadow: 0 1px 8px rgba(3, 6, 16, 0.9);
-    }
-
-    html[lang="fa"] .cta-note {
-      font-family: "Vazirmatn", sans-serif;
     }
 
     /* 3 Compact Curiosity Clues */
@@ -452,7 +443,7 @@
       align-items: center;
       gap: 7px;
       border: 1px solid var(--glass-border);
-      background: rgba(5, 8, 22, 0.46);
+      background: rgba(5, 8, 22, 0.54);
       color: var(--text);
       font-family: var(--sans);
       font-size: 0.81rem;
@@ -483,8 +474,8 @@
       width: 100%;
       max-width: 600px;
       border: 1px solid rgba(0, 245, 212, 0.48);
-      background: rgba(6, 10, 24, 0.78);
-      backdrop-filter: blur(10px);
+      background: rgba(6, 10, 24, 0.82);
+      backdrop-filter: blur(6px);
       border-radius: 15px;
       padding: 11px 15px;
       display: flex;
@@ -529,11 +520,11 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 10px 7px 11px;
+      padding: 7px 11px;
       border-radius: 999px;
       background: rgba(8, 12, 28, 0.68);
-      backdrop-filter: blur(14px) saturate(145%);
-      -webkit-backdrop-filter: blur(14px) saturate(145%);
+      backdrop-filter: blur(10px) saturate(135%);
+      -webkit-backdrop-filter: blur(10px) saturate(135%);
       border: 1px solid rgba(0, 245, 212, 0.38);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
     }
@@ -562,39 +553,40 @@
     .swatches {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       padding-inline-end: 4px;
     }
 
     .swatch {
-      width: 19px;
-      height: 19px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.38);
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .swatch:hover,
     .swatch[aria-pressed="true"] {
-      transform: scale(1.18);
+      transform: scale(1.22);
       border-color: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
     }
 
     /* Raised Glass NeuroAI Chatbot */
     .chat-section {
       max-width: 760px;
-      margin: 2px auto 18px;
+      margin: 2px auto 16px;
     }
 
     .chat-card {
       border: 1px solid var(--glass-border);
       background: var(--glass-strong);
-      backdrop-filter: blur(11px) saturate(140%);
-      -webkit-backdrop-filter: blur(11px) saturate(140%);
+      backdrop-filter: blur(6px) saturate(125%);
+      -webkit-backdrop-filter: blur(6px) saturate(125%);
       border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.44);
     }
 
     .chat-head {
@@ -604,7 +596,7 @@
       gap: 12px;
       padding: 11px 16px;
       border-bottom: 1px solid var(--glass-border);
-      background: rgba(5, 8, 22, 0.42);
+      background: rgba(5, 8, 22, 0.46);
     }
 
     .chat-id {
@@ -660,7 +652,7 @@
     }
 
     .chat-log {
-      height: 225px;
+      height: 220px;
       overflow-y: auto;
       padding: 13px 15px;
       display: flex;
@@ -687,7 +679,7 @@
 
     .msg.bot {
       align-self: flex-start;
-      background: rgba(6, 10, 24, 0.56);
+      background: rgba(6, 10, 24, 0.62);
       border: 1px solid var(--glass-border);
       color: var(--text);
       border-end-start-radius: 4px;
@@ -784,12 +776,13 @@
       gap: 9px;
       padding: 10px 14px;
       border-top: 1px solid var(--glass-border);
-      background: rgba(5, 8, 22, 0.52);
+      background: rgba(5, 8, 22, 0.56);
     }
 
     .chat-input {
       flex: 1;
       min-width: 0;
+      width: 100%;
       border: 1px solid var(--glass-border);
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.06);
@@ -797,10 +790,12 @@
       font-family: var(--sans);
       font-size: 16px;
       padding: 9px 13px;
+      text-overflow: ellipsis;
     }
 
     .chat-input::placeholder {
       color: var(--muted);
+      font-size: 0.86rem;
     }
 
     .send-btn,
@@ -813,6 +808,7 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .send-btn {
@@ -829,8 +825,17 @@
     footer {
       text-align: center;
       color: var(--muted);
-      font-size: 0.77rem;
-      padding: 4px 12px 10px;
+      font-size: 0.78rem;
+      padding: 6px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .footer-disclaimer {
+      font-size: 0.73rem;
+      opacity: 0.86;
     }
 
     @media (max-width: 1140px) {
@@ -842,23 +847,49 @@
       }
     }
 
+    @media (max-width: 680px) {
+      .topbar {
+        justify-content: center;
+        text-align: center;
+        border-radius: 20px;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .brand {
+        width: 100%;
+        justify-content: center;
+      }
+      .top-controls {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
     @media (max-width: 620px) {
       .shell {
         padding: 10px 12px 22px;
-      }
-      .topbar {
-        border-radius: 18px;
-        padding: 9px 12px;
       }
       .hero {
         padding: 14px 0 12px;
       }
       .chat-log {
-        height: 215px;
+        height: 210px;
         padding: 11px;
       }
       .msg {
         max-width: 94%;
+      }
+      .chat-form {
+        padding: 9px 10px;
+        gap: 7px;
+      }
+      .chat-input {
+        padding: 9px 10px;
+      }
+      .send-btn,
+      .stop-btn {
+        padding: 10px 13px;
+        font-size: 0.84rem;
       }
     }
 
@@ -879,25 +910,25 @@
     <svg class="brain-aura" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
       <defs>
         <radialGradient id="aura1" cx="30%" cy="28%" r="48%">
-          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.45" />
+          <stop id="auraStop1" offset="0%" stop-color="#10b981" stop-opacity="0.45" />
           <stop offset="100%" stop-color="#050711" stop-opacity="0" />
         </radialGradient>
         <radialGradient id="aura2" cx="72%" cy="62%" r="50%">
-          <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.35" />
+          <stop id="auraStop2" offset="0%" stop-color="#00f5d4" stop-opacity="0.35" />
           <stop offset="100%" stop-color="#050711" stop-opacity="0" />
         </radialGradient>
         <linearGradient id="sulcusGrad" x1="200" y1="80" x2="1000" y2="720" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.52" />
-          <stop offset="50%" stop-color="#6366f1" stop-opacity="0.42" />
-          <stop offset="100%" stop-color="#00bbf9" stop-opacity="0.48" />
+          <stop id="sulcusStop1" offset="0%" stop-color="#00f5d4" stop-opacity="0.52" />
+          <stop id="sulcusStop2" offset="50%" stop-color="#10b981" stop-opacity="0.42" />
+          <stop id="sulcusStop3" offset="100%" stop-color="#38bdf8" stop-opacity="0.48" />
         </linearGradient>
       </defs>
       <rect width="1200" height="800" fill="url(#aura1)" />
       <rect width="1200" height="800" fill="url(#aura2)" />
       <path d="M210 430 C165 360, 185 230, 290 165 C375 112, 495 102, 585 138 C660 95, 800 105, 895 170 C995 238, 1025 365, 960 458 C910 528, 825 548, 745 530 C715 590, 682 645, 685 715 L615 715 C610 645, 622 585, 636 538 C565 548, 492 528, 445 496 C365 542, 260 510, 210 430 Z"
             stroke="url(#sulcusGrad)" stroke-width="2" fill="rgba(0, 245, 212, 0.015)" />
-      <path d="M295 315 C365 250, 480 235, 585 268 C685 232, 815 255, 885 335" stroke="#00f5d4" stroke-opacity="0.25" stroke-width="1.6" stroke-linecap="round" />
-      <path d="M365 405 C445 348, 610 340, 725 405" stroke="#10b981" stroke-opacity="0.28" stroke-width="1.6" stroke-linecap="round" />
+      <path id="sulcusLine1" d="M295 315 C365 250, 480 235, 585 268 C685 232, 815 255, 885 335" stroke="#00f5d4" stroke-opacity="0.25" stroke-width="1.6" stroke-linecap="round" />
+      <path id="sulcusLine2" d="M365 405 C445 348, 610 340, 725 405" stroke="#10b981" stroke-opacity="0.28" stroke-width="1.6" stroke-linecap="round" />
     </svg>
 
     <canvas id="neuralNet"></canvas>
@@ -951,7 +982,6 @@
               <a id="enterBtn" class="cta-btn" href="/app.html#atlas" data-i="cta">Let’s Go — Enter the Atlas →</a>
               <a id="demoEntryBtn" class="cta-demo-btn" href="/app.html?demo=1" data-i="demoBtn">▶ 60s Judge Demo</a>
             </div>
-            <span class="cta-note" data-i="ctaNote">Educational exploration only · Not medical advice</span>
           </div>
 
           <div class="mystery-strip" aria-label="Curiosity clues">
@@ -968,9 +998,9 @@
       <div class="neural-dock" role="region" aria-label="Neural Network Controls">
         <button type="button" id="firePulseBtn" class="fire-btn" data-i="fireBtn">⚡ Fire Neural Wave</button>
         <div class="swatches" role="group" aria-label="Neural Palette">
-          <button type="button" class="swatch" data-pal="prism" aria-pressed="true" title="Neuro Prism" style="background:linear-gradient(135deg,#00f5d4,#10b981,#6366f1)"></button>
-          <button type="button" class="swatch" data-pal="aurora" aria-pressed="false" title="Emerald Cortex" style="background:linear-gradient(135deg,#10b981,#00f5d4,#38bdf8)"></button>
-          <button type="button" class="swatch" data-pal="ocean" aria-pressed="false" title="Electric Ocean" style="background:linear-gradient(135deg,#00bbf9,#3a86ff,#6366f1)"></button>
+          <button type="button" class="swatch" data-pal="prism" aria-pressed="true" title="Cyan Emerald" style="background:linear-gradient(135deg,#00f5d4,#10b981,#06b6d4)"></button>
+          <button type="button" class="swatch" data-pal="solar" aria-pressed="false" title="Solar Amber" style="background:linear-gradient(135deg,#fef08a,#fbbf24,#f97316)"></button>
+          <button type="button" class="swatch" data-pal="cortex" aria-pressed="false" title="Deep Indigo" style="background:linear-gradient(135deg,#c4b5fd,#818cf8,#4f46e5)"></button>
         </div>
       </div>
 
@@ -978,10 +1008,10 @@
         <div class="chat-card">
           <div class="chat-head">
             <div class="chat-id">
-              <div class="chat-avatar">NA</div>
+              <div class="chat-avatar">AI</div>
               <div>
-                <div class="chat-title" data-i="chatTitle">NeuroAI Website Guide</div>
-                <div class="chat-sub" data-i="chatSub">Ask a brain mystery or tour the platform · Live PubMed-cited AI</div>
+                <div class="chat-title" data-i="chatTitle">NeuroAI · Evidence AI Chatbot</div>
+                <div class="chat-sub" data-i="chatSub">Ask a brain mystery · Grounded in live PubMed studies</div>
               </div>
             </div>
             <button type="button" id="clearChatBtn" class="chat-clear" data-i="clear">Clear</button>
@@ -992,7 +1022,7 @@
 
           <form id="chatForm" class="chat-form" autocomplete="off">
             <label for="chatInput" class="sr-only">Ask NeuroAI about NEUROATLAS</label>
-            <input id="chatInput" class="chat-input" maxlength="1000" type="text" placeholder="Ask how memory rewires during sleep, EEG rhythms, or what’s inside…" />
+            <input id="chatInput" class="chat-input" maxlength="1000" type="text" placeholder="Ask NeuroAI any brain mystery…" />
             <button type="button" id="stopBtn" class="stop-btn" data-i="stop">Stop</button>
             <button type="submit" id="sendBtn" class="send-btn" data-i="send">Send</button>
           </form>
@@ -1000,7 +1030,10 @@
       </section>
     </main>
 
-    <footer data-i="footer">NEUROATLAS · Built by Narges Bayat for GenHacks 2026 · Educational Resource Only</footer>
+    <footer>
+      <div data-i="footer">NEUROATLAS · Built by Narges Bayat for GenHacks 2026</div>
+      <div class="footer-disclaimer" data-i="ctaNote">Educational exploration only · Not a substitute for medical advice</div>
+    </footer>
   </div>
 
   <script>
@@ -1022,20 +1055,20 @@
           subhead: "Behind this glass lies a 3D interactive brain, 23 hidden circuits, and real PubMed science. Ready to explore?",
           cta: "Let’s Go — Enter the Atlas →",
           demoBtn: "▶ 60s Judge Demo",
-          ctaNote: "Educational exploration only · Not medical advice",
+          ctaNote: "Educational exploration only · Not a substitute for medical advice",
           unlock: "Unlock inside →",
           fireBtn: "⚡ Fire Neural Wave",
-          chatTitle: "NeuroAI · Brain & Site Guide",
-          chatSub: "Ask a brain mystery or preview the platform · Live PubMed-cited AI",
+          chatTitle: "NeuroAI · Evidence AI Chatbot",
+          chatSub: "Ask a brain mystery · Grounded in live PubMed studies",
           clear: "Clear",
-          sampleTag: "Sample Guide · Intro",
-          greeting: "Every thought, memory, and heartbeat is a live electrical storm across roughly 86 billion neurons.\n\nCurious what’s happening behind the scenes? Ask me any brain mystery—like how sleep locks memories into the cortex or why a threat alarm fires in milliseconds—and I’ll answer with live PubMed studies and point you to the 3D brain & EEG lab inside.",
+          sampleTag: "NeuroAI · Live Demo Intro",
+          greeting: "Every thought, memory, and heartbeat is a live electrical storm across roughly 86 billion neurons.\n\nTry me right here: ask any neuroscience question—like how sleep rewires memory or why a threat alarm fires in milliseconds—and this AI assistant will answer with live PubMed citations and guide you inside.",
           hints: [
-            "How does sleep lock memories into the cortex?",
+            "How does sleep affect memory consolidation?",
             "What can I test in the 3D brain & EEG lab?",
             "Why does the amygdala fire before conscious thought?"
           ],
-          ph: "Ask about a brain circuit, EEG waves, or what awaits inside…",
+          ph: "Ask NeuroAI any brain mystery…",
           send: "Send",
           stop: "Stop",
           sources: "PubMed Sources:",
@@ -1065,7 +1098,7 @@
               target: "#research"
             }
           ],
-          footer: "NEUROATLAS · Built by Narges Bayat for GenHacks 2026 · Educational Resource Only"
+          footer: "NEUROATLAS · Built by Narges Bayat for GenHacks 2026"
         },
         fa: {
           title: "NEUROATLAS · دروازه کشف مغز",
@@ -1077,17 +1110,17 @@
           ctaNote: "فقط برای آموزش و کاوش علمی · جایگزین توصیه پزشکی نیست",
           unlock: "کشف در صفحه بعد ←",
           fireBtn: "⚡ شلیک موج عصبی",
-          chatTitle: "دستیار و راهنمای هوشمند NeuroAI",
-          chatSub: "یک راز مغز را بپرس یا بخش‌های سایت را بشناس · استناد زنده PubMed",
+          chatTitle: "چت‌بات هوش مصنوعی NeuroAI",
+          chatSub: "از مغز بپرس · پاسخ‌گویی هوشمند با مقالات زنده PubMed",
           clear: "پاک کردن",
-          sampleTag: "نمونه راهنما · معرفی علمی",
-          greeting: "هر فکر، خاطره و تپش قلب تو، حاصل یک طوفان الکتریکی زنده میان حدود ۸۶ میلیارد نورون است.\n\nکنجکاوی پشت این دروازه چه خبر است؟ همین‌جا یک راز مغز را بپرس—مثلاً خواب چطور خاطره‌ها را در قشر مغز ماندگار می‌کند یا چرا آمیگدال پیش از فکر آگاهانه زنگ خطر می‌زند—تا با استناد به مقالات زنده PubMed جواب بدهم و مسیر مغز سه‌بعدی و آزمایشگاه EEG را نشانت بدهم.",
+          sampleTag: "هوش مصنوعی علمی · نمونه معرفی",
+          greeting: "هر فکر، خاطره و تپش قلب تو، حاصل یک طوفان الکتریکی زنده میان حدود ۸۶ میلیارد نورون است.\n\nهمین الان هوش مصنوعی را امتحان کن: یک راز مغز بپرس—مثلاً خواب چطور خاطره‌ها را تثبیت می‌کند یا چرا آمیگدال پیش از فکر آگاهانه واکنش نشان می‌دهد—تا با استناد به مقالات زنده PubMed جواب بگیری و وارد مغز سه‌بعدی شوی.",
           hints: [
-            "خواب چطور خاطره‌ها را در قشر مغز تثبیت می‌کند؟",
-            "در مغز سه‌بعدی و آزمایشگاه EEG این سایت چه چیزهایی هست؟",
+            "خواب چگونه بر تثبیت حافظه تأثیر می‌گذارد؟",
+            "در مغز سه‌بعدی و آزمایشگاه EEG چه چیزهایی هست؟",
             "چرا آمیگدال زودتر از فکر آگاهانه واکنش نشان می‌دهد؟"
           ],
-          ph: "یک سؤال درباره مغز، امواج EEG یا بخش‌های سایت بپرس…",
+          ph: "از هوش مصنوعی NeuroAI بپرس…",
           send: "ارسال",
           stop: "توقف",
           sources: "منابع PubMed:",
@@ -1117,7 +1150,7 @@
               target: "#research"
             }
           ],
-          footer: "NEUROATLAS · ساخته نرگس بیات برای GenHacks 2026 · فقط آموزشی"
+          footer: "NEUROATLAS · ساخته نرگس بیات برای GenHacks 2026"
         },
         tr: {
           title: "NEUROATLAS · Beyni Keşfet",
@@ -1126,20 +1159,20 @@
           subhead: "Bu cam katmanın ardında etkileşimli 3B beyin, 23 gizli sinir devresi ve canlı PubMed bilimi seni bekliyor.",
           cta: "Hadi Başlayalım — Atlasa Gir →",
           demoBtn: "▶ 60 sn Jüri Demosu",
-          ctaNote: "Yalnızca eğitim amaçlıdır · Tıbbi tavsiye değildir",
+          ctaNote: "Yalnızca eğitim amaçlıdır · Tıbbi tavsiye yerine geçmez",
           unlock: "İçeride keşfet →",
           fireBtn: "⚡ Sinir Dalgası Ateşle",
-          chatTitle: "NeuroAI · Beyin ve Site Rehberi",
-          chatSub: "Beyinle ilgili bir gizem sor veya platformu keşfet · Canlı PubMed atıflı",
+          chatTitle: "NeuroAI · Kanıta Dayalı AI Sohbeti",
+          chatSub: "Beyin gizemi sor · Canlı PubMed atıflı yapay zekâ",
           clear: "Temizle",
-          sampleTag: "Örnek Rehber · Bilimsel Tanıtım",
-          greeting: "Her düşünce, anı ve kalp atışı; yaklaşık 86 milyar nöron arasındaki canlı bir elektriksel fırtınanın ürünüdür.\n\nİçeride neler gizli? Uyku anıları kortekste nasıl kalıcı kılar ya da amigdala bilinçli düşünceden milisaniyeler önce nasıl alarm verir—merak ettiğin herhangi bir beyin sorusunu sor; canlı PubMed çalışmalarıyla yanıtlayayım ve seni 3B beyin ile EEG laboratuvarına yönlendireyim.",
+          sampleTag: "NeuroAI · Canlı Tanıtım",
+          greeting: "Her düşünce, anı ve kalp atışı; yaklaşık 86 milyar nöron arasındaki canlı bir elektriksel fırtınanın ürünüdür.\n\nHemen dene: uykunun anıları nasıl kalıcı kıldığını ya da amigdalayı sor; bu yapay zekâ asistanı canlı PubMed kaynaklarıyla yanıtlasın ve seni içeri yönlendirsin.",
           hints: [
-            "Uyku, anıları kortekste nasıl kalıcı hale getirir?",
+            "Uyku bellek pekiştirmeyi nasıl etkiler?",
             "İçerideki 3B beyin ve EEG laboratuvarında neler var?",
             "Amigdala neden bilinçli düşünceden önce tepki verir?"
           ],
-          ph: "Bir beyin devresi, EEG dalgaları veya site hakkında sor…",
+          ph: "NeuroAI’ya beyin sorusu sor…",
           send: "Gönder",
           stop: "Durdur",
           sources: "PubMed Kaynakları:",
@@ -1169,14 +1202,38 @@
               target: "#research"
             }
           ],
-          footer: "NEUROATLAS · GenHacks 2026 için Narges Bayat tarafından geliştirildi · Yalnızca Eğitim"
+          footer: "NEUROATLAS · GenHacks 2026 için Narges Bayat tarafından geliştirildi"
         }
       };
 
       var PALETTES = {
-        prism: ["#00f5d4", "#00bbf9", "#10b981", "#818cf8", "#38bdf8"],
-        aurora: ["#10b981", "#34d399", "#00f5d4", "#38bdf8", "#a7f3d0"],
-        ocean: ["#00bbf9", "#00f5d4", "#3a86ff", "#6366f1", "#90e0ef"]
+        prism: {
+          colors: ["#00f5d4", "#10b981", "#38bdf8", "#a7f3d0", "#22d3ee"],
+          edgeBoost: "#6ee7b7",
+          glowDot: "#a7f3d0",
+          aura1: "#10b981",
+          aura2: "#00f5d4",
+          aura3: "#38bdf8",
+          bgGlow: "radial-gradient(circle at 14% 16%, rgba(16, 185, 129, 0.24), transparent 42%), radial-gradient(circle at 86% 20%, rgba(0, 245, 212, 0.20), transparent 45%), radial-gradient(circle at 52% 84%, rgba(56, 189, 248, 0.16), transparent 48%)"
+        },
+        solar: {
+          colors: ["#fbbf24", "#f59e0b", "#fde047", "#fb923c", "#fef08a"],
+          edgeBoost: "#fef08a",
+          glowDot: "#fde047",
+          aura1: "#f59e0b",
+          aura2: "#fbbf24",
+          aura3: "#fb923c",
+          bgGlow: "radial-gradient(circle at 14% 16%, rgba(245, 158, 11, 0.25), transparent 42%), radial-gradient(circle at 86% 20%, rgba(251, 191, 36, 0.22), transparent 45%), radial-gradient(circle at 52% 84%, rgba(251, 146, 60, 0.18), transparent 48%)"
+        },
+        cortex: {
+          colors: ["#818cf8", "#6366f1", "#a78bfa", "#60a5fa", "#c4b5fd"],
+          edgeBoost: "#c4b5fd",
+          glowDot: "#a5b4fc",
+          aura1: "#6366f1",
+          aura2: "#a78bfa",
+          aura3: "#60a5fa",
+          bgGlow: "radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.28), transparent 42%), radial-gradient(circle at 86% 20%, rgba(167, 139, 250, 0.24), transparent 45%), radial-gradient(circle at 52% 84%, rgba(96, 165, 250, 0.20), transparent 48%)"
+        }
       };
 
       var $ = function (sel) { return document.querySelector(sel); };
@@ -1497,7 +1554,7 @@
       checkStatus();
 
       /* ==============================================================
-         Full-Viewport Rich 3D Neural Network (Tall Vertical Strands)
+         Full-Viewport Rich 3D Neural Network (Distinct Palettes)
          ============================================================== */
       var canvas = $("#neuralNet");
       var ctx = canvas.getContext("2d");
@@ -1507,13 +1564,25 @@
       var pointerNDC = { x: -9, y: -9, shiftX: 0, shiftY: 0 };
       var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+      function applyPaletteBackdrop() {
+        var pal = PALETTES[currentPaletteKey];
+        document.body.style.backgroundImage = pal.bgGlow;
+        var s1 = $("#auraStop1"); if (s1) s1.setAttribute("stop-color", pal.aura1);
+        var s2 = $("#auraStop2"); if (s2) s2.setAttribute("stop-color", pal.aura2);
+        var g1 = $("#sulcusStop1"); if (g1) g1.setAttribute("stop-color", pal.aura2);
+        var g2 = $("#sulcusStop2"); if (g2) g2.setAttribute("stop-color", pal.aura1);
+        var g3 = $("#sulcusStop3"); if (g3) g3.setAttribute("stop-color", pal.aura3);
+        var l1 = $("#sulcusLine1"); if (l1) l1.setAttribute("stroke", pal.aura2);
+        var l2 = $("#sulcusLine2"); if (l2) l2.setAttribute("stroke", pal.aura1);
+      }
+
       function buildNetwork() {
         nodes = [];
         edges = [];
         pulses = [];
 
         var targetCount = W < 640 ? 120 : 225;
-        var pal = PALETTES[currentPaletteKey];
+        var palColors = PALETTES[currentPaletteKey].colors;
 
         for (var i = 0; i < targetCount; i++) {
           var side = (i % 2 === 0 ? 1 : -1);
@@ -1530,7 +1599,7 @@
             by: ny,
             bz: nz,
             phase: Math.random() * Math.PI * 2,
-            colorIdx: i % pal.length,
+            colorIdx: i % palColors.length,
             boost: 1,
             sx: 0,
             sy: 0,
@@ -1555,7 +1624,7 @@
                   b: b,
                   t: Math.random(),
                   v: 0.008 + Math.random() * 0.015,
-                  colorIdx: (a + b) % pal.length
+                  colorIdx: (a + b) % palColors.length
                 });
               }
             }
@@ -1617,7 +1686,7 @@
           heroGlass.classList.remove("surging");
         }, 1400);
 
-        var pal = PALETTES[currentPaletteKey];
+        var palColors = PALETTES[currentPaletteKey].colors;
         for (var i = 0; i < Math.min(32, edges.length); i++) {
           var e = edges[(Math.random() * edges.length) | 0];
           pulses.push({
@@ -1625,7 +1694,7 @@
             b: e[1],
             t: 0,
             v: 0.024 + Math.random() * 0.02,
-            colorIdx: i % pal.length,
+            colorIdx: i % palColors.length,
             temp: true
           });
         }
@@ -1640,6 +1709,7 @@
 
         ctx.clearRect(0, 0, W, H);
         var pal = PALETTES[currentPaletteKey];
+        var palColors = pal.colors;
 
         waves = waves.filter(function (w) {
           w.radius += w.speed;
@@ -1672,15 +1742,15 @@
           }
         }
 
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.15;
         for (var eIdx = 0; eIdx < edges.length; eIdx++) {
           var na = nodes[edges[eIdx][0]];
           var nb = nodes[edges[eIdx][1]];
           var depth = (na.sz + nb.sz) * 0.5;
           var activeBoost = Math.max(na.boost, nb.boost);
-          var alpha = (0.12 + 0.26 * ((depth + 1) * 0.5)) * (activeBoost > 1.3 ? 1.9 : 1);
-          ctx.strokeStyle = activeBoost > 1.65 ? "#a7f3d0" : pal[eIdx % pal.length];
-          ctx.globalAlpha = Math.min(0.72, Math.max(0.08, alpha));
+          var alpha = (0.14 + 0.28 * ((depth + 1) * 0.5)) * (activeBoost > 1.3 ? 1.9 : 1);
+          ctx.strokeStyle = activeBoost > 1.65 ? pal.edgeBoost : palColors[eIdx % palColors.length];
+          ctx.globalAlpha = Math.min(0.78, Math.max(0.1, alpha));
           ctx.beginPath();
           ctx.moveTo(na.sx, na.sy);
           ctx.lineTo(nb.sx, nb.sy);
@@ -1691,16 +1761,16 @@
         for (var k = 0; k < nodes.length; k++) {
           var nd = nodes[k];
           var baseR = (2.1 + 2.3 * nd.scale) * nd.boost;
-          var col = nd.boost > 1.55 ? "#ffffff" : pal[nd.colorIdx];
+          var col = nd.boost > 1.55 ? "#ffffff" : palColors[nd.colorIdx % palColors.length];
 
-          ctx.fillStyle = nd.boost > 1.4 ? "#7dd3fc" : pal[nd.colorIdx];
-          ctx.globalAlpha = nd.boost > 1.3 ? 0.36 : 0.18;
+          ctx.fillStyle = nd.boost > 1.4 ? pal.glowDot : palColors[nd.colorIdx % palColors.length];
+          ctx.globalAlpha = nd.boost > 1.3 ? 0.38 : 0.2;
           ctx.beginPath();
           ctx.arc(nd.sx, nd.sy, baseR * 2.35, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = col;
-          ctx.globalAlpha = Math.min(1, 0.58 + 0.4 * ((nd.sz + 1) * 0.5));
+          ctx.globalAlpha = Math.min(1, 0.62 + 0.38 * ((nd.sz + 1) * 0.5));
           ctx.beginPath();
           ctx.arc(nd.sx, nd.sy, baseR, 0, Math.PI * 2);
           ctx.fill();
@@ -1717,12 +1787,12 @@
           var d = nodes[p.b];
           var px = s.sx + (d.sx - s.sx) * p.t;
           var py = s.sy + (d.sy - s.sy) * p.t;
-          var col = pal[p.colorIdx % pal.length];
+          var col = palColors[p.colorIdx % palColors.length];
 
           ctx.fillStyle = col;
-          ctx.globalAlpha = 0.42;
+          ctx.globalAlpha = 0.48;
           ctx.beginPath();
-          ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+          ctx.arc(px, py, 6.4, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = "#ffffff";
@@ -1750,7 +1820,9 @@
           document.querySelectorAll(".swatch").forEach(function (b) {
             b.setAttribute("aria-pressed", String(b === btn));
           });
+          applyPaletteBackdrop();
           triggerNeuralSurge();
+          if (reducedMotion) drawScene();
         });
       });
 
@@ -1762,6 +1834,7 @@
         if (reducedMotion) drawScene();
       }, { passive: true });
 
+      applyPaletteBackdrop();
       resizeCanvas();
       window.addEventListener("resize", function () {
         resizeCanvas();
