@@ -13,7 +13,8 @@
     escapeHtml,
     t,
     getChapterMeta,
-    showToast
+    showToast,
+    dismissToast
   } = NEURO;
 
   const CHAPTERS = DATA.CHAPTERS || [];
@@ -23,6 +24,16 @@
   const QUIZ = DATA.QUIZ || [];
 
   const WEAK_KEY = "na_weak_topics";
+  const DIAG_TOAST_ID = "diagnostic-error";
+  const QUIZ_TOAST_ID = "quiz-error";
+  const QUIZ_GEN_TOAST_ID = "quiz-gen-error";
+  const NOTES_TOAST_ID = "notes-error";
+
+  function clearFormToast(id) {
+    if (typeof dismissToast === "function") {
+      dismissToast(id);
+    }
+  }
 
   const REGION_KEYWORD_MAP = [
     { id: "hippocampus", re: /hippocamp|هیپوکامپ|hipokampus/i },
@@ -123,6 +134,12 @@
   let activeQuizQuestions = null;
   let activeQuizChapterId = "general";
   let diagOpen = false;
+  // PERF: Tracks whether the initial heavy render (populate select, map,
+  // glossary, flashcards, quiz fallback, notes) has run. Used so the module
+  // can be deferred off the critical path and only build its (hidden) UI
+  // after first paint, while still being guaranteed to be ready before any
+  // user-facing function executes.
+  let initialRenderDone = false;
 
   function labelShowOnBrain() {
     const lang = NEURO.getLang();
@@ -147,6 +164,16 @@
       return `Değerlendirme eksik: ${count} soru henüz yanıtlanmadı. Lütfen 5 sorunun tümünü yanıtlayın.`;
     }
     return `Incomplete check: ${count} of 5 question(s) still unanswered. Please answer all 5 questions.`;
+  }
+
+  function quizIncompleteText(lang, count) {
+    if (lang === "fa") {
+      return `تلاش ناقص: ${count} سؤال هنوز بی‌پاسخ است. برای ثبت تکمیل آزمون، لطفاً به همه سؤال‌ها پاسخ دهید.`;
+    }
+    if (lang === "tr") {
+      return `Eksik deneme: ${count} soru henüz yanıtlanmadı. Testin tamamlanması için tüm soruları yanıtlayın.`;
+    }
+    return `Incomplete attempt: ${count} question(s) still unanswered. Answer all questions to complete the quiz.`;
   }
 
   function detectQuestionRegion(questionText, explanationText, chapterId) {
@@ -211,6 +238,7 @@
       NEURO.syncFabVisibility();
     }
     if (!diagOpen) {
+      clearFormToast(DIAG_TOAST_ID);
       const st = NEURO.getLearningState();
       if (st.recommendedChapterId && diagResultEl) {
         showRecommendedBanner(st.recommendedChapterId);
@@ -251,6 +279,7 @@
     diagBodyEl.addEventListener("change", (e) => {
       const input = e.target;
       if (!input || input.type !== "radio") return;
+      clearFormToast(DIAG_TOAST_ID);
       const box = input.closest(".quiz-q");
       if (box) {
         box.classList.remove("is-unanswered");
@@ -260,9 +289,15 @@
       }
       const remaining = diagBodyEl.querySelectorAll(".quiz-q.is-unanswered").length;
       const errBox = document.getElementById("diagError");
-      if (errBox && remaining === 0) {
-        errBox.classList.add("hidden");
-        errBox.textContent = "";
+      if (errBox) {
+        if (remaining === 0) {
+          errBox.classList.add("hidden");
+          errBox.textContent = "";
+        } else if (!errBox.classList.contains("hidden")) {
+          errBox.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(
+            diagIncompleteText(NEURO.getLang(), remaining)
+          )}</strong>`;
+        }
       }
     });
   }
@@ -318,7 +353,7 @@
         errBox.classList.remove("hidden");
         errBox.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(msg)}</strong>`;
       }
-      showToast(msg, "error");
+      showToast(msg, "error", { id: DIAG_TOAST_ID });
 
       const firstBox = diagBodyEl
         ? diagBodyEl.querySelector(`.quiz-q[data-diag-index="${unansweredIndices[0]}"]`)
@@ -329,6 +364,13 @@
         if (firstRadio) firstRadio.focus({ preventScroll: true });
       }
       return;
+    }
+
+    clearFormToast(DIAG_TOAST_ID);
+    const errBox = document.getElementById("diagError");
+    if (errBox) {
+      errBox.classList.add("hidden");
+      errBox.textContent = "";
     }
 
     let firstMissedChapter = null;
@@ -480,6 +522,7 @@
   }
 
   function focusGlossary(term) {
+    ensureInitialRender();
     if (glossaryFilterEl) glossaryFilterEl.value = term;
     renderGlossary();
     setTimeout(() => {
@@ -633,6 +676,7 @@
 
   function renderQuiz() {
     if (!quizAreaEl || !quizScoreEl) return;
+    clearFormToast(QUIZ_TOAST_ID);
     const quizList = getActiveQuizItems();
 
     if (quizStatusNoteEl) {
@@ -654,18 +698,34 @@
       )
       .join("");
     quizScoreEl.classList.add("hidden");
+    delete quizScoreEl.dataset.incomplete;
+    quizScoreEl.removeAttribute("role");
   }
 
   if (quizAreaEl) {
     quizAreaEl.addEventListener("change", (e) => {
       const input = e.target;
       if (!input || input.type !== "radio") return;
+      clearFormToast(QUIZ_TOAST_ID);
       const box = input.closest(".quiz-q");
       if (box) {
         box.classList.remove("is-unanswered");
         box.style.borderColor = "";
         const hint = box.querySelector(".quiz-unanswered-note");
         if (hint) hint.remove();
+      }
+      if (quizScoreEl && quizScoreEl.dataset.incomplete === "1") {
+        const remaining = quizAreaEl.querySelectorAll(".quiz-q.is-unanswered").length;
+        if (remaining === 0) {
+          quizScoreEl.classList.add("hidden");
+          quizScoreEl.innerHTML = "";
+          delete quizScoreEl.dataset.incomplete;
+          quizScoreEl.removeAttribute("role");
+        } else {
+          quizScoreEl.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(
+            quizIncompleteText(NEURO.getLang(), remaining)
+          )}</strong>`;
+        }
       }
     });
   }
@@ -680,6 +740,8 @@
 
   async function generateChapterQuiz(forcedChapterId = null) {
     if (!generateQuizBtn) return;
+    clearFormToast(QUIZ_TOAST_ID);
+    clearFormToast(QUIZ_GEN_TOAST_ID);
     const chapterId = forcedChapterId || (quizChapterSel ? quizChapterSel.value : "01");
     if (quizChapterSel && forcedChapterId) quizChapterSel.value = forcedChapterId;
 
@@ -743,7 +805,7 @@
       activeQuizChapterId = "general";
       generateQuizBtn.textContent = t("quizGenerateBtn");
       renderQuiz();
-      showToast(t("quizFallbackNote"), "error");
+      showToast(t("quizFallbackNote"), "error", { id: QUIZ_GEN_TOAST_ID });
     } finally {
       generateQuizBtn.disabled = false;
     }
@@ -793,16 +855,12 @@
         NEURO.markQuizAttempt(activeQuizChapterId, partialScore, answeredCount, quizList.length);
         renderFlashSideProgress();
 
-        const msg =
-          lang === "fa"
-            ? `تلاش ناقص: ${unansweredIndices.length} سؤال هنوز بی‌پاسخ است. برای ثبت تکمیل آزمون، لطفاً به همه سؤال‌ها پاسخ دهید.`
-            : lang === "tr"
-            ? `Eksik deneme: ${unansweredIndices.length} soru henüz yanıtlanmadı. Testin tamamlanması için tüm soruları yanıtlayın.`
-            : `Incomplete attempt: ${unansweredIndices.length} question(s) still unanswered. Answer all questions to complete the quiz.`;
-
+        const msg = quizIncompleteText(lang, unansweredIndices.length);
+        quizScoreEl.dataset.incomplete = "1";
+        quizScoreEl.setAttribute("role", "alert");
         quizScoreEl.classList.remove("hidden");
         quizScoreEl.innerHTML = `<strong style="color:#e05a5a">${escapeHtml(msg)}</strong>`;
-        showToast(msg, "error");
+        showToast(msg, "error", { id: QUIZ_TOAST_ID });
 
         const firstBox = quizAreaEl.querySelector(`.quiz-q[data-q-index="${unansweredIndices[0]}"]`);
         if (firstBox) {
@@ -812,6 +870,10 @@
         }
         return;
       }
+
+      clearFormToast(QUIZ_TOAST_ID);
+      delete quizScoreEl.dataset.incomplete;
+      quizScoreEl.removeAttribute("role");
 
       let score = 0;
       const weakIndices = [];
@@ -968,15 +1030,21 @@
     });
   }
 
+  [noteTitleEl, noteBodyEl].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("input", () => clearFormToast(NOTES_TOAST_ID));
+  });
+
   if (saveNoteBtn) {
     saveNoteBtn.addEventListener("click", () => {
       if (!noteTitleEl || !noteBodyEl) return;
       const title = noteTitleEl.value.trim();
       const body = noteBodyEl.value.trim();
       if (!title || !body) {
-        showToast(t("needNoteToast"), "error");
+        showToast(t("needNoteToast"), "error", { id: NOTES_TOAST_ID });
         return;
       }
+      clearFormToast(NOTES_TOAST_ID);
       NEURO.addNote(title, body);
       noteTitleEl.value = "";
       noteBodyEl.value = "";
@@ -1183,10 +1251,12 @@
   }
 
   function startChapterQuiz(chapterId) {
+    ensureInitialRender();
     generateChapterQuiz(chapterId);
   }
 
   function refreshAll() {
+    initialRenderDone = true;
     populateChapterSelect();
     renderDiagnostic();
     renderMap();
@@ -1196,11 +1266,28 @@
     renderNotes();
   }
 
+  // PERF: Guarantees the heavy initial render (chapter select, map, glossary,
+  // flashcards, fallback quiz, notes) is done before any user-facing function
+  // that depends on that DOM actually runs. Safe to call multiple times.
+  function ensureInitialRender() {
+    if (initialRenderDone) return;
+    refreshAll();
+  }
+
   NEURO.registerModule("learn", {
-    renderNotes,
-    focusGlossary,
-    startChapterQuiz,
+    renderNotes: () => {
+      ensureInitialRender();
+      renderNotes();
+    },
+    focusGlossary: (term) => {
+      focusGlossary(term);
+    },
+    startChapterQuiz: (chapterId) => {
+      startChapterQuiz(chapterId);
+    },
     onProgressChange: () => {
+      // Guard: if user has not yet rendered this view, renderFlashSideProgress
+      // still works (creates the box inside .card). Safe to call early.
       const st = NEURO.getLearningState();
       if (st.recommendedChapterId) {
         showRecommendedBanner(st.recommendedChapterId);
@@ -1213,8 +1300,45 @@
       activeQuizQuestions = null;
       if (generateQuizBtn) generateQuizBtn.textContent = t("quizGenerateBtn");
       refreshAll();
+    },
+    onViewChange: (viewName) => {
+      // If user navigates to learn view before the deferred initial render
+      // has fired, ensure it runs now so they don't see empty panels.
+      if (viewName === "learn") {
+        ensureInitialRender();
+      }
     }
   });
 
-  refreshAll();
+  // PERF: Defer the initial heavy render (populate select × 23, map × 14,
+  // glossary × 16, flashcard, quiz fallback × 5, notes) until after the
+  // browser has painted. On the home view, this avoids building ~60 hidden
+  // DOM nodes synchronously on the critical path.
+  //
+  // Guarantees:
+  //   • If the user lands directly on #learn (deep link), we render eagerly.
+  //   • If the user navigates to learn before rAF fires, onViewChange above
+  //     calls ensureInitialRender().
+  //   • If any function (renderNotes, focusGlossary, startChapterQuiz) is
+  //     invoked before the deferred render, it also calls ensureInitialRender().
+  //   • Non-browser environments (Node --check) fall through to running
+  //     synchronously; the DOM elements are null there, so nothing happens.
+  (function scheduleInitialRender() {
+    if (NEURO.getActiveView() === "learn") {
+      ensureInitialRender();
+      return;
+    }
+    const run = () => {
+      ensureInitialRender();
+    };
+    if (typeof requestAnimationFrame === "function" && typeof setTimeout === "function") {
+      requestAnimationFrame(() => setTimeout(run, 0));
+      return;
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(run, 0);
+      return;
+    }
+    run();
+  })();
 })();

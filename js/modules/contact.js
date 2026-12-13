@@ -7,13 +7,20 @@
   "use strict";
 
   const NEURO = window.NEURO;
-  const { DATA, t, showToast } = NEURO;
+  const { DATA, t, showToast, dismissToast } = NEURO;
 
   const WEB3FORMS_KEY = "35999110-eef8-4007-8e28-a1307dcf5439";
   const GITHUB_REPO_URL = "https://github.com/Shirazxbox/NEUROATLAS";
   const EMAIL_PARTS = ["nargesbayat2012", "gmail", "com"];
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const SUBMIT_TIMEOUT_MS = 12000;
+  const CONTACT_TOAST_ID = "contact-form-error";
+
+  function clearContactToast() {
+    if (typeof dismissToast === "function") {
+      dismissToast(CONTACT_TOAST_ID);
+    }
+  }
 
   const ghBtn = document.getElementById("githubProfileBtn");
   if (ghBtn) ghBtn.href = GITHUB_REPO_URL;
@@ -65,6 +72,20 @@
   let isSubmitting = false;
   const contactForm = document.getElementById("contactForm");
   if (contactForm) {
+    ["contactName", "contactEmail", "contactMsg"].forEach((fieldId) => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        clearContactToast();
+        const st = document.getElementById("contactStatus");
+        if (st && st.dataset.error === "1") {
+          st.textContent = "";
+          delete st.dataset.error;
+          st.removeAttribute("role");
+        }
+      });
+    });
+
     contactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSubmitting) return;
@@ -85,14 +106,23 @@
       const category = (categoryEl && categoryEl.value) || "General";
 
       if (name.length < 2 || message.length < 10 || (email && !EMAIL_RE.test(email))) {
-        showToast(t("cInvalidToast"), "error");
-        if (st) st.textContent = t("cInvalidToast");
+        showToast(t("cInvalidToast"), "error", { id: CONTACT_TOAST_ID });
+        if (st) {
+          st.dataset.error = "1";
+          st.setAttribute("role", "alert");
+          st.textContent = t("cInvalidToast");
+        }
         return;
       }
 
+      clearContactToast();
       isSubmitting = true;
       if (btn) btn.disabled = true;
-      if (st) st.textContent = t("cSending");
+      if (st) {
+        delete st.dataset.error;
+        st.removeAttribute("role");
+        st.textContent = t("cSending");
+      }
 
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), SUBMIT_TIMEOUT_MS);
@@ -112,20 +142,33 @@
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          if (st) st.textContent = t("cSent");
+          clearContactToast();
+          if (st) {
+            delete st.dataset.error;
+            st.removeAttribute("role");
+            st.textContent = t("cSent");
+          }
           showToast(t("cSent"));
           e.target.reset();
         } else {
           const errMsg = "Error: " + (data.message || "Request failed");
-          if (st) st.textContent = errMsg;
-          showToast(errMsg, "error");
+          if (st) {
+            st.dataset.error = "1";
+            st.setAttribute("role", "alert");
+            st.textContent = errMsg;
+          }
+          showToast(errMsg, "error", { id: CONTACT_TOAST_ID });
         }
       } catch (err) {
         const msg = ctrl.signal.aborted || (err && err.name === "AbortError")
           ? timeoutErrorMessage()
           : t("cNetErr");
-        if (st) st.textContent = msg;
-        showToast(msg, "error");
+        if (st) {
+          st.dataset.error = "1";
+          st.setAttribute("role", "alert");
+          st.textContent = msg;
+        }
+        showToast(msg, "error", { id: CONTACT_TOAST_ID });
       } finally {
         clearTimeout(timer);
         isSubmitting = false;

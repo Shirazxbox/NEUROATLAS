@@ -608,6 +608,21 @@
     document.documentElement.lang = activeLang;
     document.documentElement.dir = t("dir");
 
+    // FIX: Persist the chosen language in the URL so ?lang= stays in sync
+    // with what the user actually selected. Without this, clicking "EN" while
+    // the URL says ?lang=fa leaves the URL pointing to Persian, and the next
+    // reload / shared link / Lighthouse audit re-detects fa (URL wins over
+    // localStorage in the inline bootstrap script and in detectInitialLang).
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.get("lang") !== activeLang) {
+        currentUrl.searchParams.set("lang", activeLang);
+        history.replaceState(null, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
+    } catch {
+      // Ignore URL manipulation errors (e.g. file:// protocol)
+    }
+
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
       const val = t(k);
@@ -758,17 +773,14 @@
     if (demoBannerEl) demoBannerEl.hidden = false;
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep1");
 
-    // Step 1: Open Atlas Chapter 10 (without recording fake study)
     switchView("atlas", false, { chapterId: "10" });
     if (!(await delayWithAbort(5000, signal))) return;
 
-    // Step 2: Highlight Hippocampus in 3D Brain Explorer
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep2");
     const brainMod = NEURO.getModule("brain3d");
     if (brainMod.highlightRegion) brainMod.highlightRegion("hippocampus");
     if (!(await delayWithAbort(6500, signal))) return;
 
-    // Step 3: Query live NCBI PubMed in Research tab and wait up to 9s for results
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep3");
     switchView("research", false, { sub: "pubmed" });
     const resMod = NEURO.getModule("research");
@@ -777,7 +789,6 @@
     }
     if (signal.aborted || !(await delayWithAbort(3500, signal))) return;
 
-    // Step 4: Ask NeuroAI (ensure status check resolved; labeled sample fallback if offline/error)
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep4");
     if (lastStatusState === "checking" && statusCheckPromise) {
       await awaitBounded(statusCheckPromise, 2500, signal);
@@ -791,7 +802,6 @@
     }
     if (signal.aborted || !(await delayWithAbort(3500, signal))) return;
 
-    // Step 5: Open Learning Lab & show Chapter 10 quiz
     if (demoBannerTextEl) demoBannerTextEl.textContent = t("demoStep5");
     switchView("learn", false, { sub: "flashquiz" });
     const learnMod = NEURO.getModule("learn");

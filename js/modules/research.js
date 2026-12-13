@@ -12,11 +12,19 @@
     escapeHtml,
     t,
     sourceNamesHtml,
-    showToast
+    showToast,
+    dismissToast
   } = NEURO;
 
   const METHODS = DATA.METHODS || [];
   const SOURCES = DATA.SOURCES || [];
+  const RESEARCH_BUILDER_TOAST_ID = "research-builder-error";
+
+  function clearBuilderToast() {
+    if (typeof dismissToast === "function") {
+      dismissToast(RESEARCH_BUILDER_TOAST_ID);
+    }
+  }
 
   const PUBMED_PRESETS = [
     "hippocampus memory",
@@ -101,6 +109,11 @@
   const translatingLangs = new Set();
   const pubmedTrCache = {};
   let lastOutline = "";
+  // PERF: Tracks whether refreshAll() has rendered presets/methods/sources at
+  // least once. Used to avoid redundant work on the critical path when the
+  // user starts on the home view, and to guarantee content is present if the
+  // user navigates to Research before the deferred initial render fires.
+  let initialRenderDone = false;
 
   /* ========================================================================
      1. PubMed Query Builder, Relevance Ranking & Live NCBI Search
@@ -596,14 +609,19 @@
      2. Research Question Builder
      ======================================================================== */
 
+  if (rdTopicEl) {
+    rdTopicEl.addEventListener("input", clearBuilderToast);
+  }
+
   function buildOutlineText() {
     if (!rdTopicEl || !outlineEl) return "";
     const topic = rdTopicEl.value.trim();
     if (!topic) {
-      showToast(t("needTopicToast"), "error");
+      showToast(t("needTopicToast"), "error", { id: RESEARCH_BUILDER_TOAST_ID });
       rdTopicEl.focus();
       return "";
     }
+    clearBuilderToast();
     const pop = (rdPopEl && rdPopEl.value.trim()) || "[population]";
     const exp = (rdExpEl && rdExpEl.value.trim()) || "[factor]";
     const out = (rdOutEl && rdOutEl.value.trim()) || "[outcome]";
@@ -707,6 +725,7 @@
   }
 
   function refreshAll() {
+    initialRenderDone = true;
     renderPubMedPresets();
     renderPubMedResults();
     renderMethods();
@@ -722,11 +741,42 @@
     runPreset,
     onLanguageChange: refreshAll,
     onViewChange: (viewName) => {
-      if (viewName === "research" && pubmedItems.length && NEURO.getLang() !== "en") {
-        autoTranslatePubMedList(NEURO.getLang(), searchToken);
+      if (viewName === "research") {
+        if (!initialRenderDone) refreshAll();
+        if (pubmedItems.length && NEURO.getLang() !== "en") {
+          autoTranslatePubMedList(NEURO.getLang(), searchToken);
+        }
       }
     }
   });
 
-  refreshAll();
+  // PERF: Defer the initial heavy render (methods cards × 9, sources cards
+  // × 24, presets chips) until after the browser has painted. On the home
+  // view, this avoids building hidden sub-panels synchronously on the
+  // critical path. If the user lands directly on #research (deep link), we
+  // render eagerly to avoid CLS. If they navigate to research before the
+  // deferred render fires, onViewChange guarantees the render happens.
+  //
+  // Non-browser environments (Node --check) fall through to running
+  // synchronously; methodsContentEl/sourceListEl are null there, so
+  // nothing happens.
+  (function scheduleInitialRender() {
+    if (NEURO.getActiveView() === "research") {
+      refreshAll();
+      return;
+    }
+    const run = () => {
+      if (initialRenderDone) return;
+      refreshAll();
+    };
+    if (typeof requestAnimationFrame === "function" && typeof setTimeout === "function") {
+      requestAnimationFrame(() => setTimeout(run, 0));
+      return;
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(run, 0);
+      return;
+    }
+    run();
+  })();
 })();

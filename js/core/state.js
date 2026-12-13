@@ -278,7 +278,36 @@
       .join(" · ");
   }
 
-  function showToast(message, type = "info") {
+  function removeToastsById(region, toastId) {
+    if (!region || !toastId) return;
+    region.querySelectorAll(".toast").forEach((existing) => {
+      if (existing.dataset && existing.dataset.toastId === toastId) {
+        if (existing._toastTimer) {
+          clearTimeout(existing._toastTimer);
+          existing._toastTimer = null;
+        }
+        existing.remove();
+      }
+    });
+  }
+
+  function showToast(message, type = "info", options = null) {
+    let resolvedType = "info";
+    let toastId = "";
+    let duration = 3200;
+
+    if (type && typeof type === "object") {
+      resolvedType = type.type === "error" ? "error" : "info";
+      if (type.id) toastId = String(type.id).trim();
+      if (Number.isFinite(type.duration) && type.duration > 0) duration = type.duration;
+    } else {
+      resolvedType = type === "error" ? "error" : "info";
+      if (options && typeof options === "object") {
+        if (options.id) toastId = String(options.id).trim();
+        if (Number.isFinite(options.duration) && options.duration > 0) duration = options.duration;
+      }
+    }
+
     let region = document.getElementById("toastRegion");
     if (!region) {
       region = document.createElement("div");
@@ -287,13 +316,28 @@
       region.setAttribute("aria-live", "polite");
       document.body.appendChild(region);
     }
+
+    if (toastId) {
+      removeToastsById(region, toastId);
+    }
+
     const toast = document.createElement("div");
-    toast.className = `toast ${type === "error" ? "toast--error" : ""}`;
+    toast.className = `toast ${resolvedType === "error" ? "toast--error" : ""}`;
+    if (toastId) toast.dataset.toastId = toastId;
     toast.textContent = message;
     region.appendChild(toast);
-    setTimeout(() => {
+    toast._toastTimer = setTimeout(() => {
+      toast._toastTimer = null;
       toast.remove();
-    }, 3200);
+    }, duration);
+  }
+
+  function dismissToast(toastId) {
+    const cleanId = String(toastId || "").trim();
+    if (!cleanId) return;
+    const region = document.getElementById("toastRegion");
+    if (!region) return;
+    removeToastsById(region, cleanId);
   }
 
   function getNotes() {
@@ -507,6 +551,7 @@
     getChapterMeta,
     sourceNamesHtml,
     showToast,
+    dismissToast,
     getNotes,
     addNote,
     deleteNoteAt,

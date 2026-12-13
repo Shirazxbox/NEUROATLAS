@@ -17,6 +17,20 @@ from api import chat as chat_api
 from api import status as status_api
 
 
+class _FakeHttpResponse:
+    def __init__(self, payload_obj):
+        self._raw = json.dumps(payload_obj).encode("utf-8")
+
+    def read(self):
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+
 class TestNeuroAtlasStatus(unittest.TestCase):
     def test_status_online_when_both_keys_present(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test-g", "GROQ_API_KEY": "test-q"}, clear=True):
@@ -46,6 +60,26 @@ class TestNeuroAtlasStatus(unittest.TestCase):
             self.assertFalse(payload["ai_ready"])
             self.assertEqual(payload["reason"], "no_ai_keys_configured")
 
+    def test_status_rate_limit_backend_reflects_upstash_config_without_leaking_secrets(self):
+        with patch.dict(os.environ, {}, clear=True):
+            payload = status_api.get_status_payload()
+            self.assertEqual(payload["features"]["rate_limit_backend"], "memory")
+
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "secret-g",
+                "UPSTASH_REDIS_REST_URL": "https://secret-upstash.example.io",
+                "UPSTASH_REDIS_REST_TOKEN": "secret-upstash-token",
+            },
+            clear=True,
+        ):
+            payload = status_api.get_status_payload()
+            self.assertEqual(payload["features"]["rate_limit_backend"], "upstash")
+            serialized = json.dumps(payload)
+            self.assertNotIn("secret-upstash", serialized)
+            self.assertNotIn("secret-g", serialized)
+
 
 class TestPubMedExtractionAndCitationIntegrity(unittest.TestCase):
     def setUp(self):
@@ -56,6 +90,116 @@ class TestPubMedExtractionAndCitationIntegrity(unittest.TestCase):
         self.assertEqual(chat_api._extract_pubmed_terms("What does the amygdala do?"), ["amygdala"])
         self.assertEqual(chat_api._extract_pubmed_terms("آمیگدالا چه کاری انجام می‌دهد؟"), ["amygdala"])
         self.assertEqual(chat_api._extract_pubmed_terms("Amigdala ne işe yarar?"), ["amygdala"])
+
+    def test_trilingual_amygdala_chat_focused_with_variable_pubmed_counts(self):
+        cases = [
+            (
+                "en",
+                "What does the amygdala do?",
+                [
+                    {
+                        "pmid": "31111111",
+                        "title": "Human amygdala circuits in threat and salience processing",
+                        "year": "2023",
+                        "journal": "Nat Rev Neurosci",
+                        "articleType": "Review",
+                        "selectionReason": "Review matching amygdala",
+                        "abstract": "The amygdala evaluates salience and emotional relevance.",
+                    },
+                    {
+                        "pmid": "32222222",
+                        "title": "Amygdala-prefrontal connectivity in emotion regulation",
+                        "year": "2022",
+                        "journal": "Trends Cogn Sci",
+                        "articleType": "Review",
+                        "selectionReason": "Review matching amygdala",
+                        "abstract": "Bidirectional pathways connect amygdala and prefrontal cortex.",
+                    },
+                ],
+                "The amygdala evaluates emotional salience and threat cues via prefrontal connections [1, 9].",
+                "[1]",
+                "9",
+            ),
+            (
+                "fa",
+                "آمیگدالا چه کاری انجام می‌دهد؟",
+                [
+                    {
+                        "pmid": "33333333",
+                        "title": "Amygdala function in associative learning and memory modulation",
+                        "year": "2024",
+                        "journal": "Neuron",
+                        "articleType": "Review",
+                        "selectionReason": "Review matching amygdala",
+                        "abstract": "The amygdala modulates emotional memory consolidation.",
+                    }
+                ],
+                "آمیگدالا در پردازش برجستگی هیجانی و تعدیل تثبیت حافظه نقش دارد [1, 4].",
+                "[1]",
+                "4",
+            ),
+            (
+                "tr",
+                "Amigdala ne işe yarar?",
+                [
+                    {
+                        "pmid": "34444444",
+                        "title": "Amygdala networks in human emotion and memory",
+                        "year": "2021",
+                        "journal": "Annu Rev Neurosci",
+                        "articleType": "Review",
+                        "selectionReason": "Review matching amygdala",
+                        "abstract": "Amygdala subnuclei coordinate emotional learning.",
+                    },
+                    {
+                        "pmid": "35555555",
+                        "title": "Basolateral amygdala signaling",
+                        "year": "2020",
+                        "journal": "Neurosci Biobehav Rev",
+                        "articleType": "Review",
+                        "selectionReason": "Review matching amygdala",
+                        "abstract": "Basolateral circuits integrate sensory cues.",
+                    },
+                    {
+                        "pmid": "36666666",
+                        "title": "Amygdala hippocampal dialogue",
+                        "year": "2022",
+                        "journal": "Nat Neurosci",
+                        "articleType": "Research Article",
+                        "selectionReason": "Matched amygdala",
+                        "abstract": "Oscillatory coupling links amygdala and hippocampus.",
+                    },
+                ],
+                "Amigdala duygusal belirginliği değerlendirir ve bellek pekiştirmesini modüle eder [1, 2, 8].",
+                "[1, 2]",
+                "8",
+            ),
+        ]
+
+        seen_prompts = []
+
+        def fake_gemini(message, history, lang, api_key, system_prompt, json_mode=False):
+            seen_prompts.append(system_prompt)
+            for c_lang, _, _, ans, _, _ in cases:
+                if c_lang == lang:
+                    return json.dumps({"answer": ans, "action": None}), "Gemini (mock)"
+            return json.dumps({"answer": "ok", "action": None}), "Gemini (mock)"
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "g-key"}, clear=True):
+            with patch.object(chat_api, "_call_gemini", side_effect=fake_gemini):
+                for lang, query, articles, _, expected_cite, removed_num in cases:
+                    with patch.object(chat_api, "fetch_pubmed_evidence", return_value=("available", articles)):
+                        code, body, _ = chat_api.process_chat_request({"message": query, "lang": lang})
+                        self.assertEqual(code, 200)
+                        self.assertEqual(len(body["citations"]), len(articles))
+                        self.assertTrue(all(c["url"].startswith("https://pubmed.ncbi.nlm.nih.gov/") for c in body["citations"]))
+                        self.assertIn(expected_cite, body["answer"])
+                        self.assertNotIn(removed_num, body["answer"])
+
+        self.assertEqual(len(seen_prompts), 3)
+        for prompt in seen_prompts:
+            self.assertIn("Do NOT introduce yourself", prompt)
+            self.assertIn("do NOT add medical disclaimers", prompt)
 
     def test_term_boundaries_prevent_nested_substring_leaks(self):
         self.assertEqual(chat_api._extract_pubmed_terms("Hipotalamus ne yapar?"), ["hypothalamus"])
@@ -158,6 +302,13 @@ class TestNeuroAtlasChatAndSecurity(unittest.TestCase):
     def setUp(self):
         with chat_api._RATE_LOCK:
             chat_api._RATE_BUCKETS.clear()
+
+    def test_chat_system_prompt_focus_and_educational_boundaries(self):
+        prompt = chat_api.CHAT_SYSTEM_PROMPT
+        self.assertIn("Do NOT introduce yourself", prompt)
+        self.assertIn("unless the user explicitly asks who you are", prompt)
+        self.assertIn("do NOT add medical disclaimers, mental-health warnings", prompt)
+        self.assertIn("NEVER diagnose or prescribe", prompt)
 
     def test_error_classifier_uses_accurate_service_prefix(self):
         self.assertEqual(chat_api._classify_http_error(TimeoutError("timed out"), service="gemini"), "gemini_timeout")
@@ -427,6 +578,35 @@ class TestNeuroAtlasChatAndSecurity(unittest.TestCase):
                     self.assertEqual(code, 429)
                     self.assertIn("Retry-After", headers)
                     self.assertIn("Too many requests", body["error"])
+
+    def test_upstash_shared_allow_and_429(self):
+        responses = iter([
+            _FakeHttpResponse([{"result": 1}, {"result": "OK"}]),
+            _FakeHttpResponse([{"result": 21}, {"result": "OK"}]),
+        ])
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "g-key",
+                "UPSTASH_REDIS_REST_URL": "https://fake.upstash.io",
+                "UPSTASH_REDIS_REST_TOKEN": "tok",
+                "RATE_LIMIT_RPM": "20",
+            },
+            clear=True,
+        ):
+            with patch("urllib.request.urlopen", side_effect=lambda *a, **kw: next(responses)):
+                with patch.object(chat_api, "fetch_pubmed_evidence", return_value=("not_needed", [])):
+                    with patch.object(chat_api, "_call_gemini", return_value=('{"answer":"Hi","action":null}', "Gemini")):
+                        code1, body1, hdrs1 = chat_api.process_chat_request({"message": "Hi"}, client_ip="198.51.100.9")
+                        self.assertEqual(code1, 200)
+                        self.assertEqual(body1["rateLimitMode"], "shared")
+                        self.assertEqual(hdrs1.get("X-RateLimit-Mode"), "shared")
+
+                        code2, body2, hdrs2 = chat_api.process_chat_request({"message": "Hi"}, client_ip="198.51.100.9")
+                        self.assertEqual(code2, 429)
+                        self.assertEqual(hdrs2.get("X-RateLimit-Mode"), "shared")
+                        self.assertIn("Retry-After", hdrs2)
+                        self.assertIn("Too many requests", body2["error"])
 
     def test_upstash_failure_uses_degraded_cap_and_header(self):
         with patch.dict(

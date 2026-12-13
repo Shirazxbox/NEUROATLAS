@@ -281,12 +281,23 @@
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Always expanded by default on both desktop and mobile so 3D brain is immediately visible
+  // PERF: Defer loading Three.js (600KB+ from CDN) until the page is fully loaded
+  // AND the 3D panel is actually visible in the viewport. This prevents the 3D
+  // library from competing with layout.css, fonts, and main JS for bandwidth on
+  // first paint, which is what was killing FCP/LCP on mobile.
+  let pageLoaded = document.readyState === "complete";
+  if (!pageLoaded) {
+    window.addEventListener("load", () => {
+      pageLoaded = true;
+      maybeStartBrain(60);
+    }, { once: true });
+  }
+
   let isExpanded = true;
   let activeRegionId = "frontal";
   let focusedRegionId = null;
   let selectedSubpart = null;
-  let currentMode = "atlas"; // "atlas" | "xray" | "cajal"
+  let currentMode = "atlas";
   let autoSpin = !prefersReducedMotion;
 
   let depsPromise = null;
@@ -720,7 +731,7 @@
       bodyEl.classList.remove("hidden");
       syncUI();
       if (NEURO.getActiveView() === "atlas") {
-        startBrain();
+        maybeStartBrain(40);
       }
     }
 
@@ -996,6 +1007,42 @@
       .catch(() => renderFallbackSvg());
   }
 
+  // PERF: Only start loading the 3D brain AFTER:
+  // 1. window.load has fired (fonts, layout, main JS already done)
+  // 2. The atlas view is active and the panel is expanded
+  // 3. The panel is actually inside the viewport (IntersectionObserver)
+  // This avoids competing with FCP/LCP on the critical path.
+  function panelInViewport(marginPx = 120) {
+    if (!panelEl) return false;
+    const rect = panelEl.getBoundingClientRect();
+    return rect.top < window.innerHeight + marginPx && rect.bottom > -marginPx;
+  }
+
+  function maybeStartBrain(delayMs = 100) {
+    if (!pageLoaded) return;
+    if (NEURO.getActiveView() !== "atlas") return;
+    if (!isExpanded) return;
+    if (sceneReady || isBooting || fallbackMode) return;
+    if (!panelInViewport()) return;
+
+    clearTimeout(maybeStartBrain._t);
+    maybeStartBrain._t = setTimeout(() => {
+      if (panelInViewport()) startBrain();
+    }, delayMs);
+  }
+
+  if (panelEl && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0] && entries[0].isIntersecting) {
+          maybeStartBrain(80);
+        }
+      },
+      { rootMargin: "140px 0px" }
+    );
+    io.observe(panelEl);
+  }
+
   if (modesWrap) {
     modesWrap.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-b3d-mode]");
@@ -1076,7 +1123,7 @@
       toggleBtn.textContent = isExpanded ? t("brain3dToggleHide") : t("brain3dToggleShow");
       toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
       if (isExpanded && NEURO.getActiveView() === "atlas") {
-        startBrain();
+        maybeStartBrain(60);
       }
     });
   }
@@ -1103,13 +1150,13 @@
     onLanguageChange: syncUI,
     onViewChange: (viewName) => {
       if (viewName === "atlas" && isExpanded && panelEl) {
-        setTimeout(startBrain, 40);
+        maybeStartBrain(80);
       }
     }
   });
 
   syncUI();
   if (NEURO.getActiveView() === "atlas" && isExpanded && panelEl) {
-    setTimeout(startBrain, 40);
+    maybeStartBrain(80);
   }
 })();

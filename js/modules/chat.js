@@ -752,7 +752,38 @@
     }
   });
 
+  // Voice wiring is event-listener-only (no DOM churn) — keep it synchronous
+  // so the mic button is available immediately if supported.
   initVoiceInput();
-  renderPromptChips();
-  renderMessages();
+
+  // PERF: Defer the initial chat UI construction (prompt chips + welcome
+  // starter example) until after the browser paints the first frame.
+  //
+  // The static HTML now ships with a skeleton placeholder inside #chatMessages
+  // so that LCP is recorded at FCP time (the skeleton IS the LCP element),
+  // not ~1s later when chat.js would otherwise build the starter example.
+  // Inside the rAF callback we clear that skeleton and render the real
+  // welcome messages. Line heights match, so there is no CLS on swap.
+  (function scheduleInitialChatRender() {
+    const run = function () {
+      if (!chatMessages) return;
+      // PERF: Clear the static LCP skeleton before rendering real messages.
+      chatMessages.innerHTML = "";
+      renderPromptChips();
+      if (chatHistory.length === 0) {
+        renderStarterExample(false);
+      }
+    };
+    if (typeof requestAnimationFrame === "function" && typeof setTimeout === "function") {
+      requestAnimationFrame(function () {
+        setTimeout(run, 0);
+      });
+      return;
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(run, 0);
+      return;
+    }
+    run();
+  })();
 })();

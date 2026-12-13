@@ -7,13 +7,14 @@
   "use strict";
 
   const NEURO = window.NEURO;
-  const { escapeHtml, t, showToast } = NEURO;
+  const { escapeHtml, t, showToast, dismissToast } = NEURO;
 
   const MAX_EEG_FILE_BYTES = 512 * 1024;
   const MAX_SAMPLES = 4096;
   const MIN_SAMPLES = 16;
   const MAX_ANALYSIS_WINDOW = 1024;
   const STRICT_NUM_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+  const EEG_ERROR_TOAST_ID = "eeg-file-error";
 
   const presetEl = document.getElementById("eegPresetSelect");
   const loadSampleBtn = document.getElementById("eegLoadSampleBtn");
@@ -34,6 +35,8 @@
   let currentSampleRate = 128;
   let lastAnalysis = null;
   let currentSourceMeta = { kind: "simulation", label: "alpha", timeWarning: "" };
+  let lastUploadedText = "";
+  let lastUploadedFileName = "";
 
   function uiText(key) {
     const lang = NEURO.getLang();
@@ -473,7 +476,7 @@
   }
 
   function drawWaveform() {
-    if (!waveCanvas || !currentSamples.length) return;
+    if (!waveCanvas || waveCanvas.hidden || !currentSamples.length) return;
     const parent = waveCanvas.parentElement;
     const w = parent ? parent.clientWidth : 520;
     const h = parent ? parent.clientHeight : 220;
@@ -483,6 +486,7 @@
     waveCanvas.width = w * dpr;
     waveCanvas.height = h * dpr;
     const ctx = waveCanvas.getContext("2d");
+    if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const st = getComputedStyle(document.documentElement);
@@ -537,6 +541,39 @@
     ctx.fillText(`±${Math.round(maxAbs)} µV · ${currentSampleRate} Hz`, 10, 18);
   }
 
+  function clearAnalysisState() {
+    currentSamples = [];
+    lastAnalysis = null;
+    currentSourceMeta = { kind: "none", label: "", timeWarning: "" };
+    lastUploadedText = "";
+    lastUploadedFileName = "";
+
+    if (askAiBtn) askAiBtn.disabled = true;
+    if (domValEl) domValEl.textContent = "—";
+    if (peakValEl) peakValEl.textContent = "—";
+    if (rmsValEl) rmsValEl.textContent = "—";
+    if (countValEl) countValEl.textContent = "—";
+    if (bandsListEl) bandsListEl.innerHTML = "";
+
+    const { metaBox, colSelect } = ensureStatusContainers();
+    if (metaBox) {
+      metaBox.innerHTML = "";
+      metaBox.hidden = true;
+    }
+    const colWrap = document.getElementById("eegColumnWrap");
+    if (colWrap) colWrap.hidden = true;
+    if (colSelect) colSelect.value = "auto";
+
+    if (waveCanvas) {
+      const ctx = waveCanvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+      waveCanvas.hidden = true;
+      waveCanvas.setAttribute("aria-label", "EEG waveform unavailable");
+    }
+
+    if (fileInputEl) fileInputEl.value = "";
+  }
+
   function renderAnalysisUI() {
     const { metaBox, warnBox } = ensureStatusContainers();
 
@@ -544,6 +581,11 @@
       if (askAiBtn) askAiBtn.disabled = true;
       return;
     }
+
+    if (typeof dismissToast === "function") {
+      dismissToast(EEG_ERROR_TOAST_ID);
+    }
+
     if (askAiBtn) askAiBtn.disabled = false;
     if (domValEl) domValEl.textContent = lastAnalysis.dominantKey.toUpperCase();
     if (peakValEl) peakValEl.textContent = `${lastAnalysis.peakFreq} Hz`;
@@ -553,6 +595,7 @@
     if (metaBox) {
       const kindBadge =
         currentSourceMeta.kind === "simulation" ? uiText("simBadge") : uiText("realBadge");
+      metaBox.hidden = false;
       metaBox.innerHTML = `
         <span class="tag" style="margin:0">${escapeHtml(kindBadge)}</span>
         <span><strong>${escapeHtml(uiText("sourceLbl"))}:</strong> ${escapeHtml(currentSourceMeta.label)}</span>
@@ -582,6 +625,7 @@
     }
 
     if (waveCanvas) {
+      waveCanvas.hidden = false;
       waveCanvas.setAttribute(
         "aria-label",
         `EEG waveform (${currentSourceMeta.label}): ${lastAnalysis.dominantLabel}, peak ${lastAnalysis.peakFreq} Hz, RMS ${lastAnalysis.rms} microvolts`
@@ -613,13 +657,15 @@
   }
 
   function showParseError(msg) {
+    clearAnalysisState();
     const { warnBox } = ensureStatusContainers();
     if (warnBox) {
       warnBox.hidden = false;
       warnBox.style.borderColor = "#dc2626";
+      warnBox.setAttribute("role", "alert");
       warnBox.innerHTML = `<strong style="color:#ef4444;font-size:0.86rem">✗ ${escapeHtml(msg)}</strong>`;
     }
-    showToast(msg, "error");
+    showToast(msg, "error", { id: EEG_ERROR_TOAST_ID });
   }
 
   function runSampleAnalysis(samples, fs, sourceMeta) {
@@ -639,6 +685,8 @@
   function loadSelectedPreset(notify = false) {
     const kind = presetEl ? presetEl.value : "alpha";
     const fs = sampleRateEl ? Math.max(16, Math.min(1024, +sampleRateEl.value || 128)) : 128;
+    lastUploadedText = "";
+    lastUploadedFileName = "";
     const colWrap = document.getElementById("eegColumnWrap");
     if (colWrap) colWrap.hidden = true;
     const ok = runSampleAnalysis(generateReferenceSample(kind, fs, 4), fs, {
@@ -663,9 +711,6 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  let lastUploadedText = "";
-  let lastUploadedFileName = "";
-
   function processUploadedText(rawText, fileName) {
     const fs = sampleRateEl ? Math.max(16, Math.min(1024, +sampleRateEl.value || 128)) : 128;
     const colSelect = document.getElementById("eegColumnSelect");
@@ -677,16 +722,17 @@
       return;
     }
 
-    const colWrap = document.getElementById("eegColumnWrap");
-    if (colWrap) {
-      colWrap.hidden = parsed.colCount <= 1;
-    }
-
     if (runSampleAnalysis(parsed.samples, fs, {
       kind: "file",
       label: `${fileName} (col ${parsed.voltageCol})`,
       timeWarning: parsed.timeWarning || ""
     })) {
+      lastUploadedText = rawText;
+      lastUploadedFileName = fileName;
+      const colWrap = document.getElementById("eegColumnWrap");
+      if (colWrap) {
+        colWrap.hidden = parsed.colCount <= 1;
+      }
       showToast(t("eegLoadedToast"));
     }
   }
@@ -717,7 +763,7 @@
       sampleRateEl.value = String(fs);
       if (currentSourceMeta.kind === "simulation") {
         loadSelectedPreset(false);
-      } else if (lastUploadedText) {
+      } else if (currentSourceMeta.kind === "file" && lastUploadedText) {
         processUploadedText(lastUploadedText, lastUploadedFileName);
       }
     });
@@ -729,15 +775,15 @@
       if (!file) return;
       if (file.size > MAX_EEG_FILE_BYTES) {
         showParseError(t("eegFileTooLargeToast"));
-        fileInputEl.value = "";
         return;
       }
 
+      const colSelect = document.getElementById("eegColumnSelect");
+      if (colSelect) colSelect.value = "auto";
+
       const reader = new FileReader();
       reader.onload = () => {
-        lastUploadedText = String(reader.result || "");
-        lastUploadedFileName = file.name;
-        processUploadedText(lastUploadedText, file.name);
+        processUploadedText(String(reader.result || ""), file.name);
       };
       reader.onerror = () => {
         showParseError(t("eegBadFileToast"));
@@ -755,7 +801,7 @@
   if (askAiBtn) {
     askAiBtn.addEventListener("click", () => {
       if (!lastAnalysis || lastAnalysis.count < MIN_SAMPLES) {
-        showToast(t("eegBadFileToast"), "error");
+        showToast(t("eegBadFileToast"), "error", { id: EEG_ERROR_TOAST_ID });
         return;
       }
       const bandText = Object.values(lastAnalysis.bands)

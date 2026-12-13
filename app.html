@@ -22,10 +22,13 @@
   <meta name="twitter:image" content="https://neuroatlas-alpha.vercel.app/assets/og-cover.png" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%23050711'/><stop offset='1' stop-color='%230d1936'/></linearGradient><linearGradient id='n' x1='12' y1='12' x2='52' y2='52' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%2300f5d4'/><stop offset='0.5' stop-color='%2300bbf9'/><stop offset='1' stop-color='%236366f1'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><rect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23n)' stroke-width='2.5' opacity='0.88'/><path d='M20 44V20L44 44V20' fill='none' stroke='url(%23n)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='20' cy='20' r='4.2' fill='%2300f5d4'/><circle cx='20' cy='44' r='4.2' fill='%2300f5d4'/><circle cx='44' cy='20' r='4.2' fill='%2338bdf8'/><circle cx='44' cy='44' r='4.2' fill='%2310b981'/><circle cx='32' cy='32' r='3.5' fill='%23e0f2fe'/></svg>" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+  <!-- PERF: Bootstrap script moved to top of <head> (before any CSS) so data-theme,
+       data-initial-view and lang/dir are set before any stylesheet is applied.
+       This eliminates the "double theme CSS fetch" bug and prevents FOUC. -->
   <script>
     (function () {
       try {
@@ -61,16 +64,76 @@
     })();
   </script>
 
-  <link id="themeStylesheet" rel="stylesheet" href="/css/themes/neuroglass.css" />
+  <!-- PERF: Inline critical CSS so first paint can happen before layout.css arrives.
+       Covers: reset, base, navbar, view-visibility (zero-flash), hero grid skeleton,
+       and chat panel LCP skeleton. -->
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip;max-width:100%}
+    body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;background-color:#050711;color:#f8fafc;min-height:100dvh;line-height:1.65;overflow-x:clip;position:relative}
+    html[dir="rtl"] body,[lang="fa"]{font-family:"Vazirmatn","Plus Jakarta Sans",system-ui,sans-serif}
+    .container{width:min(1320px,95%);max-width:100%;margin:0 auto}
+    .navbar{position:sticky;top:0;width:100%;z-index:70;background:rgba(5,7,17,0.86);border-bottom:1px solid rgba(255,255,255,0.1)}
+    .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:7px 0}
+    .brand{display:flex;align-items:center;gap:8px;color:#f8fafc;font-weight:800;letter-spacing:.02em;font-size:.98rem;background:transparent;border:none;font-family:inherit;padding:4px 0;min-height:40px;cursor:pointer}
+    .brand svg{flex-shrink:0}
+    .view{display:none;padding:8px 0 112px;width:100%;min-width:0}
+    .view.active{display:block}
+    html[data-initial-view]:not([data-initial-view="home"]):not([data-ui-ready="1"]) #view-home{display:none}
+    html[data-initial-view="atlas"]:not([data-ui-ready="1"]) #view-atlas,
+    html[data-initial-view="research"]:not([data-ui-ready="1"]) #view-research,
+    html[data-initial-view="learn"]:not([data-ui-ready="1"]) #view-learn,
+    html[data-initial-view="built"]:not([data-ui-ready="1"]) #view-built,
+    html[data-initial-view="about"]:not([data-ui-ready="1"]) #view-about,
+    html[data-initial-view="contact"]:not([data-ui-ready="1"]) #view-contact{display:block}
+    .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:18px;align-items:stretch}
+    .card{background:rgba(15,20,35,0.55);border:1px solid rgba(255,255,255,0.12);border-radius:16px;min-width:0;max-width:100%}
+    .hero-info{padding:22px;min-height:420px}
+    .chat-panel{display:flex;flex-direction:column;height:585px;min-height:420px;overflow:hidden}
+    @media (max-width:1024px){.hero-grid{grid-template-columns:minmax(0,1fr)}.chat-panel{height:auto;min-height:440px}}
+    @media (max-width:720px){.container{width:calc(100% - 20px)}.hero-info{padding:15px}}
+
+    /* PERF: LCP skeleton for chat panel.
+       The chat panel is the LCP element on home view. Before chat.js runs
+       (deferred to rAF after first paint), this skeleton gives the panel
+       visible content so LCP is recorded at FCP time, not ~1s later.
+       chat.js clears this skeleton via innerHTML="" before rendering real messages.
+       Skeleton line heights match the real .msg styling (11px lines, 7px gaps)
+       so there is no CLS when real content replaces it. */
+    .chat-messages{padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+    .msg{max-width:90%;padding:11px 14px;border-radius:15px;font-size:.9rem;line-height:1.55}
+    .msg.user{align-self:flex-end;background:#00f5d4;color:#050711}
+    .msg.bot{align-self:flex-start;background:rgba(30,41,59,0.6);border:1px solid rgba(255,255,255,0.1);color:#f8fafc}
+    .skeleton-bot{min-height:60px}
+    .skeleton-user{min-height:28px}
+    .skeleton-line{height:11px;margin:7px 0;border-radius:5px;background:rgba(255,255,255,0.16);animation:skeletonPulse 1.4s ease-in-out infinite}
+    .skeleton-line:first-child{margin-top:0}
+    .skeleton-line:last-child{margin-bottom:0}
+    @keyframes skeletonPulse{0%,100%{opacity:.7}50%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){.skeleton-line{animation:none;opacity:.85}}
+  </style>
+
+  <!-- PERF: Google Fonts loaded asynchronously (non-render-blocking). -->
+  <link rel="preload" as="style"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" />
+  </noscript>
+
+  <!-- PERF: Theme CSS loaded with the correct href from the start via document.write. -->
   <script>
     (function () {
+      var th = "neuroglass";
       try {
-        var th = document.documentElement.getAttribute("data-theme");
-        var el = document.getElementById("themeStylesheet");
-        if (th && el) el.setAttribute("href", "/css/themes/" + th + ".css");
+        th = document.documentElement.getAttribute("data-theme") || "neuroglass";
       } catch (e) {}
+      document.write('<link id="themeStylesheet" rel="stylesheet" href="/css/themes/' + th + '.css">');
     })();
   </script>
+
+  <link rel="preload" as="style" href="/css/layout.css" />
   <link rel="stylesheet" href="/css/layout.css" />
 
   <script type="application/ld+json">
@@ -265,7 +328,25 @@
               </div>
             </div>
 
-            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+            <div id="chatMessages" class="chat-messages" aria-live="polite">
+              <!-- PERF: Static skeleton so LCP paints before chat.js runs.
+                   chat.js clears this with innerHTML="" before rendering the
+                   real welcome messages. Line heights match .msg styling so
+                   no CLS occurs when the swap happens. -->
+              <div class="msg bot skeleton-bot" aria-hidden="true">
+                <div class="skeleton-line" style="width:88%"></div>
+                <div class="skeleton-line" style="width:74%"></div>
+                <div class="skeleton-line" style="width:62%"></div>
+              </div>
+              <div class="msg user skeleton-user" aria-hidden="true">
+                <div class="skeleton-line" style="width:70%;background:rgba(255,255,255,0.35)"></div>
+              </div>
+              <div class="msg bot skeleton-bot" aria-hidden="true">
+                <div class="skeleton-line" style="width:92%"></div>
+                <div class="skeleton-line" style="width:80%"></div>
+                <div class="skeleton-line" style="width:55%"></div>
+              </div>
+            </div>
 
             <div class="chat-prompts">
               <div class="prompts-label" data-i18n="tryAsking">Try asking with evidence</div>

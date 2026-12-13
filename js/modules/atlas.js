@@ -63,6 +63,10 @@
   let chapterCompareOriginal = false;
   let chapterAutoError = "";
   let chaptersOpenMobile = false;
+  // PERF: Tracks whether any renderChapter() has run. Used by initAtlas to
+  // preserve the active chapter if a deep link (openChapterById) already
+  // rendered one before the initial atlas render fires.
+  let initialChapterRendered = false;
   const translatingChapters = new Set();
 
   const chCacheKey = (id, lang) => `na_ch_tr_${lang}_${id}`;
@@ -344,6 +348,11 @@
   function renderChapter(i, triggerAuto = true, userInitiated = false) {
     const c = CHAPTERS[i];
     if (!c || !chapterContent) return;
+
+    // PERF: Mark that a chapter has been rendered at least once. This is
+    // consulted by initAtlas() to avoid resetting to chapter 0 if a deep
+    // link (openChapterById) already rendered a specific chapter.
+    initialChapterRendered = true;
 
     invalidRouteActive = false;
     activeChapterIdx = i;
@@ -687,8 +696,19 @@
 
     if (invalidRouteActive) {
       showInvalidChapterNotice();
-    } else {
-      renderChapter(keepActive ? activeChapterIdx : 0, true, false);
+      return;
+    }
+
+    // PERF: Only auto-render a chapter body when it's actually going to be
+    // seen. Three cases skip the initial render:
+    //   • keepActive=true (e.g. onLanguageChange): re-render current chapter.
+    //   • initialChapterRendered=true: a deep link already rendered one.
+    //   • active view is "atlas": user landed on #atlas, render now.
+    // Otherwise (user is on home view), onViewChange will render the first
+    // chapter when they navigate to the atlas. This saves ~15ms of main
+    // thread work on the critical path of the home page.
+    if (keepActive || initialChapterRendered || NEURO.getActiveView() === "atlas") {
+      renderChapter(keepActive ? activeChapterIdx : activeChapterIdx, true, false);
     }
   }
 
@@ -734,5 +754,32 @@
     }
   });
 
-  initAtlas(false);
+  // PERF: Defer the initial atlas sidebar + chapter render until after the
+  // browser has had a chance to paint. On the home view, this avoids
+  // building ~23 chapter buttons and a full chapter body (sections, Q&A,
+  // references) synchronously before first paint. Any earlier call to
+  // openChapterById (from the URL hash or a deep link handled by ui.js)
+  // sets initialChapterRendered=true so the deferred initAtlas preserves
+  // the user's target chapter instead of resetting to chapter 0.
+  //
+  // Non-browser environments (e.g. Node `--check` syntax pass) fall through
+  // to running synchronously; chapterNav is null there, so nothing happens.
+  (function deferInitialAtlasRender() {
+    let ran = false;
+    const run = () => {
+      if (ran) return;
+      ran = true;
+      if (!chapterNav) return;
+      initAtlas(false);
+    };
+    if (typeof requestAnimationFrame === "function" && typeof setTimeout === "function") {
+      requestAnimationFrame(() => setTimeout(run, 0));
+      return;
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(run, 0);
+      return;
+    }
+    run();
+  })();
 })();

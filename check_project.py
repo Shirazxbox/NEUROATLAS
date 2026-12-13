@@ -224,6 +224,281 @@ console.log("OK");
     return errs
 
 
+def check_js_toast_contract(node_bin: str | None) -> list[str]:
+    errs: list[str] = []
+    state_js = ROOT / "js/core/state.js"
+    if not node_bin or not state_js.is_file():
+        return errs
+
+    tester = """
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const statePath = process.argv[process.argv.length - 1];
+const code = fs.readFileSync(statePath, "utf8");
+
+function makeNode(tag) {
+  return {
+    tagName: tag.toUpperCase(),
+    id: "",
+    className: "",
+    dataset: {},
+    attributes: {},
+    children: [],
+    textContent: "",
+    parentNode: null,
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    appendChild(child) {
+      child.parentNode = this;
+      this.children.push(child);
+      if (child.id) elementsById[child.id] = child;
+      return child;
+    },
+    remove() {
+      if (this.parentNode) {
+        this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
+        this.parentNode = null;
+      }
+    },
+    querySelectorAll(sel) {
+      if (sel === ".toast") {
+        return this.children.filter((c) => String(c.className).split(/\\s+/).includes("toast"));
+      }
+      return [];
+    }
+  };
+}
+
+const elementsById = {};
+const bodyNode = makeNode("body");
+let clearedTimers = 0;
+let nextTimerId = 1;
+
+const sandbox = {
+  window: { location: { search: "" } },
+  localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  document: {
+    body: bodyNode,
+    getElementById: (id) => elementsById[id] || null,
+    createElement: (tag) => makeNode(tag),
+  },
+  setTimeout: () => nextTimerId++,
+  clearTimeout: () => { clearedTimers++; },
+};
+vm.runInNewContext(code, sandbox);
+const NEURO = sandbox.window.NEURO;
+assert.strictEqual(typeof NEURO.showToast, "function", "showToast missing");
+assert.strictEqual(typeof NEURO.dismissToast, "function", "dismissToast missing");
+
+NEURO.showToast("Err 1", "error", { id: "diagnostic-error" });
+NEURO.showToast("Err 2", "error", { id: "diagnostic-error" });
+NEURO.showToast("Err 3", "error", { id: "diagnostic-error" });
+
+const region = elementsById.toastRegion;
+assert.ok(region, "toastRegion should exist");
+assert.strictEqual(region.children.length, 1, "Same-form error toasts should not stack");
+assert.strictEqual(region.children[0].textContent, "Err 3");
+assert.strictEqual(clearedTimers, 2, "Replaced toast timers should be cleared");
+
+NEURO.showToast("Other notice", "info", { id: "other-section" });
+assert.strictEqual(region.children.length, 2, "Other section toast should remain");
+
+NEURO.dismissToast("diagnostic-error");
+assert.strictEqual(region.children.length, 1, "Targeted dismiss should remove only matching form toast");
+assert.strictEqual(region.children[0].dataset.toastId, "other-section");
+console.log("OK");
+"""
+    proc = subprocess.run(
+        [node_bin, "-", str(state_js)],
+        input=tester,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if proc.returncode != 0 or "OK" not in (proc.stdout or ""):
+        errs.append(f"JS toast contract check failed: {(proc.stderr or proc.stdout).strip()}")
+    else:
+        print("JS toast contract check (Node): OK")
+    return errs
+
+
+def check_js_eeg_error_reset_contract(node_bin: str | None) -> list[str]:
+    errs: list[str] = []
+    eeg_js = ROOT / "js/modules/eeglab.js"
+    if not node_bin or not eeg_js.is_file():
+        return errs
+
+    tester = """
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const eegPath = process.argv[process.argv.length - 1];
+const code = fs.readFileSync(eegPath, "utf8");
+
+function makeEl(id, extra = {}) {
+  const el = {
+    id,
+    value: "",
+    textContent: "",
+    innerHTML: "",
+    hidden: false,
+    disabled: false,
+    style: {},
+    attributes: {},
+    listeners: {},
+    width: 520,
+    height: 220,
+    files: [],
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    getAttribute(k) { return this.attributes[k]; },
+    appendChild(child) {
+      if (child.id) byId[child.id] = child;
+      if (child.id === "eegColumnWrap") {
+        byId.eegColumnSelect = makeEl("eegColumnSelect", { value: "auto" });
+      }
+    },
+    before(node) {
+      if (node && node.id) byId[node.id] = node;
+    },
+    ...extra,
+  };
+  return el;
+}
+
+const byId = {};
+const controlsEl = makeEl("controls");
+const statsRowEl = makeEl("statsRow");
+const subEegEl = makeEl("sub-eeg", {
+  querySelector(sel) {
+    if (sel === ".eeg-controls") return controlsEl;
+    if (sel === ".eeg-stats-row") return statsRowEl;
+    return null;
+  }
+});
+byId["sub-eeg"] = subEegEl;
+byId.eegPresetSelect = makeEl("eegPresetSelect", { value: "alpha" });
+byId.eegLoadSampleBtn = makeEl("eegLoadSampleBtn");
+byId.eegDownloadSampleBtn = makeEl("eegDownloadSampleBtn");
+byId.eegRelatedChBtn = makeEl("eegRelatedChBtn");
+byId.eegSampleRate = makeEl("eegSampleRate", { value: "128" });
+byId.eegFileInput = makeEl("eegFileInput");
+byId.eegAskAiBtn = makeEl("eegAskAiBtn");
+byId.eegDominantVal = makeEl("eegDominantVal");
+byId.eegPeakVal = makeEl("eegPeakVal");
+byId.eegRmsVal = makeEl("eegRmsVal");
+byId.eegCountVal = makeEl("eegCountVal");
+let clearRectCalls = 0;
+const fakeCtx = {
+  setTransform() {},
+  clearRect() { clearRectCalls++; },
+  beginPath() {},
+  moveTo() {},
+  lineTo() {},
+  stroke() {},
+  createLinearGradient() { return { addColorStop() {} }; },
+  fillText() {},
+};
+byId.eegWaveCanvas = makeEl("eegWaveCanvas", {
+  parentElement: { clientWidth: 520, clientHeight: 220 },
+  getContext: () => fakeCtx,
+});
+byId.eegBandsList = makeEl("eegBandsList");
+
+let nextFileContent = "";
+class MockFileReader {
+  readAsText() {
+    this.result = nextFileContent;
+    if (typeof this.onload === "function") this.onload();
+  }
+}
+
+const toasts = [];
+const dismissed = [];
+const sandbox = {
+  FileReader: MockFileReader,
+  window: {
+    devicePixelRatio: 1,
+    addEventListener: () => {},
+    NEURO: {
+      escapeHtml: (s) => String(s),
+      t: (k) => k,
+      showToast: (msg, type, opts) => toasts.push({ msg, type, opts }),
+      dismissToast: (id) => dismissed.push(id),
+      getLang: () => "en",
+      getActiveView: () => "research",
+      switchView: () => {},
+      getModule: () => ({}),
+      registerModule: () => {},
+    },
+  },
+  document: {
+    documentElement: {},
+    getElementById: (id) => byId[id] || null,
+    createElement: (tag) => makeEl(tag),
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  },
+  getComputedStyle: () => ({ getPropertyValue: () => "" }),
+  setTimeout,
+  clearTimeout,
+};
+sandbox.window.NEURO.window = sandbox.window;
+vm.runInNewContext(code, sandbox);
+
+// 1. Initial valid sample
+assert.strictEqual(byId.eegDominantVal.textContent, "ALPHA");
+assert.strictEqual(byId.eegCountVal.textContent, "512/512");
+assert.strictEqual(byId.eegAskAiBtn.disabled, false);
+assert.strictEqual(byId.eegWaveCanvas.hidden, false);
+
+// 2. Upload broken.csv
+nextFileContent = "bad,12\\n1,14\\n2,15\\n3,12";
+byId.eegFileInput.files = [{ name: "broken.csv", size: nextFileContent.length }];
+byId.eegFileInput.listeners.change({ target: byId.eegFileInput });
+
+assert.strictEqual(byId.eegDominantVal.textContent, "—");
+assert.strictEqual(byId.eegPeakVal.textContent, "—");
+assert.strictEqual(byId.eegRmsVal.textContent, "—");
+assert.strictEqual(byId.eegCountVal.textContent, "—");
+assert.strictEqual(byId.eegAskAiBtn.disabled, true, "Explain button must be disabled on invalid upload");
+assert.strictEqual(byId.eegWaveCanvas.hidden, true, "Previous waveform must be hidden on invalid upload");
+assert.ok(clearRectCalls > 0, "Previous canvas must be cleared");
+assert.strictEqual(byId.eegMetaBox.hidden, true, "Previous Active source metaBox must be cleared/hidden");
+assert.strictEqual(byId.eegMetaBox.innerHTML, "");
+assert.strictEqual(byId.eegBandsList.innerHTML, "");
+assert.strictEqual(byId.eegParseWarnBox.hidden, false);
+assert.ok(byId.eegParseWarnBox.innerHTML.includes("Invalid time value"));
+
+// 3. Upload valid CSV immediately after error
+const validRows = Array.from({ length: 20 }, (_, i) => `${(i / 128).toFixed(4)},${(30 * Math.sin(2 * Math.PI * 10 * (i / 128))).toFixed(3)}`);
+nextFileContent = validRows.join("\\n");
+byId.eegFileInput.files = [{ name: "valid.csv", size: nextFileContent.length }];
+byId.eegFileInput.listeners.change({ target: byId.eegFileInput });
+
+assert.strictEqual(byId.eegCountVal.textContent, "20/20");
+assert.strictEqual(byId.eegAskAiBtn.disabled, false);
+assert.strictEqual(byId.eegWaveCanvas.hidden, false);
+assert.strictEqual(byId.eegMetaBox.hidden, false);
+assert.ok(byId.eegMetaBox.innerHTML.includes("valid.csv"));
+assert.strictEqual(byId.eegParseWarnBox.hidden, true);
+assert.ok(dismissed.includes("eeg-file-error"));
+console.log("OK");
+"""
+    proc = subprocess.run(
+        [node_bin, "-", str(eeg_js)],
+        input=tester,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if proc.returncode != 0 or "OK" not in (proc.stdout or ""):
+        errs.append(f"JS EEG error-reset contract check failed: {(proc.stderr or proc.stdout).strip()}")
+    else:
+        print("JS EEG error-reset contract check (Node): OK")
+    return errs
+
+
 def check_secret_leaks() -> list[str]:
     errs: list[str] = []
     secret_patterns = [
@@ -286,6 +561,8 @@ def main() -> int:
                 if proc.returncode != 0:
                     errors.append(f"JS syntax error in sw.js: {proc.stderr.strip()}")
             errors.extend(check_js_citation_contract(node_bin))
+            errors.extend(check_js_toast_contract(node_bin))
+            errors.extend(check_js_eeg_error_reset_contract(node_bin))
         else:
             for rel in PURE_DATA_JS:
                 p = ROOT / rel

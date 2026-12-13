@@ -51,5 +51,5 @@ window.NEUROATLAS_DATA = {
 {q:"Which lobe contains primary visual cortex?",a:["Frontal","Temporal","Occipital"],c:2,why:"Primary visual cortex is in the occipital lobe."},
 {q:"What does EEG measure at the scalp?",a:["Blood oxygenation","Electrical potential differences","Glucose metabolism"],c:1,why:"EEG records voltage differences associated with synchronized neural activity."},
 {q:"Which statement about neurotransmitters is most accurate?",a:["Each has one universal effect","Effects depend on receptors and circuit context","They only act in the brain"],c:1,why:"Receptor type, cell, and network context determine effects."}
-],
+]
 };
